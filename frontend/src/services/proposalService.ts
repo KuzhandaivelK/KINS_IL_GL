@@ -84,6 +84,7 @@ export const proposalService = {
    * Calculate premium using Oracle Database PKG_PROPOSAL_TARIFF -> PKG_TARIFF
    */
   async calculateTariff(params: {
+    prodCode?: string;
     mthCode?: string;
     age: number;
     term: number;

@@ -20,6 +20,9 @@ import endorsementRoutes from './routes/endorsementRoutes';
 import claimRoutes from './routes/claimRoutes';
 import reinsuranceRoutes from './routes/reinsuranceRoutes';
 import commissionRoutes from './routes/commissionRoutes';
+import reportRoutes from './routes/reportRoutes';
+import auditRoutes from './routes/auditRoutes';
+import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
@@ -49,6 +52,9 @@ app.use((req, _res, next) => {
   next();
 });
 
+// Full System Audit Middleware (controlled by STBL_SYS_PARAM.AUDIT_LOG_ENABLED)
+app.use(systemAuditMiddleware);
+
 // Mount API routes
 app.use('/api', authRoutes);
 app.use('/api/users', userRoutes);
@@ -67,6 +73,8 @@ app.use('/api/endorsements', endorsementRoutes);
 app.use('/api/claims', claimRoutes);
 app.use('/api/reinsurance', reinsuranceRoutes);
 app.use('/api/commissions', commissionRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/audit', auditRoutes);
 
 // Centralized error handling
 app.use(errorHandler);

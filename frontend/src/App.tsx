@@ -25,6 +25,8 @@ import { ReinsurancePage } from './pages/ReinsurancePage';
 import { TreatySetupPage } from './pages/TreatySetupPage';
 import { CommissionDefinitionPage } from './pages/CommissionDefinitionPage';
 import { PolicyCommissionPage } from './pages/PolicyCommissionPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { AuditInfoPage } from './pages/AuditInfoPage';
 
 export const App: React.FC = () => {
   return (
@@ -63,7 +65,14 @@ export const App: React.FC = () => {
             <Route path="/commission-management/definition" element={<CommissionDefinitionPage />} />
             <Route path="/commission-management/policy-commission" element={<PolicyCommissionPage />} />
             <Route path="/reinsurance" element={<ReinsurancePage />} />
-            <Route path="/reports" element={<PlaceholderModulePage />} />
+            <Route path="/reports" element={<Navigate to="/reports/management-dashboard" replace />} />
+            <Route path="/reports/proposal-register" element={<ReportsPage reportType="proposal-register" />} />
+            <Route path="/reports/policy-register" element={<ReportsPage reportType="policy-register" />} />
+            <Route path="/reports/claims-register" element={<ReportsPage reportType="claims-register" />} />
+            <Route path="/reports/regulatory-returns" element={<ReportsPage reportType="regulatory-returns" />} />
+            <Route path="/reports/actuarial-valuation" element={<ReportsPage reportType="actuarial-valuation" />} />
+            <Route path="/reports/lapse-analysis" element={<ReportsPage reportType="lapse-analysis" />} />
+            <Route path="/reports/management-dashboard" element={<ReportsPage reportType="management-dashboard" />} />
             <Route path="/administration" element={<PlaceholderModulePage />} />
             <Route path="/administration/users" element={<UsersPage />} />
             <Route path="/administration/menus" element={<MenusPage />} />
@@ -71,6 +80,7 @@ export const App: React.FC = () => {
             <Route path="/administration/rating" element={<TariffRatesPage />} />
             <Route path="/administration/workflow" element={<WorkflowPage />} />
             <Route path="/administration/treaty-setup" element={<TreatySetupPage />} />
+            <Route path="/administration/audit-log" element={<AuditInfoPage />} />
           </Route>
 
           {/* Root Redirect to /dashboard (which redirects to /login if unauthenticated) */}

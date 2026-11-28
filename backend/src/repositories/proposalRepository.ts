@@ -349,26 +349,64 @@ export const proposalRepository = {
   },
 
   /**
-   * Calculate premium using Oracle Database package PKG_PROPOSAL_TARIFF -> PKG_TARIFF
+   * Resolve Basic Cover / Tariff Code for a Product from MTBL_PROD_COVER + MTBL_COVER
+   */
+  async resolveBasicCoverCode(
+    connection: oracledb.Connection,
+    prodCode?: string,
+    requestedMthCode?: string
+  ): Promise<string> {
+    const reqCode = (requestedMthCode || '').trim();
+    if (reqCode && reqCode.toUpperCase() !== 'MORT_TERM_01') {
+      return reqCode;
+    }
+
+    if (prodCode && prodCode.trim()) {
+      const pcRes = await connection.execute<{ COVER_CODE: string }>(
+        `SELECT pc.MPC_COVER_CODE AS COVER_CODE
+         FROM MTBL_PROD_COVER pc
+         LEFT JOIN MTBL_COVER c ON c.COVER_CODE = pc.MPC_COVER_CODE
+         WHERE pc.MPC_PROD_CODE = :prodCode
+         ORDER BY
+           CASE WHEN UPPER(NVL(c.COVER_TYPE, '')) IN ('D', 'B', 'BASIC') THEN 0 ELSE 1 END,
+           CASE WHEN UPPER(NVL(pc.MPC_DEFAULT_YN, 'N')) = 'Y' THEN 0 ELSE 1 END,
+           pc.MPC_COVER_CODE ASC`,
+        { prodCode: prodCode.trim() },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      if (pcRes.rows && pcRes.rows.length > 0) {
+        return pcRes.rows[0].COVER_CODE;
+      }
+
+      return prodCode.trim();
+    }
+
+    if (reqCode) return reqCode;
+    throw new Error('No Basic Cover or Product Code selected for tariff calculation.');
+  },
+
+  /**
+   * Calculate premium using Oracle Database package PKG_PROPOSAL_TARIFF
+   * Strictly resolves rates by selected Basic Cover & Rider Covers; throws error if no tariff rate exists.
    */
   async calculateTariff(params: TariffRateCalculationInput): Promise<TariffRateCalculationResponse> {
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
 
-      const mthCode = params.mthCode || 'MORT_TERM_01';
+      const mthCode = await this.resolveBasicCoverCode(connection, params.prodCode, params.mthCode);
       const age = params.age;
       const term = params.term;
       const gender = params.gender;
       const sumAssured = params.sumAssured;
       const payFreq = params.payFreq || 'ANNUAL';
 
-      // Call PL/SQL Package PKG_PROPOSAL_TARIFF
       const plsql = `
         BEGIN
           PKG_PROPOSAL_TARIFF.GET_PROPOSAL_RATE(
             P_MTH_CODE => :mthCode,
-            P_MTH_TYPE => 'BASE',
+            P_MTH_TYPE => :mthType,
             P_AGE => :age,
             P_TERM => :term,
             P_GENDER => :gender,
@@ -379,41 +417,69 @@ export const proposalRepository = {
         END;
       `;
 
-      const binds = {
-        mthCode,
-        age,
-        term,
-        gender,
-        rate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-        ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+      const extractOraErr = (err: any): Error => {
+        const msg = String(err?.message || 'Tariff calculation failed');
+        const m = msg.match(/ORA-206\d\d:\s*([^\n]+)/);
+        return new Error(m ? m[1].trim() : msg);
       };
 
-      const result = await connection.execute<{ rate: number; ratePer: number }>(plsql, binds);
-
-      const tariffRate = result.outBinds?.rate || 2.50;
-      const ratePer = result.outBinds?.ratePer || 1000;
+      // 1. Basic Cover Tariff Rate Lookup (throws error if not configured)
+      let tariffRate: number;
+      let ratePer: number;
+      try {
+        const result = await connection.execute<{ rate: number; ratePer: number }>(plsql, {
+          mthCode,
+          mthType: 'BASE',
+          age,
+          term,
+          gender,
+          rate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+        });
+        tariffRate = Number(result.outBinds?.rate || 0);
+        ratePer = Number(result.outBinds?.ratePer || 1000);
+        if (!tariffRate || tariffRate <= 0) {
+          throw new Error(
+            `No tariff rate defined for Basic Cover [${mthCode}] (Age=${age}, Term=${term}, Gender=${gender}). Please configure the tariff rate in Rating Engine.`
+          );
+        }
+      } catch (err: any) {
+        throw extractOraErr(err);
+      }
 
       // Basic life premium
       const basicPremium = Math.round(((sumAssured / ratePer) * tariffRate) * 100) / 100;
 
-      // Rider premiums (indicative rates based on standard rider schedules)
-      const riderRates: Record<string, number> = {
-        ADB: 0.50,
-        CI: 1.20,
-        WP: 0.15,
-        TPD: 0.35,
-        HOSP: 0.80
-      };
-
-      const calculatedRiders = (params.riders || []).map(r => {
-        const rate = riderRates[r.riderCode.toUpperCase()] || 0.45;
-        const premium = Math.round(((r.sumAssured / 1000) * rate) * 100) / 100;
-        return {
-          riderCode: r.riderCode,
-          rate,
-          premium
-        };
-      });
+      // 2. Rider Cover Tariff Rate Lookup from Oracle PKG_PROPOSAL_TARIFF (throws error if missing)
+      const calculatedRiders: Array<{ riderCode: string; rate: number; premium: number }> = [];
+      for (const r of params.riders || []) {
+        try {
+          const rRes = await connection.execute<{ rate: number; ratePer: number }>(plsql, {
+            mthCode: r.riderCode,
+            mthType: 'RIDER',
+            age,
+            term,
+            gender,
+            rate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+            ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+          });
+          const rRate = Number(rRes.outBinds?.rate || 0);
+          const rRatePer = Number(rRes.outBinds?.ratePer || 1000);
+          if (!rRate || rRate <= 0) {
+            throw new Error(
+              `No tariff rate defined for Rider Cover [${r.riderCode}] (Age=${age}, Term=${term}, Gender=${gender}). Please configure the tariff rate in Rating Engine.`
+            );
+          }
+          const rPrem = Math.round(((r.sumAssured / rRatePer) * rRate) * 100) / 100;
+          calculatedRiders.push({
+            riderCode: r.riderCode,
+            rate: rRate,
+            premium: rPrem
+          });
+        } catch (err: any) {
+          throw extractOraErr(err);
+        }
+      }
 
       const totalRiderPremium = calculatedRiders.reduce((acc, curr) => acc + curr.premium, 0);
 
@@ -495,8 +561,10 @@ export const proposalRepository = {
       const propNo = `PRP-${today}-${String(seqNum).slice(-4)}`;
       const propUid = crypto.randomUUID();
 
-      // Calculate tariff rate and premium summary automatically if not passed
+      // Calculate tariff rate and premium summary strictly from the selected Product Basic Cover & Riders
       const calcResult = await this.calculateTariff({
+        prodCode: data.info.PROP_PROD_CODE,
+        mthCode: data.premiumSummary?.PPS_MTH_CODE,
         age: data.assured.PAS_AGE,
         term: data.info.PROP_TERM,
         gender: data.assured.PAS_GENDER,
@@ -700,8 +768,8 @@ export const proposalRepository = {
         }
       }
 
-      // 8. Insert Premium Summary (T_PROPOSAL_PREMIUM_SUMMARY)
-      const summary = data.premiumSummary || {
+      // 8. Insert Premium Summary (T_PROPOSAL_PREMIUM_SUMMARY) — always use authoritative Oracle tariff calculation
+      const summary = {
         PPS_MTH_CODE: calcResult.mthCode,
         PPS_BASE_RATE: calcResult.tariffRate,
         PPS_BASIC_SUM_ASSURED: data.info.PROP_SUM_ASSURED,
@@ -735,8 +803,8 @@ export const proposalRepository = {
       await connection.execute(sumInsertSql, {
         propNo,
         propUid,
-        mthCode: summary.PPS_MTH_CODE || 'MORT_TERM_01',
-        baseRate: summary.PPS_BASE_RATE || calcResult.tariffRate,
+        mthCode: summary.PPS_MTH_CODE,
+        baseRate: summary.PPS_BASE_RATE,
         sa: summary.PPS_BASIC_SUM_ASSURED,
         basicPrem: summary.PPS_BASIC_PREMIUM,
         riderPrem: summary.PPS_TOTAL_RIDER_PREMIUM,
@@ -807,8 +875,10 @@ export const proposalRepository = {
 
       const propUid = existing.info.PROP_UID;
 
-      // 1. Recalculate Tariff
+      // 1. Recalculate Tariff strictly from selected Product Basic Cover & Riders
       const calcResult = await this.calculateTariff({
+        prodCode: data.info.PROP_PROD_CODE,
+        mthCode: data.premiumSummary?.PPS_MTH_CODE,
         age: data.assured.PAS_AGE,
         term: data.info.PROP_TERM,
         gender: data.assured.PAS_GENDER,
@@ -1022,8 +1092,8 @@ export const proposalRepository = {
         }
       }
 
-      // 8. Update Premium Summary
-      const summary = data.premiumSummary || {
+      // 8. Update Premium Summary — always use authoritative Oracle tariff calculation
+      const summary = {
         PPS_MTH_CODE: calcResult.mthCode,
         PPS_BASE_RATE: calcResult.tariffRate,
         PPS_BASIC_SUM_ASSURED: data.info.PROP_SUM_ASSURED,
@@ -1059,8 +1129,8 @@ export const proposalRepository = {
       `;
       await connection.execute(updateSumSql, {
         propNo: code,
-        mthCode: summary.PPS_MTH_CODE || 'MORT_TERM_01',
-        baseRate: summary.PPS_BASE_RATE || calcResult.tariffRate,
+        mthCode: summary.PPS_MTH_CODE,
+        baseRate: summary.PPS_BASE_RATE,
         sa: summary.PPS_BASIC_SUM_ASSURED,
         basicPrem: summary.PPS_BASIC_PREMIUM,
         riderPrem: summary.PPS_TOTAL_RIDER_PREMIUM,

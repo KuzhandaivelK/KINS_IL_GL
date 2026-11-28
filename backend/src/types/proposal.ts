@@ -261,6 +261,7 @@ export interface CreateProposalInput {
 }
 
 export interface TariffRateCalculationInput {
+  prodCode?: string;
   mthCode?: string;
   age: number;
   term: number;

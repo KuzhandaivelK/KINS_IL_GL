@@ -126,18 +126,18 @@ const emptyFormData: ProposalFormData = {
     }
   ],
   premiumSummary: {
-    PPS_MTH_CODE: 'MORT_TERM_01',
-    PPS_BASE_RATE: 2.10,
-    PPS_BASIC_SUM_ASSURED: 1000000,
-    PPS_BASIC_PREMIUM: 2100,
+    PPS_MTH_CODE: '',
+    PPS_BASE_RATE: 0,
+    PPS_BASIC_SUM_ASSURED: 0,
+    PPS_BASIC_PREMIUM: 0,
     PPS_TOTAL_RIDER_PREMIUM: 0,
     PPS_TOTAL_LOADING: 0,
     PPS_TOTAL_DISCOUNT: 0,
-    PPS_NET_ANNUAL_PREM: 2100,
+    PPS_NET_ANNUAL_PREM: 0,
     PPS_MODAL_FACTOR: 1.0,
-    PPS_INSTALLMENT_PREM: 2100,
+    PPS_INSTALLMENT_PREM: 0,
     PPS_TAX_AMOUNT: 0,
-    PPS_TOTAL_PAYABLE: 2100
+    PPS_TOTAL_PAYABLE: 0
   }
 };
 
@@ -466,13 +466,13 @@ export const ProposalPage: React.FC = () => {
     }));
   };
 
-  // Calculate Premium using Oracle Database PKG_PROPOSAL_TARIFF -> PKG_TARIFF
+  // Calculate Premium using Oracle Database PKG_PROPOSAL_TARIFF strictly for the Proposal's selected Covers
   const handleCalculateWithTariff = async () => {
     setIsCalculating(true);
     setFeedback(null);
     try {
       const res = await proposalService.calculateTariff({
-        mthCode: 'MORT_TERM_01',
+        prodCode: formData.info.PROP_PROD_CODE,
         age: formData.assured.PAS_AGE,
         term: formData.info.PROP_TERM,
         gender: formData.assured.PAS_GENDER,
@@ -489,8 +489,13 @@ export const ProposalPage: React.FC = () => {
 
       if (res.success && res.calculation) {
         const c = res.calculation;
+        const riderMap = new Map((c.riders || []).map(r => [r.riderCode.toUpperCase(), r]));
         setFormData(prev => ({
           ...prev,
+          riders: prev.riders.map(r => {
+            const calc = riderMap.get(r.PRD_RIDER_CODE.toUpperCase());
+            return calc ? { ...r, PRD_RATE: calc.rate, PRD_PREMIUM: calc.premium } : r;
+          }),
           premiumSummary: {
             PPS_MTH_CODE: c.mthCode,
             PPS_BASE_RATE: c.tariffRate,
@@ -508,7 +513,7 @@ export const ProposalPage: React.FC = () => {
         }));
         setFeedback({
           type: 'success',
-          message: `Oracle DB PKG_TARIFF calculated successfully! Base mortality rate: $${c.tariffRate} per $1,000 SA.`
+          message: `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
         });
       }
     } catch (err: any) {

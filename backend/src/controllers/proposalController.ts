@@ -103,7 +103,8 @@ const createProposalSchema = z.object({
 });
 
 const calculateTariffSchema = z.object({
-  mthCode: z.string().optional().default('MORT_TERM_01'),
+  prodCode: z.string().optional(),
+  mthCode: z.string().optional(),
   age: z.number().int().min(0).max(120),
   term: z.number().int().min(1).max(100),
   gender: z.enum(['M', 'F', 'O']),
@@ -329,10 +330,14 @@ export const proposalController = {
       }
 
       console.error('Error in calculateTariff:', error);
-      res.status(500).json({
+      const rawMsg = String(error?.message || 'Failed to calculate tariff with Oracle database package');
+      const oraMatch = rawMsg.match(/ORA-206\d\d:\s*([^\n]+)/);
+      const cleanMsg = oraMatch ? oraMatch[1].trim() : rawMsg;
+      const isTariffNotFound = Boolean(oraMatch) || /tariff rate|cover/i.test(cleanMsg);
+      res.status(isTariffNotFound ? 400 : 500).json({
         success: false,
-        message: 'Failed to calculate tariff with Oracle database package',
-        error: error.message
+        message: cleanMsg,
+        error: cleanMsg
       });
     }
   },

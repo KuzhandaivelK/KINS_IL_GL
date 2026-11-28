@@ -42,6 +42,7 @@ import {
   CreateEndorsementPayload,
   EndorsementCalculationResult
 } from '../types/endorsement';
+import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
 
 const STATUS_BADGES: Record<PolicyStatus, { bg: string; text: string; border: string }> = {
   PENDING_APPROVAL: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
@@ -91,6 +92,7 @@ export const PolicyPage: React.FC = () => {
   const [isEndorsementModalOpen, setIsEndorsementModalOpen] = useState<boolean>(false);
   const [isSubmittingEndorsement, setIsSubmittingEndorsement] = useState<boolean>(false);
   const [expandedEndorsementId, setExpandedEndorsementId] = useState<number | null>(null);
+  const [slipEndorsement, setSlipEndorsement] = useState<PolicyEndorsementRecord | null>(null);
 
   // Endorsement Form Fields
   const [endorsementType, setEndorsementType] = useState<EndorsementType>('ADDRESS_CONTACT');
@@ -345,6 +347,9 @@ export const PolicyPage: React.FC = () => {
           setPolicyDetail(updatedPol.policy);
         }
         loadEndorsements(selectedPolNo);
+        if (res.endorsement) {
+          setSlipEndorsement(res.endorsement);
+        }
       }
     } catch (err: any) {
       setFeedback({ type: 'error', message: err.message || 'Failed to execute endorsement' });
@@ -1208,15 +1213,26 @@ export const PolicyPage: React.FC = () => {
                                 <div className="text-[10px] text-gray-400 font-mono">{end.CREATED_ON?.split(' ')[0]}</div>
                               </td>
                               <td className="py-3 px-3 text-center">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedEndorsementId(isExpanded ? null : end.ENDORSEMENT_ID)
-                                  }
-                                  className="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline"
-                                >
-                                  {isExpanded ? 'Hide Snapshot' : 'View Changes'}
-                                </button>
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSlipEndorsement(end)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold transition-colors"
+                                    title="View & Print Official Endorsement Slip"
+                                  >
+                                    <Printer className="w-3 h-3" />
+                                    <span>Slip</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedEndorsementId(isExpanded ? null : end.ENDORSEMENT_ID)
+                                    }
+                                    className="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline"
+                                  >
+                                    {isExpanded ? 'Hide' : 'Changes'}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                             {isExpanded && (
@@ -1609,13 +1625,13 @@ export const PolicyPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* POLICY ENDORSEMENT EXECUTION MODAL */}
+      {/* POLICY ENDORSEMENT EXECUTION MODAL (viewport-fitted with sticky header/footer) */}
       {/* ========================================================================= */}
       {isEndorsementModalOpen && policyDetail && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-200">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-4 text-white flex items-center justify-between">
+            <div className="shrink-0 bg-gradient-to-r from-blue-900 to-indigo-900 px-5 py-3.5 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-white/10 rounded-lg">
                   <FileEdit className="w-5 h-5 text-amber-300" />
@@ -1636,7 +1652,8 @@ export const PolicyPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleApplyEndorsement} className="p-6 space-y-5">
+            <form onSubmit={handleApplyEndorsement} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {/* Context Notice */}
               <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
@@ -2032,8 +2049,10 @@ export const PolicyPage: React.FC = () => {
                 />
               </div>
 
-              {/* Modal Footer */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-200">
+              </div>
+
+              {/* Sticky Modal Footer */}
+              <div className="shrink-0 flex items-center justify-end gap-3 px-5 py-3.5 bg-gray-50 border-t border-gray-200">
                 <button
                   type="button"
                   disabled={isSubmittingEndorsement}
@@ -2063,6 +2082,16 @@ export const PolicyPage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* OFFICIAL ENDORSEMENT SLIP MODAL */}
+      {slipEndorsement && policyDetail && (
+        <EndorsementSlipModal
+          endorsement={slipEndorsement}
+          policyInfo={policyDetail.info}
+          insuredName={policyDetail.assured?.PAS_NAME}
+          onClose={() => setSlipEndorsement(null)}
+        />
       )}
     </div>
   );
