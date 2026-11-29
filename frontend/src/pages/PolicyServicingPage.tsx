@@ -84,6 +84,12 @@ export const PolicyServicingPage: React.FC = () => {
   const [paymentRemarks, setPaymentRemarks] = useState<string>('');
   const [autoCommissionInfo, setAutoCommissionInfo] = useState<any | null>(null);
 
+  // Policy Premium Dues Schedule Filter & State
+  const [schedulePolFilter, setSchedulePolFilter] = useState<string>('');
+  const [scheduleStatusFilter, setScheduleStatusFilter] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL');
+  const [policySchedule, setPolicySchedule] = useState<Awaited<ReturnType<typeof policyServicingService.getPolicyPremiumSchedule>> | null>(null);
+  const [scheduleLoading, setScheduleLoading] = useState<boolean>(false);
+
   // Lapse & Reinstatement
   const [lapseScanResult, setLapseScanResult] = useState<AutoLapseScanResult | null>(null);
   const [reinstatementCalc, setReinstatementCalc] = useState<ReinstatementCalculationResult | null>(null);
@@ -209,14 +215,36 @@ export const PolicyServicingPage: React.FC = () => {
     }
   };
 
+  // Load full Policy Premium Dues Schedule (all installments across Premium Paying Term)
+  const loadPolicySchedule = async (polNoToLoad?: string) => {
+    const target = (polNoToLoad ?? schedulePolFilter).trim();
+    if (!target) {
+      setPolicySchedule(null);
+      return;
+    }
+    setScheduleLoading(true);
+    setError(null);
+    try {
+      const sched = await policyServicingService.getPolicyPremiumSchedule(target);
+      setPolicySchedule(sched);
+      setSchedulePolFilter(target);
+    } catch (err: any) {
+      setPolicySchedule(null);
+      setError(err.message || `Failed to load premium schedule for ${target}`);
+    } finally {
+      setScheduleLoading(false);
+    }
+  };
+
   // Handle RPR Collection (with Scheduled Date, Paid Date & Auto-Posted Renewal Commission to GL)
   const handleCollectRPR = async () => {
     if (!rprModalPol) return;
+    const collectedPolNo = rprModalPol.POL_NO;
     setActionLoading(true);
     setError(null);
     try {
       const res = await policyServicingService.recordRenewalPremium({
-        polNo: rprModalPol.POL_NO,
+        polNo: collectedPolNo,
         payMode,
         scheduledDate,
         paidDate,
@@ -228,6 +256,9 @@ export const PolicyServicingPage: React.FC = () => {
       setSuccessMsg(res.message);
       setRprModalPol(null);
       await loadData();
+      if (schedulePolFilter === collectedPolNo || policySchedule?.policy.polNo === collectedPolNo) {
+        await loadPolicySchedule(collectedPolNo);
+      }
     } catch (err: any) {
       setError(err.message || 'Renewal collection failed');
     } finally {
@@ -660,68 +691,325 @@ export const PolicyServicingPage: React.FC = () => {
             </div>
           )}
 
-          {/* SubTab B: Renewal Premium Collections */}
+          {/* SubTab B: Renewal Premium Collections & Full Policy Dues Schedule */}
           {collectionsSubTab === 'rpr' && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-              <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-black text-navy uppercase tracking-wider">
-                  Active In-Force Policies for Renewal Collection
-                </h3>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  Collect subsequent modal premiums, advance next due dates, and update total premiums paid ledger.
-                </p>
+            <div className="space-y-5">
+              {/* Policy Number Filter Bar */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-sm font-black text-navy uppercase tracking-wider">
+                      Policy Premium Dues Schedule & Renewal Collection
+                    </h3>
+                    <p className="text-xs text-text-secondary mt-0.5">
+                      Filter by Policy Number to view all scheduled installments across the entire Premium Paying Term with Paid / Unpaid status and collect the next due installment.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                  <div className="md:col-span-5">
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Select Policy Number
+                    </label>
+                    <select
+                      value={schedulePolFilter}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSchedulePolFilter(val);
+                        if (val) loadPolicySchedule(val);
+                        else setPolicySchedule(null);
+                      }}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold"
+                    >
+                      <option value="">-- Select a Policy to View All Scheduled Dues --</option>
+                      {inForcePolicies.map((p) => (
+                        <option key={p.POL_ID} value={p.POL_NO}>
+                          {p.POL_NO} — {p.PAS_NAME || 'Assured'} ({p.POL_PAY_FREQ} | Next Due: {((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || '').slice(0, 10)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Or Enter Policy No
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. POL-20261128-0022"
+                      value={schedulePolFilter}
+                      onChange={(e) => setSchedulePolFilter(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') loadPolicySchedule(); }}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Payment Status
+                    </label>
+                    <select
+                      value={scheduleStatusFilter}
+                      onChange={(e) => setScheduleStatusFilter(e.target.value as 'ALL' | 'PAID' | 'UNPAID')}
+                      className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold"
+                    >
+                      <option value="ALL">All Dues</option>
+                      <option value="PAID">Paid Only</option>
+                      <option value="UNPAID">Unpaid Only</option>
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={() => loadPolicySchedule()}
+                      disabled={scheduleLoading || !schedulePolFilter.trim()}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>{scheduleLoading ? 'Loading...' : 'Fetch Dues'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Policy Full Premium Dues Schedule (when a policy is fetched) */}
+                {policySchedule && (
+                  <div className="space-y-4 pt-2 border-t border-slate-100">
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 text-xs">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div className="text-[10px] font-bold text-slate-500 uppercase">Policy & Assured</div>
+                        <div className="font-mono font-black text-navy mt-0.5">{policySchedule.policy.polNo}</div>
+                        <div className="text-[11px] text-slate-600 truncate">{policySchedule.policy.insuredName}</div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div className="text-[10px] font-bold text-slate-500 uppercase">Mode / Paying Term</div>
+                        <div className="font-bold text-slate-900 mt-0.5">
+                          {policySchedule.policy.payFreq} ({policySchedule.policy.premPayTerm} Yrs)
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {policySchedule.policy.totalInstallments} Total Dues
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Paid Installments</div>
+                        <div className="text-base font-black text-emerald-800 mt-0.5">
+                          {policySchedule.policy.paidCount} / {policySchedule.policy.totalInstallments}
+                        </div>
+                        <div className="text-[11px] text-emerald-700 font-mono">
+                          OMR {policySchedule.policy.totalPaidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                        <div className="text-[10px] font-bold text-amber-700 uppercase">Unpaid Installments</div>
+                        <div className="text-base font-black text-amber-800 mt-0.5">
+                          {policySchedule.policy.unpaidCount} Remaining
+                        </div>
+                        <div className="text-[11px] text-amber-700 font-mono">
+                          OMR {policySchedule.policy.totalRemainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                        <div className="text-[10px] font-bold text-blue-700 uppercase">Next Due Date</div>
+                        <div className="font-mono font-black text-blue-900 text-sm mt-0.5">
+                          {policySchedule.policy.nextDueDate || 'ALL PAID'}
+                        </div>
+                        <div className="text-[11px] text-blue-700">
+                          Inst: OMR {policySchedule.policy.installmentPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
+                        <div className="text-[10px] font-bold text-slate-500 uppercase">Policy Status</div>
+                        <div className="font-black text-emerald-700 mt-0.5">{policySchedule.policy.status}</div>
+                        <div className="text-[10px] text-slate-500">Inc: {policySchedule.policy.inceptionDate}</div>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl max-h-[460px] overflow-y-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider sticky top-0 z-10">
+                          <tr>
+                            <th className="py-2.5 px-3">Inst #</th>
+                            <th className="py-2.5 px-3">Type</th>
+                            <th className="py-2.5 px-3">Scheduled Date</th>
+                            <th className="py-2.5 px-3">Paid Date</th>
+                            <th className="py-2.5 px-3 text-right">Amount (OMR)</th>
+                            <th className="py-2.5 px-3">Receipt / GL Voucher</th>
+                            <th className="py-2.5 px-3 text-center">Status</th>
+                            <th className="py-2.5 px-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {policySchedule.dues
+                            .filter((d) =>
+                              scheduleStatusFilter === 'ALL'
+                                ? true
+                                : scheduleStatusFilter === 'PAID'
+                                ? d.status === 'PAID'
+                                : d.status !== 'PAID'
+                            )
+                            .map((d) => {
+                              const matchingPol = inForcePolicies.find((p) => p.POL_NO === policySchedule.policy.polNo);
+                              return (
+                                <tr
+                                  key={d.installmentNo}
+                                  className={
+                                    d.status === 'NEXT_DUE' || d.status === 'OVERDUE'
+                                      ? 'bg-blue-50/50 hover:bg-blue-50'
+                                      : 'hover:bg-slate-50/60'
+                                  }
+                                >
+                                  <td className="py-2.5 px-3 font-mono font-bold text-slate-700">
+                                    #{d.installmentNo} / {d.totalInstallments}
+                                  </td>
+                                  <td className="py-2.5 px-3">
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${d.dueType === 'FPR' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800'}`}>
+                                      {d.dueType}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{d.scheduledDate}</td>
+                                  <td className="py-2.5 px-3 font-mono text-emerald-700 font-semibold">{d.paidDate || '—'}</td>
+                                  <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-800">
+                                    {d.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono text-[11px]">
+                                    {d.receiptNo ? (
+                                      <div>
+                                        <span className="font-bold text-navy">{d.receiptNo}</span>
+                                        {d.glVoucherNo && <span className="text-slate-400 ml-1.5">({d.glVoucherNo})</span>}
+                                      </div>
+                                    ) : (
+                                      <span className="text-slate-400">—</span>
+                                    )}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-center">
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                        d.status === 'PAID'
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : d.status === 'OVERDUE'
+                                          ? 'bg-rose-100 text-rose-800'
+                                          : d.status === 'NEXT_DUE'
+                                          ? 'bg-blue-100 text-blue-800'
+                                          : 'bg-slate-100 text-slate-600'
+                                      }`}
+                                    >
+                                      {d.status === 'NEXT_DUE' ? 'NEXT DUE (UNPAID)' : d.status}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3 text-right">
+                                    {d.canCollect ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const today = new Date().toISOString().slice(0, 10);
+                                          setRprModalPol(
+                                            matchingPol ||
+                                              ({
+                                                POL_NO: policySchedule.policy.polNo,
+                                                PAS_NAME: policySchedule.policy.insuredName,
+                                                TOTAL_PAYABLE: d.amount
+                                              } as any)
+                                          );
+                                          setPayMode('CASH');
+                                          setScheduledDate(d.scheduledDate);
+                                          setPaidDate(today);
+                                          setTxnRef('');
+                                          setPaymentRemarks(`Renewal Installment #${d.installmentNo} (${d.scheduledDate})`);
+                                        }}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[11px] hover:bg-blue-700 shadow-xs"
+                                      >
+                                        <DollarSign className="w-3.5 h-3.5" />
+                                        <span>Collect Due</span>
+                                      </button>
+                                    ) : d.status === 'PAID' ? (
+                                      <span className="text-[11px] font-bold text-emerald-600">✓ Settled</span>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400">Future Due</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="py-2.5 px-3">Policy No</th>
-                      <th className="py-2.5 px-3">Life Assured</th>
-                      <th className="py-2.5 px-3">Frequency</th>
-                      <th className="py-2.5 px-3">Next Due Date</th>
-                      <th className="py-2.5 px-3 text-right">Installment (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {inForcePolicies.map((p) => (
-                      <tr key={p.POL_ID} className="hover:bg-slate-50/60">
-                        <td className="py-2.5 px-3 font-bold text-navy">{p.POL_NO}</td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-800">{p.PAS_NAME || 'Assured'}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{p.POL_PAY_FREQ}</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-teal-700">
-                          {((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || '').slice(0, 10)}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-black text-slate-800">
-                          {Number(p.TOTAL_PAYABLE || (p as any).POL_INSTALLMENT_PREM || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-slate-600">
-                          {Number((p as any).POL_TOTAL_PREM_PAID || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                        </td>
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const today = new Date().toISOString().slice(0, 10);
-                              setRprModalPol(p);
-                              setPayMode('CASH');
-                              setScheduledDate((((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || today) as string).slice(0, 10));
-                              setPaidDate(today);
-                              setTxnRef('');
-                              setPaymentRemarks('Renewal premium receipt');
-                            }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[11px] hover:bg-blue-700 transition-colors shadow-xs"
-                          >
-                            <DollarSign className="w-3.5 h-3.5" />
-                            <span>Collect Renewal</span>
-                          </button>
-                        </td>
+              {/* Active Policies Quick Directory */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                <div className="border-b border-slate-100 pb-3">
+                  <h3 className="text-sm font-black text-navy uppercase tracking-wider">
+                    Active In-Force Policies Overview
+                  </h3>
+                  <p className="text-xs text-text-secondary mt-0.5">
+                    Click <strong>View All Dues</strong> on any policy to load its complete Paid &amp; Unpaid installment schedule, or collect the next due directly.
+                  </p>
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="py-2.5 px-3">Policy No</th>
+                        <th className="py-2.5 px-3">Life Assured</th>
+                        <th className="py-2.5 px-3">Frequency</th>
+                        <th className="py-2.5 px-3">Next Due Date</th>
+                        <th className="py-2.5 px-3 text-right">Installment (OMR)</th>
+                        <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
+                        <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {inForcePolicies.map((p) => (
+                        <tr key={p.POL_ID} className="hover:bg-slate-50/60">
+                          <td className="py-2.5 px-3 font-bold text-navy font-mono">{p.POL_NO}</td>
+                          <td className="py-2.5 px-3 font-semibold text-slate-800">{p.PAS_NAME || 'Assured'}</td>
+                          <td className="py-2.5 px-3 text-slate-600">{p.POL_PAY_FREQ}</td>
+                          <td className="py-2.5 px-3 font-mono font-bold text-teal-700">
+                            {((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || '').slice(0, 10)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-black text-slate-800">
+                            {Number(p.TOTAL_PAYABLE || (p as any).POL_INSTALLMENT_PREM || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-semibold text-slate-600">
+                            {Number((p as any).POL_TOTAL_PREM_PAID || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => loadPolicySchedule(p.POL_NO)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-navy font-bold text-[11px] hover:bg-slate-200 transition-colors"
+                              >
+                                <Calendar className="w-3.5 h-3.5" />
+                                <span>View Dues</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const today = new Date().toISOString().slice(0, 10);
+                                  setRprModalPol(p);
+                                  setPayMode('CASH');
+                                  setScheduledDate((((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || today) as string).slice(0, 10));
+                                  setPaidDate(today);
+                                  setTxnRef('');
+                                  setPaymentRemarks('Renewal premium receipt');
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[11px] hover:bg-blue-700 transition-colors shadow-xs"
+                              >
+                                <DollarSign className="w-3.5 h-3.5" />
+                                <span>Collect Renewal</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

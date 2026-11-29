@@ -534,6 +534,244 @@ export const policyServicingRepository = {
   },
 
   /**
+   * Generate full Policy Premium Dues Schedule (all installments across Premium Paying Term)
+   * with PAID / NEXT_DUE / OVERDUE / UNPAID status mapped against T_POLICY_PREMIUM_RECEIPT.
+   */
+  async getPolicyPremiumSchedule(polNoInput: string): Promise<{
+    policy: {
+      polNo: string;
+      propNo: string;
+      insuredName: string;
+      prodCode: string;
+      prodName: string;
+      inceptionDate: string;
+      maturityDate: string | null;
+      payFreq: string;
+      policyTerm: number;
+      premPayTerm: number;
+      installmentPrem: number;
+      totalInstallments: number;
+      paidCount: number;
+      unpaidCount: number;
+      totalPaidAmount: number;
+      totalRemainingAmount: number;
+      nextDueDate: string | null;
+      status: string;
+    };
+    dues: Array<{
+      installmentNo: number;
+      totalInstallments: number;
+      dueType: 'FPR' | 'RPR';
+      scheduledDate: string;
+      paidDate: string | null;
+      amount: number;
+      status: 'PAID' | 'NEXT_DUE' | 'OVERDUE' | 'UNPAID';
+      receiptNo: string | null;
+      payMode: string | null;
+      glVoucherNo: string | null;
+      canCollect: boolean;
+    }>;
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const polNo = polNoInput.trim();
+
+      const polRes = await connection.execute<any>(
+        `SELECT
+           p.POL_NO,
+           p.PROP_NO,
+           p.POL_PROD_CODE,
+           NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+           TO_CHAR(NVL(p.POL_INCEPTION_DATE, p.POL_DATE), 'YYYY-MM-DD') AS INCEPTION_DATE,
+           TO_CHAR(p.POL_MATURITY_DATE, 'YYYY-MM-DD') AS MATURITY_DATE,
+           TO_CHAR(p.POL_NEXT_DUE_DATE, 'YYYY-MM-DD') AS POL_NEXT_DUE_DATE,
+           NVL(p.POL_PAY_FREQ, 'ANNUAL') AS POL_PAY_FREQ,
+           NVL(p.POL_TERM, 1) AS POL_TERM,
+           NVL(p.POL_PREM_PAY_TERM, NVL(p.POL_TERM, 1)) AS POL_PREM_PAY_TERM,
+           NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, NVL(s.PPS_TOTAL_PAYABLE, 0))) AS INSTALLMENT_PREM,
+           NVL(p.POL_TOTAL_PREM_PAID, 0) AS TOTAL_PREM_PAID,
+           p.POL_STATUS,
+           NVL(a.PAS_NAME, p.POL_NO) AS INSURED_NAME
+         FROM T_POLICY_INFO p
+         LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+         LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO AND s.IS_ACTIVE = 'Y'
+         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO AND a.IS_ACTIVE = 'Y'
+         WHERE p.POL_NO = :polNo AND ROWNUM = 1`,
+        { polNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      if (!polRes.rows || polRes.rows.length === 0) {
+        throw new Error(`Policy '${polNo}' not found.`);
+      }
+
+      const pol = polRes.rows[0];
+      const payFreq = String(pol.POL_PAY_FREQ || 'ANNUAL').toUpperCase();
+      const premPayTerm = Math.max(1, Number(pol.POL_PREM_PAY_TERM || pol.POL_TERM || 1));
+      const monthsStep =
+        payFreq === 'MONTHLY'
+          ? 1
+          : payFreq === 'QUARTERLY'
+          ? 3
+          : payFreq === 'SEMI_ANNUAL'
+          ? 6
+          : 12;
+      const installmentsPerYear = payFreq === 'SINGLE' ? 1 : Math.round(12 / monthsStep);
+      const totalInstallments = payFreq === 'SINGLE' ? 1 : premPayTerm * installmentsPerYear;
+      const installmentPrem = Number(pol.INSTALLMENT_PREM || 0);
+
+      // Fetch all active receipts for this policy (including Proposal FPR)
+      const recRes = await connection.execute<any>(
+        `SELECT
+           RECEIPT_ID,
+           RECEIPT_NO,
+           RECEIPT_TYPE,
+           TO_CHAR(DUE_DATE, 'YYYY-MM-DD') AS DUE_DATE,
+           TO_CHAR(RECEIPT_DATE, 'YYYY-MM-DD') AS PAID_DATE,
+           NVL(TOTAL_PAID, 0) AS TOTAL_PAID,
+           PAY_MODE,
+           GL_VOUCHER_NO
+         FROM T_POLICY_PREMIUM_RECEIPT
+         WHERE IS_ACTIVE = 'Y'
+           AND STATUS = 'ACTIVE'
+           AND (POL_NO = :polNo OR (:propNo IS NOT NULL AND PROP_NO = :propNo))
+         ORDER BY RECEIPT_ID ASC`,
+        { polNo, propNo: pol.PROP_NO || null },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const allReceipts = recRes.rows || [];
+      const fprReceipt = allReceipts.find((r) => r.RECEIPT_TYPE === 'FPR') || null;
+      const rprReceipts = allReceipts.filter((r) => r.RECEIPT_TYPE === 'RPR');
+      const usedReceiptIds = new Set<number>();
+      if (fprReceipt) usedReceiptIds.add(Number(fprReceipt.RECEIPT_ID));
+
+      const rprByDueDate = new Map<string, any>();
+      for (const r of rprReceipts) {
+        if (r.DUE_DATE && !rprByDueDate.has(r.DUE_DATE)) {
+          rprByDueDate.set(r.DUE_DATE, r);
+        }
+      }
+
+      // Helper to add months cleanly keeping day-of-month
+      const addMonthsIso = (isoDate: string, months: number): string => {
+        const [y, m, d] = isoDate.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + months, d));
+        // Handle month-end overflow (e.g., Jan 31 + 1 month -> Feb 28)
+        const targetMonth = (m - 1 + months) % 12;
+        if (dt.getUTCMonth() !== (targetMonth + 12) % 12) {
+          dt.setUTCDate(0);
+        }
+        return dt.toISOString().slice(0, 10);
+      };
+
+      const inceptionDate = pol.INCEPTION_DATE || new Date().toISOString().slice(0, 10);
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      // Build all scheduled installments
+      const rawDues: Array<{
+        installmentNo: number;
+        totalInstallments: number;
+        dueType: 'FPR' | 'RPR';
+        scheduledDate: string;
+        paidDate: string | null;
+        amount: number;
+        status: 'PAID' | 'NEXT_DUE' | 'OVERDUE' | 'UNPAID';
+        receiptNo: string | null;
+        payMode: string | null;
+        glVoucherNo: string | null;
+        canCollect: boolean;
+      }> = [];
+
+      for (let i = 0; i < totalInstallments; i++) {
+        const instNo = i + 1;
+        const schedDate = addMonthsIso(inceptionDate, i * monthsStep);
+        const dueType: 'FPR' | 'RPR' = instNo === 1 ? 'FPR' : 'RPR';
+
+        let matchedReceipt: any = null;
+        if (instNo === 1) {
+          matchedReceipt = fprReceipt;
+        } else {
+          const exact = rprByDueDate.get(schedDate);
+          if (exact && !usedReceiptIds.has(Number(exact.RECEIPT_ID))) {
+            matchedReceipt = exact;
+            usedReceiptIds.add(Number(exact.RECEIPT_ID));
+          }
+        }
+
+        rawDues.push({
+          installmentNo: instNo,
+          totalInstallments,
+          dueType,
+          scheduledDate: schedDate,
+          paidDate: matchedReceipt?.PAID_DATE || null,
+          amount: matchedReceipt ? Number(matchedReceipt.TOTAL_PAID) : installmentPrem,
+          status: matchedReceipt ? 'PAID' : 'UNPAID',
+          receiptNo: matchedReceipt?.RECEIPT_NO || null,
+          payMode: matchedReceipt?.PAY_MODE || null,
+          glVoucherNo: matchedReceipt?.GL_VOUCHER_NO || null,
+          canCollect: false
+        });
+      }
+
+      // Assign any remaining unmatched RPR receipts sequentially to the earliest unpaid RPR slot
+      const unmatchedRprs = rprReceipts.filter((r) => !usedReceiptIds.has(Number(r.RECEIPT_ID)));
+      for (const r of unmatchedRprs) {
+        const slot = rawDues.find((d) => d.installmentNo > 1 && d.status !== 'PAID');
+        if (slot) {
+          slot.status = 'PAID';
+          slot.paidDate = r.PAID_DATE || null;
+          slot.amount = Number(r.TOTAL_PAID || installmentPrem);
+          slot.receiptNo = r.RECEIPT_NO;
+          slot.payMode = r.PAY_MODE;
+          slot.glVoucherNo = r.GL_VOUCHER_NO;
+        }
+      }
+
+      // Mark the very first unpaid installment as NEXT_DUE (or OVERDUE if past today) and collectible
+      let nextDueDate: string | null = null;
+      const firstUnpaid = rawDues.find((d) => d.status !== 'PAID');
+      if (firstUnpaid) {
+        firstUnpaid.status = firstUnpaid.scheduledDate < todayStr ? 'OVERDUE' : 'NEXT_DUE';
+        firstUnpaid.canCollect = firstUnpaid.dueType === 'RPR' && ['IN_FORCE', 'APPROVED', 'LAPSED'].includes(String(pol.POL_STATUS));
+        nextDueDate = firstUnpaid.scheduledDate;
+      }
+
+      const paidCount = rawDues.filter((d) => d.status === 'PAID').length;
+      const unpaidCount = rawDues.length - paidCount;
+      const totalPaidAmount = rawDues.filter((d) => d.status === 'PAID').reduce((s, d) => s + d.amount, 0);
+      const totalRemainingAmount = rawDues.filter((d) => d.status !== 'PAID').reduce((s, d) => s + d.amount, 0);
+
+      return {
+        policy: {
+          polNo: pol.POL_NO,
+          propNo: pol.PROP_NO,
+          insuredName: pol.INSURED_NAME,
+          prodCode: pol.POL_PROD_CODE,
+          prodName: pol.PROD_NAME,
+          inceptionDate,
+          maturityDate: pol.MATURITY_DATE || null,
+          payFreq,
+          policyTerm: Number(pol.POL_TERM || premPayTerm),
+          premPayTerm,
+          installmentPrem,
+          totalInstallments,
+          paidCount,
+          unpaidCount,
+          totalPaidAmount,
+          totalRemainingAmount,
+          nextDueDate,
+          status: pol.POL_STATUS
+        },
+        dues: rawDues
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
    * Fetch single receipt
    */
   async getReceiptByNo(receiptNo: string): Promise<PremiumReceiptRecord | null> {

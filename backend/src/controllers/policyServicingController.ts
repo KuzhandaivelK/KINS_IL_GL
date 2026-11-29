@@ -44,6 +44,23 @@ export const policyServicingController = {
     }
   },
 
+  async getPolicyPremiumSchedule(req: Request, res: Response) {
+    try {
+      const { polNo } = req.params;
+      const data = await policyServicingRepository.getPolicyPremiumSchedule(polNo);
+      return res.status(200).json({
+        success: true,
+        data
+      });
+    } catch (err: any) {
+      console.error('Get premium schedule error:', err);
+      return res.status(err?.message?.includes('not found') ? 404 : 500).json({
+        success: false,
+        message: err.message || 'Failed to fetch policy premium schedule'
+      });
+    }
+  },
+
   async getReceipts(req: Request, res: Response) {
     try {
       const { search, polNo, propNo } = req.query;

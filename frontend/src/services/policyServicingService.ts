@@ -66,6 +66,50 @@ export const policyServicingService = {
     return data;
   },
 
+  async getPolicyPremiumSchedule(polNo: string): Promise<{
+    policy: {
+      polNo: string;
+      propNo: string;
+      insuredName: string;
+      prodCode: string;
+      prodName: string;
+      inceptionDate: string;
+      maturityDate: string | null;
+      payFreq: string;
+      policyTerm: number;
+      premPayTerm: number;
+      installmentPrem: number;
+      totalInstallments: number;
+      paidCount: number;
+      unpaidCount: number;
+      totalPaidAmount: number;
+      totalRemainingAmount: number;
+      nextDueDate: string | null;
+      status: string;
+    };
+    dues: Array<{
+      installmentNo: number;
+      totalInstallments: number;
+      dueType: 'FPR' | 'RPR';
+      scheduledDate: string;
+      paidDate: string | null;
+      amount: number;
+      status: 'PAID' | 'NEXT_DUE' | 'OVERDUE' | 'UNPAID';
+      receiptNo: string | null;
+      payMode: string | null;
+      glVoucherNo: string | null;
+      canCollect: boolean;
+    }>;
+  }> {
+    const res = await fetch(`${API_BASE_URL}/collections/schedule/${encodeURIComponent(polNo.trim())}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load policy premium schedule');
+    return data.data;
+  },
+
   async getReceipts(search?: string, polNo?: string, propNo?: string): Promise<PremiumReceiptRecord[]> {
     const params = new URLSearchParams();
     if (search && search.trim()) params.append('search', search.trim());

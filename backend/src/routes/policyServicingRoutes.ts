@@ -10,6 +10,7 @@ router.use(authMiddleware);
 // 1. Premium Collections
 router.post('/collections/first-premium', policyServicingController.recordFirstPremium);
 router.post('/collections/renewal-premium', policyServicingController.recordRenewalPremium);
+router.get('/collections/schedule/:polNo', policyServicingController.getPolicyPremiumSchedule);
 router.get('/receipts', policyServicingController.getReceipts);
 router.get('/receipts/:receiptNo', policyServicingController.getReceiptByNo);
 
