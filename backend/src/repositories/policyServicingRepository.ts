@@ -164,7 +164,7 @@ export const policyServicingRepository = {
       const scheduledDate = payload.scheduledDate || todayStr;
       const paidDate = payload.paidDate || todayStr;
 
-      // 2. Insert Premium Receipt (with Scheduled Date -> DUE_DATE and Paid Date -> RECEIPT_DATE)
+      // 2. Insert Premium Receipt (with Scheduled Date -> DUE_DATE, Paid Date -> RECEIPT_DATE, PAYMENT_STATUS & ACTION_STATUS)
       const recSql = `
         INSERT INTO T_POLICY_PREMIUM_RECEIPT (
           RECEIPT_ID,
@@ -181,6 +181,8 @@ export const policyServicingRepository = {
           GL_VOUCHER_NO,
           GL_POSTED_YN,
           STATUS,
+          PAYMENT_STATUS,
+          ACTION_STATUS,
           REMARKS,
           IS_ACTIVE,
           CREATED_BY,
@@ -200,6 +202,8 @@ export const policyServicingRepository = {
           :voucherNo,
           'Y',
           'ACTIVE',
+          'PAID',
+          'SETTLED',
           :remarks,
           'Y',
           :appUser,
@@ -371,7 +375,7 @@ export const policyServicingRepository = {
         );
       }
 
-      // 2. Insert Premium Receipt (Scheduled Date -> DUE_DATE, Paid Date -> RECEIPT_DATE)
+      // 2. Insert Premium Receipt (Scheduled Date -> DUE_DATE, Paid Date -> RECEIPT_DATE, PAYMENT_STATUS & ACTION_STATUS)
       const recSql = `
         INSERT INTO T_POLICY_PREMIUM_RECEIPT (
           RECEIPT_ID,
@@ -388,6 +392,8 @@ export const policyServicingRepository = {
           GL_VOUCHER_NO,
           GL_POSTED_YN,
           STATUS,
+          PAYMENT_STATUS,
+          ACTION_STATUS,
           REMARKS,
           IS_ACTIVE,
           CREATED_BY,
@@ -407,6 +413,8 @@ export const policyServicingRepository = {
           :voucherNo,
           'Y',
           'ACTIVE',
+          'PAID',
+          'SETTLED',
           :remarks,
           'Y',
           :appUser,
@@ -497,6 +505,13 @@ export const policyServicingRepository = {
 
       await connection.commit();
 
+      // 4b. Persist updated Paid/Unpaid & Action statuses into T_POLICY_PREMIUM_SCHEDULE
+      try {
+        await this.getPolicyPremiumSchedule(polNo, appUser);
+      } catch (schedErr: any) {
+        console.error(`[RPR Schedule Sync] Warning for ${polNo}:`, schedErr?.message);
+      }
+
       // 5. Auto-calculate & Post Renewal Commission (RN) with separate per-hierarchy GL entries
       let autoCommission: any = null;
       try {
@@ -537,7 +552,7 @@ export const policyServicingRepository = {
    * Generate full Policy Premium Dues Schedule (all installments across Premium Paying Term)
    * with PAID / NEXT_DUE / OVERDUE / UNPAID status mapped against T_POLICY_PREMIUM_RECEIPT.
    */
-  async getPolicyPremiumSchedule(polNoInput: string): Promise<{
+  async getPolicyPremiumSchedule(polNoInput: string, appUser: string = 'SYSTEM'): Promise<{
     policy: {
       polNo: string;
       propNo: string;
@@ -737,6 +752,69 @@ export const policyServicingRepository = {
         firstUnpaid.canCollect = firstUnpaid.dueType === 'RPR' && ['IN_FORCE', 'APPROVED', 'LAPSED'].includes(String(pol.POL_STATUS));
         nextDueDate = firstUnpaid.scheduledDate;
       }
+
+      // Persist / synchronize every installment row (Paid/Unpaid status + Action status) in Oracle T_POLICY_PREMIUM_SCHEDULE
+      for (const d of rawDues) {
+        const actionStatus =
+          d.status === 'PAID'
+            ? 'SETTLED'
+            : d.canCollect
+            ? 'COLLECT_DUE'
+            : 'FUTURE_DUE';
+
+        await connection.execute(
+          `MERGE INTO T_POLICY_PREMIUM_SCHEDULE tgt
+           USING (SELECT :polNo AS POL_NO, :instNo AS INSTALLMENT_NO FROM DUAL) src
+           ON (tgt.POL_NO = src.POL_NO AND tgt.INSTALLMENT_NO = src.INSTALLMENT_NO)
+           WHEN MATCHED THEN
+             UPDATE SET
+               TOTAL_INSTALLMENTS = :totInst,
+               DUE_TYPE           = :dueType,
+               SCHEDULED_DATE     = TO_DATE(:schedDate, 'YYYY-MM-DD'),
+               PAID_DATE          = CASE WHEN :paidDate IS NOT NULL THEN TO_DATE(:paidDate, 'YYYY-MM-DD') ELSE NULL END,
+               INSTALLMENT_AMOUNT = :instAmt,
+               PAID_AMOUNT        = :paidAmt,
+               PAYMENT_STATUS     = :paySt,
+               ACTION_STATUS      = :actSt,
+               RECEIPT_NO         = :recNo,
+               PAY_MODE           = :payMode,
+               GL_VOUCHER_NO      = :glVch,
+               MODIFIED_BY        = :usr,
+               MODIFIED_ON        = SYSDATE
+           WHEN NOT MATCHED THEN
+             INSERT (
+               SCHEDULE_ID, POL_NO, INSTALLMENT_NO, TOTAL_INSTALLMENTS, DUE_TYPE,
+               SCHEDULED_DATE, PAID_DATE, INSTALLMENT_AMOUNT, PAID_AMOUNT,
+               PAYMENT_STATUS, ACTION_STATUS, RECEIPT_NO, PAY_MODE, GL_VOUCHER_NO,
+               IS_ACTIVE, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_PREM_SCHED_ID.NEXTVAL, :polNo, :instNo, :totInst, :dueType,
+               TO_DATE(:schedDate, 'YYYY-MM-DD'),
+               CASE WHEN :paidDate IS NOT NULL THEN TO_DATE(:paidDate, 'YYYY-MM-DD') ELSE NULL END,
+               :instAmt, :paidAmt,
+               :paySt, :actSt, :recNo, :payMode, :glVch,
+               'Y', :usr, SYSDATE
+             )`,
+          {
+            polNo,
+            instNo: d.installmentNo,
+            totInst: d.totalInstallments,
+            dueType: d.dueType,
+            schedDate: d.scheduledDate,
+            paidDate: d.paidDate,
+            instAmt: d.amount,
+            paidAmt: d.status === 'PAID' ? d.amount : 0,
+            paySt: d.status,
+            actSt: actionStatus,
+            recNo: d.receiptNo,
+            payMode: d.payMode,
+            glVch: d.glVoucherNo,
+            usr: appUser
+          },
+          { autoCommit: false }
+        );
+      }
+      await connection.commit();
 
       const paidCount = rawDues.filter((d) => d.status === 'PAID').length;
       const unpaidCount = rawDues.length - paidCount;

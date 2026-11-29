@@ -1,0 +1,77 @@
+-- ============================================================================
+-- KINS ENTERPRISE LIFE INSURANCE CORE SYSTEM
+-- PREMIUM DUES SCHEDULE & PAYMENT/ACTION STATUS PERSISTENCE
+-- 1) Adds PAYMENT_STATUS & ACTION_STATUS to T_POLICY_PREMIUM_RECEIPT
+-- 2) Creates T_POLICY_PREMIUM_SCHEDULE to persist every scheduled installment
+--    (PAID / NEXT_DUE / OVERDUE / UNPAID & SETTLED / COLLECT_DUE / FUTURE_DUE)
+-- ============================================================================
+
+-- 1. Add PAYMENT_STATUS and ACTION_STATUS to T_POLICY_PREMIUM_RECEIPT if not present
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM user_tab_columns
+  WHERE table_name = 'T_POLICY_PREMIUM_RECEIPT' AND column_name = 'PAYMENT_STATUS';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE T_POLICY_PREMIUM_RECEIPT ADD (PAYMENT_STATUS VARCHAR2(20) DEFAULT ''PAID'' NOT NULL)';
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt FROM user_tab_columns
+  WHERE table_name = 'T_POLICY_PREMIUM_RECEIPT' AND column_name = 'ACTION_STATUS';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE T_POLICY_PREMIUM_RECEIPT ADD (ACTION_STATUS VARCHAR2(30) DEFAULT ''SETTLED'' NOT NULL)';
+  END IF;
+END;
+/
+
+-- 2. Create Sequence SEQ_PREM_SCHED_ID
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM user_sequences WHERE sequence_name = 'SEQ_PREM_SCHED_ID';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE SEQ_PREM_SCHED_ID START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE';
+  END IF;
+END;
+/
+
+-- 3. Create Table T_POLICY_PREMIUM_SCHEDULE
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM user_tables WHERE table_name = 'T_POLICY_PREMIUM_SCHEDULE';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE '
+      CREATE TABLE T_POLICY_PREMIUM_SCHEDULE (
+        SCHEDULE_ID                 NUMBER(12,0)      NOT NULL,
+        POL_NO                      VARCHAR2(40)      NOT NULL,
+        INSTALLMENT_NO              NUMBER(5,0)       NOT NULL,
+        TOTAL_INSTALLMENTS          NUMBER(5,0)       NOT NULL,
+        DUE_TYPE                    VARCHAR2(10)      DEFAULT ''RPR'' NOT NULL,
+        SCHEDULED_DATE              DATE              NOT NULL,
+        PAID_DATE                   DATE,
+        INSTALLMENT_AMOUNT          NUMBER(17,3)      DEFAULT 0 NOT NULL,
+        PAID_AMOUNT                 NUMBER(17,3)      DEFAULT 0 NOT NULL,
+        PAYMENT_STATUS              VARCHAR2(20)      DEFAULT ''UNPAID'' NOT NULL,
+        ACTION_STATUS               VARCHAR2(30)      DEFAULT ''FUTURE_DUE'' NOT NULL,
+        RECEIPT_NO                  VARCHAR2(40),
+        PAY_MODE                    VARCHAR2(30),
+        GL_VOUCHER_NO               VARCHAR2(40),
+        IS_ACTIVE                   CHAR(1)           DEFAULT ''Y'' NOT NULL,
+        CREATED_BY                  VARCHAR2(50)      DEFAULT ''SYSTEM'' NOT NULL,
+        CREATED_ON                  DATE              DEFAULT SYSDATE NOT NULL,
+        MODIFIED_BY                 VARCHAR2(50),
+        MODIFIED_ON                 DATE,
+        CONSTRAINT PK_T_POL_PREM_SCHED PRIMARY KEY (SCHEDULE_ID),
+        CONSTRAINT UQ_POL_PREM_INST UNIQUE (POL_NO, INSTALLMENT_NO),
+        CONSTRAINT CHK_PPS_DUE_TYPE CHECK (DUE_TYPE IN (''FPR'', ''RPR'')),
+        CONSTRAINT CHK_PPS_PAY_ST CHECK (PAYMENT_STATUS IN (''PAID'', ''NEXT_DUE'', ''OVERDUE'', ''UNPAID'')),
+        CONSTRAINT CHK_PPS_ACT_ST CHECK (ACTION_STATUS IN (''SETTLED'', ''COLLECT_DUE'', ''FUTURE_DUE'')),
+        CONSTRAINT CHK_PPS_ACT_YN CHECK (IS_ACTIVE IN (''Y'', ''N''))
+      )
+    ';
+    EXECUTE IMMEDIATE 'CREATE INDEX IDX_POL_PREM_SCHED_POL ON T_POLICY_PREMIUM_SCHEDULE (POL_NO, PAYMENT_STATUS, SCHEDULED_DATE)';
+  END IF;
+END;
+/
+COMMIT;
