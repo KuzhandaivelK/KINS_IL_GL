@@ -300,7 +300,7 @@ export const policyServicingRepository = {
       connection = await getConnection();
       const polNo = payload.polNo.trim();
 
-      // 1. Fetch Policy
+      // 1. Fetch Policy (with authoritative Next Due Date)
       const polSql = `
         SELECT 
           p.POL_NO,
@@ -308,7 +308,21 @@ export const policyServicingRepository = {
           p.POL_PAY_FREQ,
           p.POL_INSTALLMENT_PREM,
           p.POL_TOTAL_PREM_PAID,
-          TO_CHAR(p.POL_NEXT_DUE_DATE, 'YYYY-MM-DD') AS POL_NEXT_DUE_DATE,
+          TO_CHAR(
+            NVL(
+              p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(
+                NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ
+                  WHEN 'MONTHLY' THEN 1
+                  WHEN 'QUARTERLY' THEN 3
+                  WHEN 'SEMI_ANNUAL' THEN 6
+                  ELSE 12
+                END
+              )
+            ),
+            'YYYY-MM-DD'
+          ) AS POL_NEXT_DUE_DATE,
           s.PPS_INSTALLMENT_PREM,
           a.PAS_NAME
         FROM T_POLICY_INFO p
@@ -328,8 +342,34 @@ export const policyServicingRepository = {
       const receiptNo = await this.generateNumber(connection, 'SEQ_RECEIPT_ID', 'RCP');
       const voucherNo = await this.generateNumber(connection, 'SEQ_VOUCHER_ID', 'JV');
       const todayStr = new Date().toISOString().slice(0, 10);
-      const scheduledDate = payload.scheduledDate || pol.POL_NEXT_DUE_DATE || todayStr;
-      const paidDate = payload.paidDate || todayStr;
+      const expectedNextDueDate: string = pol.POL_NEXT_DUE_DATE || todayStr;
+      const scheduledDate = payload.scheduledDate ? payload.scheduledDate.slice(0, 10) : expectedNextDueDate;
+      const paidDate = payload.paidDate ? payload.paidDate.slice(0, 10) : todayStr;
+
+      // 1a. Prevent duplicate renewal collection for the same Scheduled Date
+      const dupRes = await connection.execute<{ CNT: number }>(
+        `SELECT COUNT(1) AS CNT
+         FROM T_POLICY_PREMIUM_RECEIPT
+         WHERE POL_NO = :polNo
+           AND RECEIPT_TYPE = 'RPR'
+           AND STATUS = 'ACTIVE'
+           AND IS_ACTIVE = 'Y'
+           AND TRUNC(DUE_DATE) = TO_DATE(:scheduledDate, 'YYYY-MM-DD')`,
+        { polNo, scheduledDate },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (Number(dupRes.rows?.[0]?.CNT || 0) > 0) {
+        throw new Error(
+          `Renewal premium for Policy '${polNo}' has already been collected for scheduled date ${scheduledDate}. Next due date is ${expectedNextDueDate}.`
+        );
+      }
+
+      // 1b. Enforce collecting strictly for the policy's current Next Due Date
+      if (scheduledDate !== expectedNextDueDate) {
+        throw new Error(
+          `Renewal premium for Policy '${polNo}' must be collected for the next scheduled due date (${expectedNextDueDate}), not ${scheduledDate}.`
+        );
+      }
 
       // 2. Insert Premium Receipt (Scheduled Date -> DUE_DATE, Paid Date -> RECEIPT_DATE)
       const recSql = `

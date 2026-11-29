@@ -51,6 +51,25 @@ export const policyRepository = {
           TO_CHAR(p.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON,
           p.MODIFIED_BY,
           TO_CHAR(p.MODIFIED_ON, 'YYYY-MM-DD HH24:MI:SS') AS MODIFIED_ON,
+          TO_CHAR(
+            NVL(
+              p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(
+                NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ
+                  WHEN 'MONTHLY' THEN 1
+                  WHEN 'QUARTERLY' THEN 3
+                  WHEN 'SEMI_ANNUAL' THEN 6
+                  ELSE 12
+                END
+              )
+            ),
+            'YYYY-MM-DD'
+          ) AS POL_NEXT_DUE_DATE,
+          TO_CHAR(p.POL_PAID_TO_DATE, 'YYYY-MM-DD') AS POL_PAID_TO_DATE,
+          TO_CHAR(p.POL_LAST_PREM_DATE, 'YYYY-MM-DD') AS POL_LAST_PREM_DATE,
+          NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID,
+          NVL(p.POL_INSTALLMENT_PREM, s.PPS_INSTALLMENT_PREM) AS POL_INSTALLMENT_PREM,
           a.PAS_NAME,
           a.PAS_AGE,
           a.PAS_GENDER,

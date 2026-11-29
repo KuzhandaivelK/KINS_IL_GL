@@ -35,9 +35,11 @@ export const policyServicingController = {
       });
     } catch (err: any) {
       console.error('Record RPR error:', err);
-      return res.status(500).json({
+      const msg = err?.message || 'Failed to record Renewal Premium Receipt';
+      const isBusinessErr = /already been collected|next scheduled due date|not found/i.test(msg);
+      return res.status(isBusinessErr ? 400 : 500).json({
         success: false,
-        message: err.message || 'Failed to record Renewal Premium Receipt'
+        message: msg
       });
     }
   },
