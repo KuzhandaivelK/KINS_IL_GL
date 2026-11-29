@@ -490,15 +490,20 @@ CREATE OR REPLACE PACKAGE BODY PKG_COMMISSION AS
     p_user                  IN VARCHAR2,
     p_out_voucher_no        OUT VARCHAR2
   ) IS
+    v_comm_id         NUMBER;
     v_pol_no          VARCHAR2(40);
     v_total_comm      NUMBER;
     v_gl_posted       CHAR(1);
-    v_interm_name     VARCHAR2(200);
     v_channel_code    VARCHAR2(30);
     v_vch_seq         NUMBER;
+    v_dr_acct         VARCHAR2(20);
+    v_cr_acct         VARCHAR2(20);
+    v_dr_name         VARCHAR2(150);
+    v_cr_name         VARCHAR2(150);
+    v_lines_posted    NUMBER := 0;
   BEGIN
-    SELECT POL_NO, TOTAL_COMM_AMOUNT, GL_POSTED_YN, INTERMEDIARY_NAME, CHANNEL_CODE
-    INTO v_pol_no, v_total_comm, v_gl_posted, v_interm_name, v_channel_code
+    SELECT COMM_ID, POL_NO, TOTAL_COMM_AMOUNT, GL_POSTED_YN, CHANNEL_CODE
+    INTO v_comm_id, v_pol_no, v_total_comm, v_gl_posted, v_channel_code
     FROM T_POLICY_COMMISSION
     WHERE COMM_NO = p_comm_no AND IS_ACTIVE = 'Y';
 
@@ -514,27 +519,81 @@ CREATE OR REPLACE PACKAGE BODY PKG_COMMISSION AS
     SELECT SEQ_VOUCHER_ID.NEXTVAL INTO v_vch_seq FROM DUAL;
     p_out_voucher_no := 'JV-COM-' || LPAD(v_vch_seq, 6, '0');
 
-    -- Debit: Commission Expense (530100)
-    INSERT INTO T_GL_JOURNAL_ENTRY (
-      ENTRY_ID, JOURNAL_VOUCHER_NO, VOUCHER_DATE, TXN_SOURCE, SOURCE_REF_NO,
-      GL_ACCOUNT_CODE, GL_ACCOUNT_NAME, DR_CR_FLAG, AMOUNT, NARRATION, CREATED_BY, CREATED_ON
-    ) VALUES (
-      SEQ_VOUCHER_ID.NEXTVAL, p_out_voucher_no, SYSDATE, 'COMMISSION', p_comm_no,
-      '530100', 'Commission Expense (' || v_channel_code || ')', 'D', ROUND(v_total_comm, 2),
-      'Policy Commission Expense for ' || v_pol_no || ' - ' || v_interm_name,
-      NVL(p_user, 'ADMIN'), SYSDATE
-    );
+    -- Post separate balanced Debit & Credit GL entries for EACH recipient in the hierarchy
+    -- (Writing Agent, Unit Manager, Branch/Regional Manager, Regional Director, Broker, etc.)
+    FOR rec IN (
+      SELECT
+        INTERMEDIARY_ID,
+        INTERMEDIARY_CODE,
+        INTERMEDIARY_NAME,
+        HIERARCHY_LEVEL,
+        IS_OVERRIDE_YN,
+        MIN(TIER_ORDER) AS TIER_ORD,
+        ROUND(SUM(NVL(COMM_AMOUNT, 0)), 2) AS REC_COMM_AMT
+      FROM T_POLICY_COMMISSION_DETAIL
+      WHERE COMM_ID = v_comm_id
+        AND IS_ACTIVE = 'Y'
+      GROUP BY INTERMEDIARY_ID, INTERMEDIARY_CODE, INTERMEDIARY_NAME, HIERARCHY_LEVEL, IS_OVERRIDE_YN
+      HAVING SUM(NVL(COMM_AMOUNT, 0)) > 0
+      ORDER BY MIN(TIER_ORDER) ASC, INTERMEDIARY_CODE ASC
+    ) LOOP
+      v_lines_posted := v_lines_posted + 1;
 
-    -- Credit: Commission Payable to Intermediaries (230100)
-    INSERT INTO T_GL_JOURNAL_ENTRY (
-      ENTRY_ID, JOURNAL_VOUCHER_NO, VOUCHER_DATE, TXN_SOURCE, SOURCE_REF_NO,
-      GL_ACCOUNT_CODE, GL_ACCOUNT_NAME, DR_CR_FLAG, AMOUNT, NARRATION, CREATED_BY, CREATED_ON
-    ) VALUES (
-      SEQ_VOUCHER_ID.NEXTVAL, p_out_voucher_no, SYSDATE, 'COMMISSION', p_comm_no,
-      '230100', 'Commission Payable to Intermediaries', 'C', ROUND(v_total_comm, 2),
-      'Commission Payable for ' || v_pol_no || ' (' || p_comm_no || ')',
-      NVL(p_user, 'ADMIN'), SYSDATE
-    );
+      IF rec.IS_OVERRIDE_YN = 'N' THEN
+        v_dr_acct := '530101';
+        v_cr_acct := '230101';
+        v_dr_name := 'Commission Expense - Direct (' || rec.HIERARCHY_LEVEL || ')';
+        v_cr_name := 'Commission Payable - ' || rec.INTERMEDIARY_CODE || ' (' || rec.HIERARCHY_LEVEL || ')';
+      ELSIF UPPER(rec.HIERARCHY_LEVEL) = 'UNIT_MANAGER' THEN
+        v_dr_acct := '530102';
+        v_cr_acct := '230102';
+        v_dr_name := 'Overriding Commission Expense - UNIT_MANAGER';
+        v_cr_name := 'ORC Payable - ' || rec.INTERMEDIARY_CODE || ' (UNIT_MANAGER)';
+      ELSIF UPPER(rec.HIERARCHY_LEVEL) IN ('BRANCH_MANAGER', 'REGIONAL_MANAGER') THEN
+        v_dr_acct := '530103';
+        v_cr_acct := '230103';
+        v_dr_name := 'Overriding Commission Expense - ' || rec.HIERARCHY_LEVEL;
+        v_cr_name := 'ORC Payable - ' || rec.INTERMEDIARY_CODE || ' (' || rec.HIERARCHY_LEVEL || ')';
+      ELSIF UPPER(rec.HIERARCHY_LEVEL) = 'REGIONAL_DIRECTOR' THEN
+        v_dr_acct := '530104';
+        v_cr_acct := '230104';
+        v_dr_name := 'Overriding Commission Expense - REGIONAL_DIRECTOR';
+        v_cr_name := 'ORC Payable - ' || rec.INTERMEDIARY_CODE || ' (REGIONAL_DIRECTOR)';
+      ELSE
+        v_dr_acct := '530105';
+        v_cr_acct := '230105';
+        v_dr_name := 'Overriding Commission Expense - ' || rec.HIERARCHY_LEVEL;
+        v_cr_name := 'ORC Payable - ' || rec.INTERMEDIARY_CODE || ' (' || rec.HIERARCHY_LEVEL || ')';
+      END IF;
+
+      -- Debit: Commission / ORC Expense for this specific hierarchy recipient
+      INSERT INTO T_GL_JOURNAL_ENTRY (
+        ENTRY_ID, JOURNAL_VOUCHER_NO, VOUCHER_DATE, TXN_SOURCE, SOURCE_REF_NO,
+        GL_ACCOUNT_CODE, GL_ACCOUNT_NAME, DR_CR_FLAG, AMOUNT, NARRATION, CREATED_BY, CREATED_ON
+      ) VALUES (
+        SEQ_VOUCHER_ID.NEXTVAL, p_out_voucher_no, SYSDATE, 'COMMISSION', p_comm_no,
+        v_dr_acct, v_dr_name, 'D', rec.REC_COMM_AMT,
+        'Policy ' || v_pol_no || ' ' || CASE WHEN rec.IS_OVERRIDE_YN = 'Y' THEN 'ORC' ELSE 'Direct Commission' END ||
+        ' Expense for ' || rec.INTERMEDIARY_CODE || ' - ' || rec.INTERMEDIARY_NAME || ' [' || rec.HIERARCHY_LEVEL || ']',
+        NVL(p_user, 'ADMIN'), SYSDATE
+      );
+
+      -- Credit: Commission / ORC Payable to this specific hierarchy recipient
+      INSERT INTO T_GL_JOURNAL_ENTRY (
+        ENTRY_ID, JOURNAL_VOUCHER_NO, VOUCHER_DATE, TXN_SOURCE, SOURCE_REF_NO,
+        GL_ACCOUNT_CODE, GL_ACCOUNT_NAME, DR_CR_FLAG, AMOUNT, NARRATION, CREATED_BY, CREATED_ON
+      ) VALUES (
+        SEQ_VOUCHER_ID.NEXTVAL, p_out_voucher_no, SYSDATE, 'COMMISSION', p_comm_no,
+        v_cr_acct, v_cr_name, 'C', rec.REC_COMM_AMT,
+        'Policy ' || v_pol_no || ' ' || CASE WHEN rec.IS_OVERRIDE_YN = 'Y' THEN 'ORC' ELSE 'Direct Commission' END ||
+        ' Payable to ' || rec.INTERMEDIARY_CODE || ' - ' || rec.INTERMEDIARY_NAME || ' [' || rec.HIERARCHY_LEVEL || '] (' || p_comm_no || ')',
+        NVL(p_user, 'ADMIN'), SYSDATE
+      );
+    END LOOP;
+
+    IF v_lines_posted = 0 THEN
+      RAISE_APPLICATION_ERROR(-20506, 'No commission detail lines found to post GL entries for ' || p_comm_no);
+    END IF;
 
     UPDATE T_POLICY_COMMISSION
     SET GL_POSTED_YN  = 'Y',
