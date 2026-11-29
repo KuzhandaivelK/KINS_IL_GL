@@ -25,9 +25,12 @@ export const policyServicingController = {
     try {
       const user = (req as any).user?.username || 'ADMIN';
       const result = await policyServicingRepository.recordRenewalPremium(req.body, user);
+      const commNote = result.autoCommission?.commission
+        ? ` Auto-Commission ${result.autoCommission.commission.COMM_NO} (OMR ${Number(result.autoCommission.commission.TOTAL_COMM_AMOUNT).toFixed(2)}) posted to GL (${result.autoCommission.commission.GL_VOUCHER_NO}).`
+        : '';
       return res.status(201).json({
         success: true,
-        message: `Renewal Premium Receipt ${result.receipt.RECEIPT_NO} recorded successfully. Policy due date advanced.`,
+        message: `Renewal Premium Receipt ${result.receipt.RECEIPT_NO} recorded successfully. Policy due date advanced.${commNote}`,
         data: result
       });
     } catch (err: any) {

@@ -78,8 +78,11 @@ export const PolicyServicingPage: React.FC = () => {
   const [fprModalProp, setFprModalProp] = useState<ProposalInfoItem | null>(null);
   const [rprModalPol, setRprModalPol] = useState<PolicyInfoRecord | null>(null);
   const [payMode, setPayMode] = useState<PayMode>('CASH');
+  const [scheduledDate, setScheduledDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [paidDate, setPaidDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [txnRef, setTxnRef] = useState<string>('');
   const [paymentRemarks, setPaymentRemarks] = useState<string>('');
+  const [autoCommissionInfo, setAutoCommissionInfo] = useState<any | null>(null);
 
   // Lapse & Reinstatement
   const [lapseScanResult, setLapseScanResult] = useState<AutoLapseScanResult | null>(null);
@@ -189,9 +192,12 @@ export const PolicyServicingPage: React.FC = () => {
       const res = await policyServicingService.recordFirstPremium({
         propNo: fprModalProp.PROP_NO,
         payMode,
+        scheduledDate,
+        paidDate,
         transactionRef: txnRef,
         remarks: paymentRemarks
       });
+      setAutoCommissionInfo(null);
       setSelectedReceipt(res.data.receipt);
       setSuccessMsg(res.message);
       setFprModalProp(null);
@@ -203,7 +209,7 @@ export const PolicyServicingPage: React.FC = () => {
     }
   };
 
-  // Handle RPR Collection
+  // Handle RPR Collection (with Scheduled Date, Paid Date & Auto-Posted Renewal Commission to GL)
   const handleCollectRPR = async () => {
     if (!rprModalPol) return;
     setActionLoading(true);
@@ -212,9 +218,12 @@ export const PolicyServicingPage: React.FC = () => {
       const res = await policyServicingService.recordRenewalPremium({
         polNo: rprModalPol.POL_NO,
         payMode,
+        scheduledDate,
+        paidDate,
         transactionRef: txnRef,
         remarks: paymentRemarks
       });
+      setAutoCommissionInfo(res.data.autoCommission || null);
       setSelectedReceipt(res.data.receipt);
       setSuccessMsg(res.message);
       setRprModalPol(null);
@@ -628,8 +637,11 @@ export const PolicyServicingPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => {
+                                const today = new Date().toISOString().slice(0, 10);
                                 setFprModalProp(p);
                                 setPayMode('CASH');
+                                setScheduledDate((p.PROP_DATE || today).slice(0, 10));
+                                setPaidDate(today);
                                 setTxnRef('');
                                 setPaymentRemarks('First Premium collection');
                               }}
@@ -679,19 +691,24 @@ export const PolicyServicingPage: React.FC = () => {
                         <td className="py-2.5 px-3 font-bold text-navy">{p.POL_NO}</td>
                         <td className="py-2.5 px-3 font-semibold text-slate-800">{p.PAS_NAME || 'Assured'}</td>
                         <td className="py-2.5 px-3 text-slate-600">{p.POL_PAY_FREQ}</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-teal-700">{p.POL_INCEPTION_DATE}</td>
+                        <td className="py-2.5 px-3 font-mono font-bold text-teal-700">
+                          {((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || '').slice(0, 10)}
+                        </td>
                         <td className="py-2.5 px-3 text-right font-black text-slate-800">
-                          {Number(p.TOTAL_PAYABLE || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {Number(p.TOTAL_PAYABLE || (p as any).POL_INSTALLMENT_PREM || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-2.5 px-3 text-right font-semibold text-slate-600">
-                          {Number(p.POL_SUM_ASSURED ? p.POL_SUM_ASSURED * 0.05 : 500).toLocaleString('en-US')}
+                          {Number((p as any).POL_TOTAL_PREM_PAID || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <button
                             type="button"
                             onClick={() => {
+                              const today = new Date().toISOString().slice(0, 10);
                               setRprModalPol(p);
                               setPayMode('CASH');
+                              setScheduledDate((((p as any).POL_NEXT_DUE_DATE || p.POL_INCEPTION_DATE || today) as string).slice(0, 10));
+                              setPaidDate(today);
                               setTxnRef('');
                               setPaymentRemarks('Renewal premium receipt');
                             }}
@@ -735,7 +752,8 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Receipt No</th>
                       <th className="py-2.5 px-3">Type</th>
                       <th className="py-2.5 px-3">Reference</th>
-                      <th className="py-2.5 px-3">Receipt Date</th>
+                      <th className="py-2.5 px-3">Scheduled Date</th>
+                      <th className="py-2.5 px-3">Paid Date</th>
                       <th className="py-2.5 px-3">Pay Mode</th>
                       <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
                       <th className="py-2.5 px-3 text-center">GL Voucher</th>
@@ -760,7 +778,8 @@ export const PolicyServicingPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="py-2.5 px-3 font-semibold text-slate-700">{r.POL_NO || r.PROP_NO}</td>
-                          <td className="py-2.5 px-3 text-slate-500">{r.RECEIPT_DATE}</td>
+                          <td className="py-2.5 px-3 font-mono text-slate-600">{r.DUE_DATE ? r.DUE_DATE.slice(0, 10) : '—'}</td>
+                          <td className="py-2.5 px-3 font-mono font-semibold text-teal-700">{r.RECEIPT_DATE ? r.RECEIPT_DATE.slice(0, 10) : '—'}</td>
                           <td className="py-2.5 px-3 font-bold text-slate-600">{r.PAY_MODE}</td>
                           <td className="py-2.5 px-3 text-right font-black text-teal-700">
                             {Number(r.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
@@ -1462,6 +1481,7 @@ export const PolicyServicingPage: React.FC = () => {
                 <option value="MATURITY">Maturity Settlement</option>
                 <option value="LOAN_DISBURSE">Loan Disbursement</option>
                 <option value="LOAN_REPAY">Loan Repayment</option>
+                <option value="COMMISSION">Commission Accounting</option>
               </select>
 
               <div className="relative w-64">
@@ -1562,6 +1582,27 @@ export const PolicyServicingPage: React.FC = () => {
                 <span className="text-[10px] text-teal-700 block mt-0.5">Assured Life: {fprModalProp.PAS_NAME || 'Assured'}</span>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Scheduled Date *</label>
+                  <input
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Paid Date *</label>
+                  <input
+                    type="date"
+                    value={paidDate}
+                    onChange={(e) => setPaidDate(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Payment Instrument Mode *</label>
                 <select
@@ -1645,6 +1686,27 @@ export const PolicyServicingPage: React.FC = () => {
                 <span className="text-[10px] text-blue-700 block mt-0.5">Policyholder: {rprModalPol.PAS_NAME || 'Assured'}</span>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Scheduled Date *</label>
+                  <input
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Paid Date *</label>
+                  <input
+                    type="date"
+                    value={paidDate}
+                    onChange={(e) => setPaidDate(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Payment Instrument Mode *</label>
                 <select
@@ -1720,6 +1782,14 @@ export const PolicyServicingPage: React.FC = () => {
                 <span className="font-bold text-slate-800 text-sm">{selectedReceipt.CUSTOMER_NAME || 'Assured'}</span>
               </div>
               <div>
+                <span className="text-slate-400 font-bold block">Scheduled Date:</span>
+                <span className="font-bold font-mono text-slate-800">{selectedReceipt.DUE_DATE ? selectedReceipt.DUE_DATE.slice(0, 10) : '—'}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 font-bold block">Paid Date:</span>
+                <span className="font-bold font-mono text-teal-700">{selectedReceipt.RECEIPT_DATE ? selectedReceipt.RECEIPT_DATE.slice(0, 10) : '—'}</span>
+              </div>
+              <div>
                 <span className="text-slate-400 font-bold block">Payment Mode:</span>
                 <span className="font-bold text-slate-800">{selectedReceipt.PAY_MODE}</span>
               </div>
@@ -1735,6 +1805,46 @@ export const PolicyServicingPage: React.FC = () => {
                 OMR {Number(selectedReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </span>
             </div>
+
+            {/* Auto-Calculated & Posted Commission + Per-Hierarchy GL Entries */}
+            {autoCommissionInfo?.commission && (
+              <div className="p-4 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-indigo-900 uppercase">
+                    Auto-Posted Renewal Commission ({autoCommissionInfo.commission.COMM_NO})
+                  </span>
+                  <span className="font-mono font-bold text-emerald-700">
+                    GL Voucher: {autoCommissionInfo.commission.GL_VOUCHER_NO}
+                  </span>
+                </div>
+                <div className="text-indigo-800">
+                  Total Commission: <strong>OMR {Number(autoCommissionInfo.commission.TOTAL_COMM_AMOUNT).toFixed(3)}</strong>{' '}
+                  (Direct: {Number(autoCommissionInfo.commission.DIRECT_COMM_AMOUNT).toFixed(3)} | ORC: {Number(autoCommissionInfo.commission.OVERRIDE_COMM_AMOUNT).toFixed(3)})
+                </div>
+                {Array.isArray(autoCommissionInfo.glEntries) && autoCommissionInfo.glEntries.length > 0 && (
+                  <div className="max-h-40 overflow-y-auto border border-indigo-200 rounded-lg bg-white">
+                    <table className="w-full text-[11px]">
+                      <thead className="bg-indigo-100/70 text-indigo-900 uppercase">
+                        <tr>
+                          <th className="px-2 py-1 text-left">Account</th>
+                          <th className="px-2 py-1 text-center">Dr/Cr</th>
+                          <th className="px-2 py-1 text-right">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {autoCommissionInfo.glEntries.map((gl: any) => (
+                          <tr key={gl.ENTRY_ID}>
+                            <td className="px-2 py-1">{gl.GL_ACCOUNT_CODE} — {gl.GL_ACCOUNT_NAME}</td>
+                            <td className="px-2 py-1 text-center font-bold">{gl.DR_CR_FLAG === 'D' ? 'DR' : 'CR'}</td>
+                            <td className="px-2 py-1 text-right font-mono font-bold">{Number(gl.AMOUNT).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-4 border-t border-slate-200 text-xs">
               <span className="text-slate-400 font-semibold">Cashier: {selectedReceipt.COLLECTED_BY}</span>

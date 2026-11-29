@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { commissionRepository } from './commissionRepository';
 import {
   PremiumReceiptRecord,
   GLJournalEntryRecord,
@@ -159,7 +160,11 @@ export const policyServicingRepository = {
       const receiptNo = await this.generateNumber(connection, 'SEQ_RECEIPT_ID', 'RCP');
       const voucherNo = await this.generateNumber(connection, 'SEQ_VOUCHER_ID', 'JV');
 
-      // 2. Insert Premium Receipt
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const scheduledDate = payload.scheduledDate || todayStr;
+      const paidDate = payload.paidDate || todayStr;
+
+      // 2. Insert Premium Receipt (with Scheduled Date -> DUE_DATE and Paid Date -> RECEIPT_DATE)
       const recSql = `
         INSERT INTO T_POLICY_PREMIUM_RECEIPT (
           RECEIPT_ID,
@@ -167,6 +172,7 @@ export const policyServicingRepository = {
           RECEIPT_TYPE,
           PROP_NO,
           RECEIPT_DATE,
+          DUE_DATE,
           PREMIUM_AMOUNT,
           TOTAL_PAID,
           PAY_MODE,
@@ -184,7 +190,8 @@ export const policyServicingRepository = {
           :receiptNo,
           'FPR',
           :propNo,
-          SYSDATE,
+          TO_DATE(:paidDate, 'YYYY-MM-DD'),
+          TO_DATE(:scheduledDate, 'YYYY-MM-DD'),
           :premAmount,
           :totalPaid,
           :payMode,
@@ -205,6 +212,8 @@ export const policyServicingRepository = {
         {
           receiptNo,
           propNo,
+          paidDate,
+          scheduledDate,
           premAmount,
           totalPaid,
           payMode: payload.payMode || 'CASH',
@@ -250,7 +259,7 @@ export const policyServicingRepository = {
           FPR_STATUS = 'COLLECTED',
           FPR_RECEIPT_NO = :receiptNo,
           FPR_AMOUNT = :premAmount,
-          FPR_DATE = SYSDATE,
+          FPR_DATE = TO_DATE(:paidDate, 'YYYY-MM-DD'),
           MODIFIED_BY = :appUser,
           MODIFIED_ON = SYSDATE
         WHERE PROP_NO = :propNo
@@ -260,6 +269,7 @@ export const policyServicingRepository = {
         {
           receiptNo,
           premAmount,
+          paidDate,
           appUser,
           propNo
         },
@@ -284,7 +294,7 @@ export const policyServicingRepository = {
   async recordRenewalPremium(
     payload: RecordRPRPayload,
     appUser: string = 'ADMIN'
-  ): Promise<{ receipt: PremiumReceiptRecord; voucherNo: string }> {
+  ): Promise<{ receipt: PremiumReceiptRecord; voucherNo: string; autoCommission?: any }> {
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
@@ -317,8 +327,11 @@ export const policyServicingRepository = {
 
       const receiptNo = await this.generateNumber(connection, 'SEQ_RECEIPT_ID', 'RCP');
       const voucherNo = await this.generateNumber(connection, 'SEQ_VOUCHER_ID', 'JV');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const scheduledDate = payload.scheduledDate || pol.POL_NEXT_DUE_DATE || todayStr;
+      const paidDate = payload.paidDate || todayStr;
 
-      // 2. Insert Premium Receipt
+      // 2. Insert Premium Receipt (Scheduled Date -> DUE_DATE, Paid Date -> RECEIPT_DATE)
       const recSql = `
         INSERT INTO T_POLICY_PREMIUM_RECEIPT (
           RECEIPT_ID,
@@ -344,8 +357,8 @@ export const policyServicingRepository = {
           :receiptNo,
           'RPR',
           :polNo,
-          SYSDATE,
-          TO_DATE(:dueDate, 'YYYY-MM-DD'),
+          TO_DATE(:paidDate, 'YYYY-MM-DD'),
+          TO_DATE(:scheduledDate, 'YYYY-MM-DD'),
           :premAmount,
           :totalPaid,
           :payMode,
@@ -366,7 +379,8 @@ export const policyServicingRepository = {
         {
           receiptNo,
           polNo,
-          dueDate: pol.POL_NEXT_DUE_DATE || new Date().toISOString().slice(0, 10),
+          paidDate,
+          scheduledDate,
           premAmount,
           totalPaid,
           payMode: payload.payMode || 'CASH',
@@ -418,9 +432,9 @@ export const policyServicingRepository = {
       const updatePolSql = `
         UPDATE T_POLICY_INFO
         SET 
-          POL_NEXT_DUE_DATE = ADD_MONTHS(NVL(POL_NEXT_DUE_DATE, SYSDATE), :monthsToAdd),
-          POL_PAID_TO_DATE = ADD_MONTHS(NVL(POL_PAID_TO_DATE, SYSDATE), :monthsToAdd),
-          POL_LAST_PREM_DATE = SYSDATE,
+          POL_NEXT_DUE_DATE = ADD_MONTHS(TO_DATE(:scheduledDate, 'YYYY-MM-DD'), :monthsToAdd),
+          POL_PAID_TO_DATE = ADD_MONTHS(TO_DATE(:scheduledDate, 'YYYY-MM-DD'), :monthsToAdd),
+          POL_LAST_PREM_DATE = TO_DATE(:paidDate, 'YYYY-MM-DD'),
           POL_TOTAL_PREM_PAID = NVL(POL_TOTAL_PREM_PAID, 0) + :premAmount,
           POL_STATUS = CASE WHEN POL_STATUS = 'LAPSED' THEN 'IN_FORCE' ELSE POL_STATUS END,
           MODIFIED_BY = :appUser,
@@ -431,6 +445,8 @@ export const policyServicingRepository = {
       await connection.execute(
         updatePolSql,
         {
+          scheduledDate,
+          paidDate,
           monthsToAdd,
           premAmount,
           appUser,
@@ -441,8 +457,34 @@ export const policyServicingRepository = {
 
       await connection.commit();
 
+      // 5. Auto-calculate & Post Renewal Commission (RN) with separate per-hierarchy GL entries
+      let autoCommission: any = null;
+      try {
+        const intermRes = await connection.execute<{ INTERMEDIARY_ID: number }>(
+          `SELECT INTERMEDIARY_ID FROM (
+             SELECT INTERMEDIARY_ID, 1 AS PRI FROM T_POLICY_COMMISSION WHERE POL_NO = :polNo AND IS_ACTIVE = 'Y'
+             UNION ALL
+             SELECT INTERMEDIARY_ID, 2 AS PRI FROM T_COMM_INTERMEDIARY WHERE CHANNEL_CODE = 'AGENT' AND HIERARCHY_LEVEL = 'WRITING_AGENT' AND STATUS = 'ACTIVE' AND IS_ACTIVE = 'Y'
+             ORDER BY PRI, INTERMEDIARY_ID
+           ) WHERE ROWNUM = 1`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const intermediaryId = intermRes.rows?.[0]?.INTERMEDIARY_ID;
+        if (intermediaryId) {
+          const commRes = await commissionRepository.calculatePolicyCommission(
+            { polNo, lobType: 'IL', intermediaryId, premType: 'RN' },
+            appUser
+          );
+          autoCommission = await commissionRepository.getPolicyCommissionDetail(commRes.commNo);
+        }
+      } catch (commErr: any) {
+        // Non-blocking if policy product has no RN commission structure or RN commission already posted
+        console.log(`[RPR Auto-Commission] Skipped for ${polNo}:`, commErr?.message);
+      }
+
       const receiptRes = await this.getReceiptByNo(receiptNo);
-      return { receipt: receiptRes!, voucherNo };
+      return { receipt: receiptRes!, voucherNo, autoCommission };
     } catch (err) {
       if (connection) await connection.rollback();
       throw err;

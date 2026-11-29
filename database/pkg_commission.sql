@@ -267,6 +267,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_COMMISSION AS
     v_cover_rows_done NUMBER := 0;
     v_basic_cov_cd    VARCHAR2(30);
     v_basic_cov_nm    VARCHAR2(150);
+    v_auto_voucher_no VARCHAR2(40);
   BEGIN
     -- 1. Guard against recalculating an already APPROVED / PAID commission for same Policy + Prem Type
     SELECT COUNT(1) INTO v_approved_cnt
@@ -475,9 +476,18 @@ CREATE OR REPLACE PACKAGE BODY PKG_COMMISSION AS
         TOTAL_COMM_AMOUNT    = v_total_comm,
         DIRECT_COMM_AMOUNT   = ROUND(v_direct_comm, 3),
         OVERRIDE_COMM_AMOUNT = ROUND(v_override_comm, 3),
+        COMM_STATUS          = CASE WHEN v_total_comm > 0 THEN 'APPROVED' ELSE 'CALCULATED' END,
+        APPROVED_BY          = CASE WHEN v_total_comm > 0 THEN NVL(p_user, 'ADMIN') ELSE NULL END,
+        APPROVED_ON          = CASE WHEN v_total_comm > 0 THEN SYSDATE ELSE NULL END,
+        APPROVAL_REMARKS     = CASE WHEN v_total_comm > 0 THEN 'Auto-approved & posted to GL upon calculation' ELSE NULL END,
         MODIFIED_BY          = NVL(p_user, 'ADMIN'),
         MODIFIED_ON          = SYSDATE
     WHERE COMM_ID = v_comm_id;
+
+    -- 9. Automatically post per-hierarchy GL accounting entries
+    IF v_total_comm > 0 THEN
+      SP_POST_COMMISSION_GL(p_out_comm_no, NVL(p_user, 'ADMIN'), v_auto_voucher_no);
+    END IF;
 
     p_out_total_comm := v_total_comm;
     p_out_total_pct  := v_total_pct;

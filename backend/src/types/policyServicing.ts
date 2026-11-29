@@ -8,7 +8,8 @@ export type TxnSource =
   | 'SURRENDER'
   | 'MATURITY'
   | 'LOAN_DISBURSE'
-  | 'LOAN_REPAY';
+  | 'LOAN_REPAY'
+  | 'COMMISSION';
 
 export interface PremiumReceiptRecord {
   RECEIPT_ID: number;
@@ -148,6 +149,8 @@ export interface PolicyLoanRepaymentRecord {
 export interface RecordFPRPayload {
   propNo: string;
   payMode: PayMode;
+  scheduledDate?: string;
+  paidDate?: string;
   transactionRef?: string;
   remarks?: string;
 }
@@ -155,6 +158,8 @@ export interface RecordFPRPayload {
 export interface RecordRPRPayload {
   polNo: string;
   payMode: PayMode;
+  scheduledDate?: string;
+  paidDate?: string;
   transactionRef?: string;
   remarks?: string;
 }

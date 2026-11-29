@@ -28,7 +28,14 @@ function getAuthHeaders(): Record<string, string> {
 
 export const policyServicingService = {
   // 1. Premium Collections
-  async recordFirstPremium(payload: { propNo: string; payMode: PayMode; transactionRef?: string; remarks?: string }): Promise<{ success: boolean; message: string; data: { receipt: PremiumReceiptRecord; voucherNo: string } }> {
+  async recordFirstPremium(payload: {
+    propNo: string;
+    payMode: PayMode;
+    scheduledDate?: string;
+    paidDate?: string;
+    transactionRef?: string;
+    remarks?: string;
+  }): Promise<{ success: boolean; message: string; data: { receipt: PremiumReceiptRecord; voucherNo: string } }> {
     const res = await fetch(`${API_BASE_URL}/collections/first-premium`, {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -40,7 +47,14 @@ export const policyServicingService = {
     return data;
   },
 
-  async recordRenewalPremium(payload: { polNo: string; payMode: PayMode; transactionRef?: string; remarks?: string }): Promise<{ success: boolean; message: string; data: { receipt: PremiumReceiptRecord; voucherNo: string } }> {
+  async recordRenewalPremium(payload: {
+    polNo: string;
+    payMode: PayMode;
+    scheduledDate?: string;
+    paidDate?: string;
+    transactionRef?: string;
+    remarks?: string;
+  }): Promise<{ success: boolean; message: string; data: { receipt: PremiumReceiptRecord; voucherNo: string; autoCommission?: any } }> {
     const res = await fetch(`${API_BASE_URL}/collections/renewal-premium`, {
       method: 'POST',
       headers: getAuthHeaders(),

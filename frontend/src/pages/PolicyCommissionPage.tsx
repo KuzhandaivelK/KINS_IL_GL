@@ -105,8 +105,9 @@ export const PolicyCommissionPage: React.FC = () => {
         intermediaryId: Number(selectedIntermId),
         premType
       });
+      const vchNo = res.data?.commission?.GL_VOUCHER_NO;
       setSuccessMsg(
-        `Commission ${res.summary.commNo} calculated for Policy ${selectedPolicy.polNo}: OMR ${fmtMoney(res.summary.totalComm)} (${res.summary.totalPct.toFixed(2)}%).`
+        `Commission ${res.summary.commNo} calculated & automatically posted to GL${vchNo ? ` (${vchNo})` : ''} for Policy ${selectedPolicy.polNo}: OMR ${fmtMoney(res.summary.totalComm)} (${res.summary.totalPct.toFixed(2)}%).`
       );
       setSelectedDetail(res.data);
       await loadAll();
@@ -311,7 +312,7 @@ export const PolicyCommissionPage: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Calculator className="w-4 h-4" /> {actionLoading ? 'Calculating...' : 'Calculate'}
+                  <Calculator className="w-4 h-4" /> {actionLoading ? 'Posting...' : 'Calculate & Post GL'}
                 </>
               )}
             </button>
