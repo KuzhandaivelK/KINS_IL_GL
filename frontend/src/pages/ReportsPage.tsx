@@ -12,7 +12,11 @@ import {
   Download,
   Printer,
   RefreshCw,
-  Filter
+  Filter,
+  Percent,
+  Users,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -36,7 +40,8 @@ export type ReportTabKey =
   | 'regulatory-returns'
   | 'actuarial-valuation'
   | 'lapse-analysis'
-  | 'management-dashboard';
+  | 'management-dashboard'
+  | 'commission-statement';
 
 const REPORT_TABS: Array<{ key: ReportTabKey; label: string; short: string; icon: React.FC<any> }> = [
   { key: 'proposal-register', label: '1. Proposal Register', short: 'Proposals', icon: FileText },
@@ -45,7 +50,8 @@ const REPORT_TABS: Array<{ key: ReportTabKey; label: string; short: string; icon
   { key: 'regulatory-returns', label: '4. Regulatory Returns', short: 'Regulatory', icon: Landmark },
   { key: 'actuarial-valuation', label: '5. Actuarial Valuation', short: 'Actuarial', icon: Calculator },
   { key: 'lapse-analysis', label: '6. Lapse Analysis', short: 'Lapse', icon: TrendingDown },
-  { key: 'management-dashboard', label: '7. Management Dashboards', short: 'Dashboard', icon: BarChart3 }
+  { key: 'management-dashboard', label: '7. Management Dashboards', short: 'Dashboard', icon: BarChart3 },
+  { key: 'commission-statement', label: '8. Commission Statement', short: 'Commission', icon: Percent }
 ];
 
 const CHART_COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6'];
@@ -64,12 +70,21 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
   const [toDate, setToDate] = useState('');
   const [lob, setLob] = useState('ALL');
   const [status, setStatus] = useState('ALL');
+  const [channelCode, setChannelCode] = useState('ALL');
+  const [commViewMode, setCommViewMode] = useState<'policy' | 'agent'>('policy');
+  const [expandedCommKey, setExpandedCommKey] = useState<string | null>(null);
 
   const loadReport = async () => {
     setLoading(true);
     setError(null);
     try {
-      const filters = { fromDate: fromDate || undefined, toDate: toDate || undefined, lob, status };
+      const filters = {
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+        lob,
+        status,
+        channelCode
+      };
       let res: any;
       switch (reportType) {
         case 'proposal-register':
@@ -93,6 +108,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
         case 'management-dashboard':
           res = await reportService.getManagementDashboard();
           break;
+        case 'commission-statement':
+          res = await reportService.getCommissionStatement(filters);
+          break;
       }
       setData(res);
     } catch (err: any) {
@@ -110,14 +128,25 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
   const handleExportExcel = () => {
     if (!data) return;
     const wb = XLSX.utils.book_new();
-    const rows =
-      data.rows ||
-      data.formL1 ||
-      data.productPerformance ||
-      [];
-    if (rows.length > 0) {
-      const ws = XLSX.utils.json_to_sheet(rows);
-      XLSX.utils.book_append_sheet(wb, ws, 'ReportData');
+    if (reportType === 'commission-statement') {
+      const polRows = (data.policyWise || []).map(({ hierarchyLines, ...rest }: any) => rest);
+      const agRows = (data.agentWise || []).map(({ policyLines, ...rest }: any) => rest);
+      if (polRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(polRows), 'PolicyWise_Statement');
+      }
+      if (agRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(agRows), 'AgentWise_Hierarchy');
+      }
+    } else {
+      const rows =
+        data.rows ||
+        data.formL1 ||
+        data.productPerformance ||
+        [];
+      if (rows.length > 0) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'ReportData');
+      }
     }
     if (data.byProduct && data.byProduct.length > 0) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.byProduct), 'ByProduct');
@@ -234,6 +263,38 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               <option value="GL">Group Life (GL)</option>
             </select>
           </div>
+          {reportType === 'commission-statement' && (
+            <>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Channel</label>
+                <select
+                  value={channelCode}
+                  onChange={(e) => setChannelCode(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="ALL">All Channels</option>
+                  <option value="AGENT">Agent (Hierarchy)</option>
+                  <option value="BROKER">Broker</option>
+                  <option value="BANCASSURANCE">Bancassurance</option>
+                  <option value="CORPORATE_AGENCY">Corporate Agency</option>
+                  <option value="DIRECT_SALES">Direct Sales</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="CALCULATED">Calculated</option>
+                  <option value="APPROVED">Approved</option>
+                  <option value="PAID">Paid</option>
+                </select>
+              </div>
+            </>
+          )}
           <button
             onClick={loadReport}
             className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
@@ -588,6 +649,363 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                   <span className="font-mono font-bold text-slate-900">{fmt(c.TOTAL_COMM)}</span>
                 ])}
               />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* 8. COMMISSION STATEMENT (1. Policy-wise & 2. Agent-wise Hierarchy) */}
+      {/* ================================================================= */}
+      {reportType === 'commission-statement' && data && (
+        <div className="space-y-4">
+          {/* KPI Summary Row */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <KpiCard
+              title="Commissioned Policies"
+              value={data.summary.totalPolicies}
+              sub={`Approved: ${data.summary.approvedCount} | Recipients: ${data.summary.uniqueRecipients}`}
+            />
+            <KpiCard
+              title="Total Policy Premium"
+              value={`OMR ${fmt(data.summary.totalPolicyPremium, 3)}`}
+            />
+            <KpiCard
+              title="Direct Commission"
+              value={`OMR ${fmt(data.summary.totalDirectComm, 3)}`}
+              color="text-indigo-700"
+            />
+            <KpiCard
+              title="Hierarchy ORC"
+              value={`OMR ${fmt(data.summary.totalOverrideComm, 3)}`}
+              color="text-amber-700"
+            />
+            <KpiCard
+              title="Total Commission Payable"
+              value={`OMR ${fmt(data.summary.totalCommission, 3)}`}
+              color="text-emerald-700"
+            />
+          </div>
+
+          {/* 2-Way Statement Mode Toggle */}
+          <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm inline-flex items-center gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setCommViewMode('policy');
+                setExpandedCommKey(null);
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
+                commViewMode === 'policy'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              1. Policy-wise Commission Statement ({(data.policyWise || []).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCommViewMode('agent');
+                setExpandedCommKey(null);
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
+                commViewMode === 'agent'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              2. Agent-wise Statement with Hierarchy ({(data.agentWise || []).length})
+            </button>
+          </div>
+
+          {/* MODE 1: POLICY-WISE COMMISSION STATEMENT */}
+          {commViewMode === 'policy' && (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Policy-wise Commission Statement (Click any policy to expand Agent / Hierarchy split)
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-2.5 text-left w-8"></th>
+                      <th className="px-3 py-2.5 text-left">Comm No / Date</th>
+                      <th className="px-3 py-2.5 text-left">LOB / Policy No</th>
+                      <th className="px-3 py-2.5 text-left">Insured & Product</th>
+                      <th className="px-3 py-2.5 text-left">Channel / Writing Producer</th>
+                      <th className="px-3 py-2.5 text-right">Policy Prem</th>
+                      <th className="px-3 py-2.5 text-right">Direct Comm</th>
+                      <th className="px-3 py-2.5 text-right">Hierarchy ORC</th>
+                      <th className="px-3 py-2.5 text-right">Total Comm (%)</th>
+                      <th className="px-3 py-2.5 text-center">Status / GL</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(data.policyWise || []).map((p: any) => {
+                      const key = `pol-${p.COMM_ID}`;
+                      const isExp = expandedCommKey === key;
+                      return (
+                        <React.Fragment key={key}>
+                          <tr
+                            onClick={() => setExpandedCommKey(isExp ? null : key)}
+                            className="hover:bg-indigo-50/40 cursor-pointer"
+                          >
+                            <td className="px-3 py-2.5 text-slate-500">
+                              {isExp ? <ChevronDown className="w-4 h-4 text-indigo-600" /> : <ChevronRight className="w-4 h-4" />}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="font-mono font-bold text-indigo-700">{p.COMM_NO}</div>
+                              <div className="text-[10px] text-slate-500">{p.COMM_DATE} ({p.PREM_TYPE})</div>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <LobBadge lob={p.LOB_TYPE} />
+                              <span className="ml-1.5 font-mono font-bold text-slate-800">{p.POL_NO}</span>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="font-semibold text-slate-800">{p.INSURED_NAME}</div>
+                              <div className="text-[11px] text-slate-500">{p.PROD_CODE} — {p.PROD_NAME}</div>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">
+                                {p.CHANNEL_CODE}
+                              </span>
+                              <div className="text-[11px] text-slate-700 mt-0.5">
+                                {p.INTERMEDIARY_CODE} — {p.INTERMEDIARY_NAME}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono">{fmt(p.POLICY_PREMIUM, 3)}</td>
+                            <td className="px-3 py-2.5 text-right font-mono text-indigo-700">{fmt(p.DIRECT_COMM_AMOUNT, 3)}</td>
+                            <td className="px-3 py-2.5 text-right font-mono text-amber-700">{fmt(p.OVERRIDE_COMM_AMOUNT, 3)}</td>
+                            <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-700">
+                              {fmt(p.TOTAL_COMM_AMOUNT, 3)}
+                              <span className="text-[10px] text-slate-500 ml-1">({fmt(p.TOTAL_COMM_PCT, 2)}%)</span>
+                            </td>
+                            <td className="px-3 py-2.5 text-center">
+                              <StatusBadge status={p.COMM_STATUS} />
+                              {p.GL_VOUCHER_NO && (
+                                <div className="text-[10px] font-mono text-emerald-700 mt-0.5">{p.GL_VOUCHER_NO}</div>
+                              )}
+                            </td>
+                          </tr>
+                          {isExp && (
+                            <tr className="bg-slate-50/90">
+                              <td colSpan={10} className="px-6 py-3 border-t border-b border-indigo-100">
+                                <div className="text-[11px] font-bold uppercase text-indigo-800 mb-2">
+                                  Hierarchy & Cover Distribution for {p.POL_NO} ({p.COMM_NO})
+                                </div>
+                                <table className="w-full text-[11px] bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                  <thead className="bg-slate-100 text-slate-600 uppercase">
+                                    <tr>
+                                      <th className="px-3 py-1.5 text-left">Recipient</th>
+                                      <th className="px-3 py-1.5 text-left">Hierarchy Level</th>
+                                      <th className="px-3 py-1.5 text-left">Reports To</th>
+                                      <th className="px-3 py-1.5 text-left">Cover / Scope</th>
+                                      <th className="px-3 py-1.5 text-right">Base Prem</th>
+                                      <th className="px-3 py-1.5 text-right">Rate %</th>
+                                      <th className="px-3 py-1.5 text-right">Commission Amt</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {(p.hierarchyLines || []).map((l: any) => (
+                                      <tr key={l.DETAIL_ID}>
+                                        <td className="px-3 py-1.5 font-semibold text-slate-800">
+                                          {l.INTERMEDIARY_CODE} — {l.INTERMEDIARY_NAME}
+                                        </td>
+                                        <td className="px-3 py-1.5">
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full font-bold ${
+                                              l.IS_OVERRIDE_YN === 'Y'
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-indigo-100 text-indigo-800'
+                                            }`}
+                                          >
+                                            {l.HIERARCHY_LEVEL} {l.IS_OVERRIDE_YN === 'Y' ? '(ORC)' : '(Direct)'}
+                                          </span>
+                                        </td>
+                                        <td className="px-3 py-1.5 text-slate-500">
+                                          {l.PARENT_CODE ? `${l.PARENT_CODE} (${l.PARENT_NAME})` : 'Top Level'}
+                                        </td>
+                                        <td className="px-3 py-1.5 text-slate-600">
+                                          {l.COVER_CODE ? `${l.COVER_CODE} — ${l.COVER_NAME}` : l.COVER_NAME || 'Product Default'}
+                                        </td>
+                                        <td className="px-3 py-1.5 text-right font-mono">{fmt(l.BASE_PREMIUM, 3)}</td>
+                                        <td className="px-3 py-1.5 text-right font-bold">{fmt(l.COMM_PCT, 2)}%</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-indigo-700">
+                                          {fmt(l.COMM_AMOUNT, 3)}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                    {(data.policyWise || []).length === 0 && (
+                      <tr>
+                        <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
+                          No policy commission records found for the selected filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* MODE 2: AGENT-WISE COMMISSION STATEMENT WITH HIERARCHY */}
+          {commViewMode === 'agent' && (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Agent / Intermediary-wise Commission Statement with Reporting Hierarchy (Click any row to view contributing policies)
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-2.5 text-left w-8"></th>
+                      <th className="px-3 py-2.5 text-left">Agent / Intermediary</th>
+                      <th className="px-3 py-2.5 text-left">Channel & Level</th>
+                      <th className="px-3 py-2.5 text-left">Hierarchy Chain (Upline → Self)</th>
+                      <th className="px-3 py-2.5 text-center">Policies</th>
+                      <th className="px-3 py-2.5 text-right">Direct Comm</th>
+                      <th className="px-3 py-2.5 text-right">Override (ORC)</th>
+                      <th className="px-3 py-2.5 text-right">Total Earned</th>
+                      <th className="px-3 py-2.5 text-right">Approved / Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(data.agentWise || []).map((a: any) => {
+                      const key = `ag-${a.INTERMEDIARY_ID}`;
+                      const isExp = expandedCommKey === key;
+                      return (
+                        <React.Fragment key={key}>
+                          <tr
+                            onClick={() => setExpandedCommKey(isExp ? null : key)}
+                            className="hover:bg-indigo-50/40 cursor-pointer"
+                          >
+                            <td className="px-3 py-2.5 text-slate-500">
+                              {isExp ? <ChevronDown className="w-4 h-4 text-indigo-600" /> : <ChevronRight className="w-4 h-4" />}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="font-bold text-slate-900">{a.INTERMEDIARY_CODE}</div>
+                              <div className="text-[11px] text-slate-600">{a.INTERMEDIARY_NAME}</div>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">
+                                {a.CHANNEL_CODE}
+                              </span>
+                              <div className="text-[11px] font-semibold text-slate-700 mt-0.5">{a.HIERARCHY_LEVEL}</div>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="font-mono text-[11px] text-indigo-800 font-semibold">
+                                {a.HIERARCHY_PATH}
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                {a.PARENT_CODE ? `Reports to: ${a.PARENT_CODE} (${a.PARENT_NAME})` : 'Top-level Principal'}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-center font-bold text-slate-800">{a.POLICY_COUNT}</td>
+                            <td className="px-3 py-2.5 text-right font-mono text-indigo-700">
+                              {fmt(a.DIRECT_COMM_AMOUNT, 3)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono text-amber-700">
+                              {fmt(a.OVERRIDE_COMM_AMOUNT, 3)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-700">
+                              OMR {fmt(a.TOTAL_EARNED_COMM, 3)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-[11px]">
+                              <div className="text-emerald-700 font-mono">App: {fmt(a.APPROVED_COMM_AMOUNT, 3)}</div>
+                              {Number(a.PENDING_COMM_AMOUNT) > 0 && (
+                                <div className="text-amber-700 font-mono">Pend: {fmt(a.PENDING_COMM_AMOUNT, 3)}</div>
+                              )}
+                            </td>
+                          </tr>
+                          {isExp && (
+                            <tr className="bg-slate-50/90">
+                              <td colSpan={9} className="px-6 py-3 border-t border-b border-indigo-100">
+                                <div className="text-[11px] font-bold uppercase text-indigo-800 mb-2">
+                                  Policy-wise Commission Statement Lines for {a.INTERMEDIARY_CODE} — {a.INTERMEDIARY_NAME}
+                                </div>
+                                <table className="w-full text-[11px] bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                  <thead className="bg-slate-100 text-slate-600 uppercase">
+                                    <tr>
+                                      <th className="px-3 py-1.5 text-left">Comm No / Date</th>
+                                      <th className="px-3 py-1.5 text-left">Policy No</th>
+                                      <th className="px-3 py-1.5 text-left">Insured</th>
+                                      <th className="px-3 py-1.5 text-left">Cover / Basis</th>
+                                      <th className="px-3 py-1.5 text-center">Type</th>
+                                      <th className="px-3 py-1.5 text-right">Base Prem</th>
+                                      <th className="px-3 py-1.5 text-right">Rate %</th>
+                                      <th className="px-3 py-1.5 text-right">Earned Comm</th>
+                                      <th className="px-3 py-1.5 text-center">Status / GL</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {(a.policyLines || []).map((pl: any, idx: number) => (
+                                      <tr key={idx}>
+                                        <td className="px-3 py-1.5 font-mono">
+                                          <div className="font-bold text-indigo-700">{pl.COMM_NO}</div>
+                                          <div className="text-[10px] text-slate-400">{pl.COMM_DATE}</div>
+                                        </td>
+                                        <td className="px-3 py-1.5 font-mono font-bold">
+                                          <LobBadge lob={pl.LOB_TYPE} /> <span className="ml-1">{pl.POL_NO}</span>
+                                        </td>
+                                        <td className="px-3 py-1.5">{pl.INSURED_NAME}</td>
+                                        <td className="px-3 py-1.5 text-slate-600">{pl.COVER_NAME}</td>
+                                        <td className="px-3 py-1.5 text-center">
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full font-bold ${
+                                              pl.IS_OVERRIDE_YN === 'Y'
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-indigo-100 text-indigo-800'
+                                            }`}
+                                          >
+                                            {pl.IS_OVERRIDE_YN === 'Y' ? 'ORC' : 'DIRECT'}
+                                          </span>
+                                        </td>
+                                        <td className="px-3 py-1.5 text-right font-mono">{fmt(pl.BASE_PREMIUM, 3)}</td>
+                                        <td className="px-3 py-1.5 text-right font-bold">{fmt(pl.COMM_PCT, 2)}%</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-emerald-700">
+                                          {fmt(pl.COMM_AMOUNT, 3)}
+                                        </td>
+                                        <td className="px-3 py-1.5 text-center">
+                                          <StatusBadge status={pl.COMM_STATUS} />
+                                          {pl.GL_VOUCHER_NO && (
+                                            <div className="text-[10px] font-mono text-emerald-700">{pl.GL_VOUCHER_NO}</div>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                    {(data.agentWise || []).length === 0 && (
+                      <tr>
+                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                          No agent/intermediary commission records found for the selected filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

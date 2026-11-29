@@ -15,6 +15,7 @@ export interface ReportFilters {
   toDate?: string;
   lob?: string;
   status?: string;
+  channelCode?: string;
 }
 
 function buildQuery(filters?: ReportFilters): string {
@@ -24,6 +25,7 @@ function buildQuery(filters?: ReportFilters): string {
   if (filters.toDate) p.set('toDate', filters.toDate);
   if (filters.lob && filters.lob !== 'ALL') p.set('lob', filters.lob);
   if (filters.status && filters.status !== 'ALL') p.set('status', filters.status);
+  if (filters.channelCode && filters.channelCode !== 'ALL') p.set('channelCode', filters.channelCode);
   const qs = p.toString();
   return qs ? `?${qs}` : '';
 }
@@ -45,5 +47,6 @@ export const reportService = {
   getRegulatoryReturns: () => fetchReport('regulatory-returns'),
   getActuarialValuation: (filters?: ReportFilters) => fetchReport('actuarial-valuation', filters),
   getLapseAnalysis: (filters?: ReportFilters) => fetchReport('lapse-analysis', filters),
-  getManagementDashboard: () => fetchReport('management-dashboard')
+  getManagementDashboard: () => fetchReport('management-dashboard'),
+  getCommissionStatement: (filters?: ReportFilters) => fetchReport('commission-statement', filters)
 };

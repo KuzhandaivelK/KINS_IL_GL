@@ -11,7 +11,8 @@ USING (
   SELECT 'RPT_REGULATORY',               'Regulatory Returns',                       'REPORTS',                   '/reports/regulatory-returns',               4 FROM DUAL UNION ALL
   SELECT 'RPT_ACTUARIAL',                'Actuarial Valuation Reports',              'REPORTS',                   '/reports/actuarial-valuation',              5 FROM DUAL UNION ALL
   SELECT 'RPT_LAPSE_ANALYSIS',           'Lapse Analysis',                           'REPORTS',                   '/reports/lapse-analysis',                   6 FROM DUAL UNION ALL
-  SELECT 'RPT_MGMT_DASHBOARD',           'Management Dashboards',                    'REPORTS',                   '/reports/management-dashboard',             7 FROM DUAL
+  SELECT 'RPT_MGMT_DASHBOARD',           'Management Dashboards',                    'REPORTS',                   '/reports/management-dashboard',             7 FROM DUAL UNION ALL
+  SELECT 'RPT_COMM_STMT',                'Commission Statement',                     'REPORTS',                   '/reports/commission-statement',             8 FROM DUAL
 ) src
 ON (tgt.MENU_ID = src.MENU_ID)
 WHEN MATCHED THEN

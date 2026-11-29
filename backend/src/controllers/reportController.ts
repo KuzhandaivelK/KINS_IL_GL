@@ -110,5 +110,13 @@ export const reportController = {
   managementDashboard: (req: Request, res: Response, next: NextFunction) =>
     runWithReportAudit(req, res, next, 'MANAGEMENT_DASHBOARD', 'Management Dashboards', () =>
       reportRepository.getManagementDashboard()
+    ),
+
+  commissionStatement: (req: Request, res: Response, next: NextFunction) =>
+    runWithReportAudit(req, res, next, 'COMMISSION_STATEMENT', 'Commission Statement', (f) =>
+      reportRepository.getCommissionStatement({
+        ...f,
+        channelCode: (req.query.channelCode as string | undefined) || 'ALL'
+      })
     )
 };

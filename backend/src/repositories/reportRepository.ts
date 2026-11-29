@@ -736,5 +736,239 @@ export const reportRepository = {
     } finally {
       await releaseConnection(connection);
     }
+  },
+
+  // =========================================================================
+  // 8. COMMISSION STATEMENT (1. Policy-wise  &  2. Agent-wise with Hierarchy)
+  // =========================================================================
+  async getCommissionStatement(filters: ReportFilter & { channelCode?: string } = {}) {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const binds: Record<string, any> = {
+        lob: filters.lob && filters.lob !== 'ALL' ? filters.lob : 'ALL',
+        status: filters.status && filters.status !== 'ALL' ? filters.status : 'ALL',
+        ch: filters.channelCode && filters.channelCode !== 'ALL' ? filters.channelCode : 'ALL'
+      };
+      let dateWhere = '';
+      if (filters.fromDate) {
+        dateWhere += ` AND TRUNC(pc.CREATED_ON) >= TO_DATE(:fromDate, 'YYYY-MM-DD')`;
+        binds.fromDate = filters.fromDate;
+      }
+      if (filters.toDate) {
+        dateWhere += ` AND TRUNC(pc.CREATED_ON) <= TO_DATE(:toDate, 'YYYY-MM-DD')`;
+        binds.toDate = filters.toDate;
+      }
+
+      // 1. Policy-wise Commission Headers
+      const hdrRes = await connection.execute<any>(
+        `SELECT
+           pc.COMM_ID,
+           pc.COMM_NO,
+           pc.POL_NO,
+           pc.LOB_TYPE,
+           pc.INSURED_NAME,
+           pc.PROD_CODE,
+           NVL(pr.PROD_NAME, pc.PROD_CODE) AS PROD_NAME,
+           pc.CHANNEL_CODE,
+           pc.INTERMEDIARY_ID,
+           pc.INTERMEDIARY_CODE,
+           pc.INTERMEDIARY_NAME,
+           pc.STRUCT_CODE,
+           pc.CALC_BASIS,
+           pc.PREM_TYPE,
+           NVL(pc.POLICY_PREMIUM, 0) AS POLICY_PREMIUM,
+           NVL(pc.TOTAL_COMM_PCT, 0) AS TOTAL_COMM_PCT,
+           NVL(pc.DIRECT_COMM_AMOUNT, 0) AS DIRECT_COMM_AMOUNT,
+           NVL(pc.OVERRIDE_COMM_AMOUNT, 0) AS OVERRIDE_COMM_AMOUNT,
+           NVL(pc.TOTAL_COMM_AMOUNT, 0) AS TOTAL_COMM_AMOUNT,
+           pc.COMM_STATUS,
+           pc.GL_POSTED_YN,
+           pc.GL_VOUCHER_NO,
+           TO_CHAR(pc.CREATED_ON, 'YYYY-MM-DD') AS COMM_DATE,
+           pc.APPROVED_BY,
+           TO_CHAR(pc.APPROVED_ON, 'YYYY-MM-DD') AS APPROVED_DATE
+         FROM T_POLICY_COMMISSION pc
+         LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = pc.PROD_CODE
+         WHERE pc.IS_ACTIVE = 'Y'
+           AND (:lob = 'ALL' OR pc.LOB_TYPE = :lob)
+           AND (:status = 'ALL' OR pc.COMM_STATUS = :status)
+           AND (:ch = 'ALL' OR pc.CHANNEL_CODE = :ch)
+           ${dateWhere}
+         ORDER BY pc.COMM_ID DESC`,
+        binds,
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const headers = hdrRes.rows || [];
+
+      // 2. Detail lines joined with Intermediary Hierarchy (Parent info)
+      const dtlRes = await connection.execute<any>(
+        `SELECT
+           d.DETAIL_ID,
+           d.COMM_ID,
+           pc.COMM_NO,
+           pc.POL_NO,
+           pc.LOB_TYPE,
+           pc.INSURED_NAME,
+           pc.PROD_CODE,
+           pc.CHANNEL_CODE,
+           pc.PREM_TYPE,
+           pc.COMM_STATUS,
+           pc.GL_VOUCHER_NO,
+           TO_CHAR(pc.CREATED_ON, 'YYYY-MM-DD') AS COMM_DATE,
+           d.COVER_CODE,
+           d.COVER_NAME,
+           NVL(d.BASE_PREMIUM, 0) AS BASE_PREMIUM,
+           d.INTERMEDIARY_ID,
+           d.INTERMEDIARY_CODE,
+           d.INTERMEDIARY_NAME,
+           d.HIERARCHY_LEVEL,
+           d.TIER_ORDER,
+           d.IS_OVERRIDE_YN,
+           NVL(d.COMM_PCT, 0) AS COMM_PCT,
+           NVL(d.COMM_AMOUNT, 0) AS COMM_AMOUNT,
+           i.PARENT_INTERMEDIARY_ID,
+           p.INTERMEDIARY_CODE AS PARENT_CODE,
+           p.INTERMEDIARY_NAME AS PARENT_NAME,
+           i.BRANCH_NAME
+         FROM T_POLICY_COMMISSION_DETAIL d
+         JOIN T_POLICY_COMMISSION pc ON pc.COMM_ID = d.COMM_ID AND pc.IS_ACTIVE = 'Y'
+         LEFT JOIN T_COMM_INTERMEDIARY i ON i.INTERMEDIARY_ID = d.INTERMEDIARY_ID
+         LEFT JOIN T_COMM_INTERMEDIARY p ON p.INTERMEDIARY_ID = i.PARENT_INTERMEDIARY_ID
+         WHERE d.IS_ACTIVE = 'Y'
+           AND (:lob = 'ALL' OR pc.LOB_TYPE = :lob)
+           AND (:status = 'ALL' OR pc.COMM_STATUS = :status)
+           AND (:ch = 'ALL' OR pc.CHANNEL_CODE = :ch)
+           ${dateWhere}
+         ORDER BY d.COMM_ID DESC, d.TIER_ORDER ASC, d.DETAIL_ID ASC`,
+        binds,
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const details = dtlRes.rows || [];
+
+      // Fetch all intermediaries to build full upline hierarchy path (e.g. RD-001 -> BM-001 -> UM-001 -> AGT-001)
+      const intRes = await connection.execute<any>(
+        `SELECT INTERMEDIARY_ID, INTERMEDIARY_CODE, INTERMEDIARY_NAME, HIERARCHY_LEVEL, PARENT_INTERMEDIARY_ID
+         FROM T_COMM_INTERMEDIARY
+         WHERE IS_ACTIVE = 'Y'`,
+        {},
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const intMap = new Map<number, any>();
+      for (const row of intRes.rows || []) intMap.set(Number(row.INTERMEDIARY_ID), row);
+
+      const buildHierarchyPath = (intermId: number): string => {
+        const chain: string[] = [];
+        let curr = intMap.get(Number(intermId));
+        let guard = 0;
+        while (curr && guard < 10) {
+          chain.unshift(curr.INTERMEDIARY_CODE);
+          curr = curr.PARENT_INTERMEDIARY_ID ? intMap.get(Number(curr.PARENT_INTERMEDIARY_ID)) : null;
+          guard++;
+        }
+        return chain.join(' → ');
+      };
+
+      // Group details by COMM_ID for Policy-wise view
+      const detailsByComm = new Map<number, any[]>();
+      for (const d of details) {
+        const cid = Number(d.COMM_ID);
+        if (!detailsByComm.has(cid)) detailsByComm.set(cid, []);
+        detailsByComm.get(cid)!.push(d);
+      }
+
+      const policyWise = headers.map((h) => ({
+        ...h,
+        POLICY_PREMIUM: Number(h.POLICY_PREMIUM || 0),
+        TOTAL_COMM_PCT: Number(h.TOTAL_COMM_PCT || 0),
+        DIRECT_COMM_AMOUNT: Number(h.DIRECT_COMM_AMOUNT || 0),
+        OVERRIDE_COMM_AMOUNT: Number(h.OVERRIDE_COMM_AMOUNT || 0),
+        TOTAL_COMM_AMOUNT: Number(h.TOTAL_COMM_AMOUNT || 0),
+        hierarchyLines: detailsByComm.get(Number(h.COMM_ID)) || []
+      }));
+
+      // Aggregate Agent-wise with Hierarchy view
+      const agentMap = new Map<number, any>();
+      for (const d of details) {
+        const iid = Number(d.INTERMEDIARY_ID);
+        if (!agentMap.has(iid)) {
+          agentMap.set(iid, {
+            INTERMEDIARY_ID: iid,
+            INTERMEDIARY_CODE: d.INTERMEDIARY_CODE,
+            INTERMEDIARY_NAME: d.INTERMEDIARY_NAME,
+            CHANNEL_CODE: d.CHANNEL_CODE,
+            HIERARCHY_LEVEL: d.HIERARCHY_LEVEL,
+            TIER_ORDER: Number(d.TIER_ORDER || 1),
+            PARENT_CODE: d.PARENT_CODE || null,
+            PARENT_NAME: d.PARENT_NAME || null,
+            BRANCH_NAME: d.BRANCH_NAME || null,
+            HIERARCHY_PATH: buildHierarchyPath(iid),
+            policySet: new Set<string>(),
+            TOTAL_BASE_PREMIUM: 0,
+            DIRECT_COMM_AMOUNT: 0,
+            OVERRIDE_COMM_AMOUNT: 0,
+            TOTAL_EARNED_COMM: 0,
+            APPROVED_COMM_AMOUNT: 0,
+            PENDING_COMM_AMOUNT: 0,
+            policyLines: [] as any[]
+          });
+        }
+        const ag = agentMap.get(iid);
+        const amt = Number(d.COMM_AMOUNT || 0);
+        ag.policySet.add(d.POL_NO);
+        ag.TOTAL_BASE_PREMIUM += Number(d.BASE_PREMIUM || 0);
+        if (d.IS_OVERRIDE_YN === 'Y') ag.OVERRIDE_COMM_AMOUNT += amt;
+        else ag.DIRECT_COMM_AMOUNT += amt;
+        ag.TOTAL_EARNED_COMM += amt;
+        if (['APPROVED', 'PAID'].includes(String(d.COMM_STATUS))) ag.APPROVED_COMM_AMOUNT += amt;
+        else ag.PENDING_COMM_AMOUNT += amt;
+
+        ag.policyLines.push({
+          COMM_NO: d.COMM_NO,
+          POL_NO: d.POL_NO,
+          LOB_TYPE: d.LOB_TYPE,
+          INSURED_NAME: d.INSURED_NAME,
+          PROD_CODE: d.PROD_CODE,
+          COMM_DATE: d.COMM_DATE,
+          PREM_TYPE: d.PREM_TYPE,
+          COVER_NAME: d.COVER_CODE ? `${d.COVER_CODE} — ${d.COVER_NAME}` : d.COVER_NAME || 'Product Default',
+          BASE_PREMIUM: Number(d.BASE_PREMIUM || 0),
+          IS_OVERRIDE_YN: d.IS_OVERRIDE_YN,
+          COMM_PCT: Number(d.COMM_PCT || 0),
+          COMM_AMOUNT: amt,
+          COMM_STATUS: d.COMM_STATUS,
+          GL_VOUCHER_NO: d.GL_VOUCHER_NO
+        });
+      }
+
+      const agentWise = Array.from(agentMap.values())
+        .map(({ policySet, ...rest }) => ({
+          ...rest,
+          POLICY_COUNT: policySet.size,
+          TOTAL_BASE_PREMIUM: Number(rest.TOTAL_BASE_PREMIUM.toFixed(3)),
+          DIRECT_COMM_AMOUNT: Number(rest.DIRECT_COMM_AMOUNT.toFixed(3)),
+          OVERRIDE_COMM_AMOUNT: Number(rest.OVERRIDE_COMM_AMOUNT.toFixed(3)),
+          TOTAL_EARNED_COMM: Number(rest.TOTAL_EARNED_COMM.toFixed(3)),
+          APPROVED_COMM_AMOUNT: Number(rest.APPROVED_COMM_AMOUNT.toFixed(3)),
+          PENDING_COMM_AMOUNT: Number(rest.PENDING_COMM_AMOUNT.toFixed(3))
+        }))
+        .sort((a, b) => a.CHANNEL_CODE.localeCompare(b.CHANNEL_CODE) || a.TIER_ORDER - b.TIER_ORDER || b.TOTAL_EARNED_COMM - a.TOTAL_EARNED_COMM);
+
+      const summary = {
+        totalPolicies: policyWise.length,
+        totalPolicyPremium: policyWise.reduce((s, r) => s + r.POLICY_PREMIUM, 0),
+        totalDirectComm: policyWise.reduce((s, r) => s + r.DIRECT_COMM_AMOUNT, 0),
+        totalOverrideComm: policyWise.reduce((s, r) => s + r.OVERRIDE_COMM_AMOUNT, 0),
+        totalCommission: policyWise.reduce((s, r) => s + r.TOTAL_COMM_AMOUNT, 0),
+        approvedCount: policyWise.filter((r) => ['APPROVED', 'PAID'].includes(String(r.COMM_STATUS))).length,
+        uniqueRecipients: agentWise.length
+      };
+
+      return { summary, policyWise, agentWise };
+    } finally {
+      await releaseConnection(connection);
+    }
   }
 };

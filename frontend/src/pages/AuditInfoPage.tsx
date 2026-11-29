@@ -23,7 +23,8 @@ const REPORT_OPTIONS = [
   { code: 'REGULATORY_RETURNS', name: 'Regulatory Returns' },
   { code: 'ACTUARIAL_VALUATION', name: 'Actuarial Valuation Reports' },
   { code: 'LAPSE_ANALYSIS', name: 'Lapse Analysis' },
-  { code: 'MANAGEMENT_DASHBOARD', name: 'Management Dashboards' }
+  { code: 'MANAGEMENT_DASHBOARD', name: 'Management Dashboards' },
+  { code: 'COMMISSION_STATEMENT', name: 'Commission Statement' }
 ];
 
 const MODULE_OPTIONS = [
