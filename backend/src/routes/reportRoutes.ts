@@ -14,5 +14,6 @@ router.get('/actuarial-valuation', reportController.actuarialValuation);
 router.get('/lapse-analysis', reportController.lapseAnalysis);
 router.get('/management-dashboard', reportController.managementDashboard);
 router.get('/commission-statement', reportController.commissionStatement);
+router.get('/premium-statement', reportController.premiumStatement);
 
 export default router;

@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { policyServicingRepository } from './policyServicingRepository';
 
 export interface ReportFilter {
   fromDate?: string;
@@ -967,6 +968,155 @@ export const reportRepository = {
       };
 
       return { summary, policyWise, agentWise };
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  // =========================================================================
+  // 9. PREMIUM STATEMENT (Paid & Unpaid as of Today, by MAX(Paid Date, Due Date))
+  // =========================================================================
+  async getPremiumStatement(filters: ReportFilter & { asOfDate?: string; polNo?: string } = {}) {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const asOfDate = filters.asOfDate || new Date().toISOString().slice(0, 10);
+      const statusFilter = (filters.status || 'ALL').toUpperCase();
+      const polNoFilter = (filters.polNo || '').trim().toUpperCase();
+
+      // Ensure all active IL policies have their T_POLICY_PREMIUM_SCHEDULE synchronized
+      const missingRes = await connection.execute<{ POL_NO: string }>(
+        `SELECT p.POL_NO
+         FROM T_POLICY_INFO p
+         WHERE p.IS_ACTIVE = 'Y'
+           AND NOT EXISTS (
+             SELECT 1 FROM T_POLICY_PREMIUM_SCHEDULE s WHERE s.POL_NO = p.POL_NO AND s.IS_ACTIVE = 'Y'
+           )`,
+        {},
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      for (const m of missingRes.rows || []) {
+        try {
+          await policyServicingRepository.getPolicyPremiumSchedule(m.POL_NO, 'SYSTEM');
+        } catch {
+          // skip if any legacy policy has invalid data
+        }
+      }
+
+      const binds: Record<string, any> = {
+        asOfDate,
+        statusFilter,
+        polNoFilter: polNoFilter ? `%${polNoFilter}%` : '%'
+      };
+
+      // Paid as of asOfDate (PAID_DATE <= asOfDate) OR Unpaid due as of asOfDate (SCHEDULED_DATE <= asOfDate)
+      // Ordered by GREATEST(SCHEDULED_DATE, NVL(PAID_DATE, SCHEDULED_DATE)) DESC (whichever is maximum)
+      const res = await connection.execute<any>(
+        `SELECT * FROM (
+           SELECT
+             s.SCHEDULE_ID,
+             s.POL_NO,
+             'IL' AS LOB_TYPE,
+             NVL((SELECT MAX(a.PAS_NAME) FROM T_POLICY_ASSURED a WHERE a.POL_NO = s.POL_NO AND a.IS_ACTIVE = 'Y'), s.POL_NO) AS INSURED_NAME,
+             p.POL_PROD_CODE AS PROD_CODE,
+             NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+             NVL(p.POL_PAY_FREQ, 'ANNUAL') AS PAY_FREQ,
+             s.INSTALLMENT_NO,
+             s.TOTAL_INSTALLMENTS,
+             s.DUE_TYPE,
+             TO_CHAR(s.SCHEDULED_DATE, 'YYYY-MM-DD') AS SCHEDULED_DATE,
+             TO_CHAR(s.PAID_DATE, 'YYYY-MM-DD') AS PAID_DATE,
+             TO_CHAR(GREATEST(s.SCHEDULED_DATE, NVL(s.PAID_DATE, s.SCHEDULED_DATE)), 'YYYY-MM-DD') AS MAX_DATE,
+             NVL(s.INSTALLMENT_AMOUNT, 0) AS INSTALLMENT_AMOUNT,
+             CASE WHEN s.PAYMENT_STATUS = 'PAID' THEN NVL(s.PAID_AMOUNT, s.INSTALLMENT_AMOUNT) ELSE 0 END AS PAID_AMOUNT,
+             CASE WHEN s.PAYMENT_STATUS = 'PAID' THEN 0 ELSE NVL(s.INSTALLMENT_AMOUNT, 0) END AS UNPAID_AMOUNT,
+             CASE
+               WHEN s.PAYMENT_STATUS = 'PAID' THEN 'PAID'
+               WHEN TRUNC(s.SCHEDULED_DATE) < TO_DATE(:asOfDate, 'YYYY-MM-DD') THEN 'OVERDUE'
+               ELSE 'UNPAID'
+             END AS STATEMENT_STATUS,
+             s.ACTION_STATUS,
+             s.RECEIPT_NO,
+             s.PAY_MODE,
+             s.GL_VOUCHER_NO
+           FROM T_POLICY_PREMIUM_SCHEDULE s
+           JOIN T_POLICY_INFO p ON p.POL_NO = s.POL_NO AND p.IS_ACTIVE = 'Y'
+           LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+           WHERE s.IS_ACTIVE = 'Y'
+             AND UPPER(s.POL_NO) LIKE :polNoFilter
+             AND (
+               (s.PAYMENT_STATUS = 'PAID' AND TRUNC(NVL(s.PAID_DATE, s.SCHEDULED_DATE)) <= TO_DATE(:asOfDate, 'YYYY-MM-DD'))
+               OR
+               (s.PAYMENT_STATUS <> 'PAID' AND TRUNC(s.SCHEDULED_DATE) <= TO_DATE(:asOfDate, 'YYYY-MM-DD'))
+             )
+         )
+         WHERE (
+           :statusFilter = 'ALL'
+           OR (:statusFilter = 'PAID' AND STATEMENT_STATUS = 'PAID')
+           OR (:statusFilter = 'UNPAID' AND STATEMENT_STATUS IN ('UNPAID', 'OVERDUE'))
+         )
+         ORDER BY MAX_DATE DESC, POL_NO ASC, INSTALLMENT_NO ASC`,
+        binds,
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const rows = (res.rows || []).map((r) => ({
+        ...r,
+        INSTALLMENT_AMOUNT: Number(r.INSTALLMENT_AMOUNT || 0),
+        PAID_AMOUNT: Number(r.PAID_AMOUNT || 0),
+        UNPAID_AMOUNT: Number(r.UNPAID_AMOUNT || 0)
+      }));
+
+      // Policy-wise rollup summary
+      const polMap = new Map<string, any>();
+      for (const r of rows) {
+        if (!polMap.has(r.POL_NO)) {
+          polMap.set(r.POL_NO, {
+            POL_NO: r.POL_NO,
+            INSURED_NAME: r.INSURED_NAME,
+            PROD_CODE: r.PROD_CODE,
+            PROD_NAME: r.PROD_NAME,
+            PAY_FREQ: r.PAY_FREQ,
+            TOTAL_INSTALLMENTS: r.TOTAL_INSTALLMENTS,
+            PAID_COUNT: 0,
+            UNPAID_COUNT: 0,
+            PAID_AMOUNT: 0,
+            UNPAID_AMOUNT: 0,
+            MAX_DATE: r.MAX_DATE
+          });
+        }
+        const agg = polMap.get(r.POL_NO);
+        if (r.STATEMENT_STATUS === 'PAID') {
+          agg.PAID_COUNT += 1;
+          agg.PAID_AMOUNT += r.PAID_AMOUNT;
+        } else {
+          agg.UNPAID_COUNT += 1;
+          agg.UNPAID_AMOUNT += r.UNPAID_AMOUNT;
+        }
+        if (r.MAX_DATE > agg.MAX_DATE) agg.MAX_DATE = r.MAX_DATE;
+      }
+
+      const paidRows = rows.filter((r) => r.STATEMENT_STATUS === 'PAID');
+      const unpaidRows = rows.filter((r) => r.STATEMENT_STATUS !== 'PAID');
+      const totalPaidAmount = paidRows.reduce((s, r) => s + r.PAID_AMOUNT, 0);
+      const totalUnpaidAmount = unpaidRows.reduce((s, r) => s + r.UNPAID_AMOUNT, 0);
+      const totalDueAmount = totalPaidAmount + totalUnpaidAmount;
+      const collectionPct = totalDueAmount > 0 ? Number(((totalPaidAmount / totalDueAmount) * 100).toFixed(2)) : 100;
+
+      return {
+        asOfDate,
+        summary: {
+          totalRecords: rows.length,
+          totalPolicies: polMap.size,
+          paidCount: paidRows.length,
+          unpaidCount: unpaidRows.length,
+          totalPaidAmount: Number(totalPaidAmount.toFixed(3)),
+          totalUnpaidAmount: Number(totalUnpaidAmount.toFixed(3)),
+          collectionPct
+        },
+        policySummary: Array.from(polMap.values()),
+        rows
+      };
     } finally {
       await releaseConnection(connection);
     }

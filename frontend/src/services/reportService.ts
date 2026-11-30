@@ -16,6 +16,8 @@ export interface ReportFilters {
   lob?: string;
   status?: string;
   channelCode?: string;
+  asOfDate?: string;
+  polNo?: string;
 }
 
 function buildQuery(filters?: ReportFilters): string {
@@ -26,6 +28,8 @@ function buildQuery(filters?: ReportFilters): string {
   if (filters.lob && filters.lob !== 'ALL') p.set('lob', filters.lob);
   if (filters.status && filters.status !== 'ALL') p.set('status', filters.status);
   if (filters.channelCode && filters.channelCode !== 'ALL') p.set('channelCode', filters.channelCode);
+  if (filters.asOfDate) p.set('asOfDate', filters.asOfDate);
+  if (filters.polNo && filters.polNo.trim()) p.set('polNo', filters.polNo.trim());
   const qs = p.toString();
   return qs ? `?${qs}` : '';
 }
@@ -48,5 +52,6 @@ export const reportService = {
   getActuarialValuation: (filters?: ReportFilters) => fetchReport('actuarial-valuation', filters),
   getLapseAnalysis: (filters?: ReportFilters) => fetchReport('lapse-analysis', filters),
   getManagementDashboard: () => fetchReport('management-dashboard'),
-  getCommissionStatement: (filters?: ReportFilters) => fetchReport('commission-statement', filters)
+  getCommissionStatement: (filters?: ReportFilters) => fetchReport('commission-statement', filters),
+  getPremiumStatement: (filters?: ReportFilters) => fetchReport('premium-statement', filters)
 };

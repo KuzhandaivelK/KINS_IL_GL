@@ -118,5 +118,14 @@ export const reportController = {
         ...f,
         channelCode: (req.query.channelCode as string | undefined) || 'ALL'
       })
+    ),
+
+  premiumStatement: (req: Request, res: Response, next: NextFunction) =>
+    runWithReportAudit(req, res, next, 'PREMIUM_STATEMENT', 'Premium Statement (Paid & Unpaid)', (f) =>
+      reportRepository.getPremiumStatement({
+        ...f,
+        asOfDate: req.query.asOfDate as string | undefined,
+        polNo: req.query.polNo as string | undefined
+      })
     )
 };

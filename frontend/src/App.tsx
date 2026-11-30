@@ -74,6 +74,7 @@ export const App: React.FC = () => {
             <Route path="/reports/lapse-analysis" element={<ReportsPage reportType="lapse-analysis" />} />
             <Route path="/reports/management-dashboard" element={<ReportsPage reportType="management-dashboard" />} />
             <Route path="/reports/commission-statement" element={<ReportsPage reportType="commission-statement" />} />
+            <Route path="/reports/premium-statement" element={<ReportsPage reportType="premium-statement" />} />
             <Route path="/administration" element={<PlaceholderModulePage />} />
             <Route path="/administration/users" element={<UsersPage />} />
             <Route path="/administration/menus" element={<MenusPage />} />

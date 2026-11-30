@@ -16,7 +16,8 @@ import {
   Percent,
   Users,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Receipt
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -41,7 +42,8 @@ export type ReportTabKey =
   | 'actuarial-valuation'
   | 'lapse-analysis'
   | 'management-dashboard'
-  | 'commission-statement';
+  | 'commission-statement'
+  | 'premium-statement';
 
 const REPORT_TABS: Array<{ key: ReportTabKey; label: string; short: string; icon: React.FC<any> }> = [
   { key: 'proposal-register', label: '1. Proposal Register', short: 'Proposals', icon: FileText },
@@ -51,7 +53,8 @@ const REPORT_TABS: Array<{ key: ReportTabKey; label: string; short: string; icon
   { key: 'actuarial-valuation', label: '5. Actuarial Valuation', short: 'Actuarial', icon: Calculator },
   { key: 'lapse-analysis', label: '6. Lapse Analysis', short: 'Lapse', icon: TrendingDown },
   { key: 'management-dashboard', label: '7. Management Dashboards', short: 'Dashboard', icon: BarChart3 },
-  { key: 'commission-statement', label: '8. Commission Statement', short: 'Commission', icon: Percent }
+  { key: 'commission-statement', label: '8. Commission Statement', short: 'Commission', icon: Percent },
+  { key: 'premium-statement', label: '9. Premium Statement', short: 'Premiums', icon: Receipt }
 ];
 
 const CHART_COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6'];
@@ -71,6 +74,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
   const [lob, setLob] = useState('ALL');
   const [status, setStatus] = useState('ALL');
   const [channelCode, setChannelCode] = useState('ALL');
+  const [asOfDate, setAsOfDate] = useState(new Date().toISOString().slice(0, 10));
+  const [polNoFilter, setPolNoFilter] = useState('');
   const [commViewMode, setCommViewMode] = useState<'policy' | 'agent'>('policy');
   const [expandedCommKey, setExpandedCommKey] = useState<string | null>(null);
 
@@ -83,7 +88,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
         toDate: toDate || undefined,
         lob,
         status,
-        channelCode
+        channelCode,
+        asOfDate: asOfDate || undefined,
+        polNo: polNoFilter || undefined
       };
       let res: any;
       switch (reportType) {
@@ -111,6 +118,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
         case 'commission-statement':
           res = await reportService.getCommissionStatement(filters);
           break;
+        case 'premium-statement':
+          res = await reportService.getPremiumStatement(filters);
+          break;
       }
       setData(res);
     } catch (err: any) {
@@ -136,6 +146,13 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       }
       if (agRows.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(agRows), 'AgentWise_Hierarchy');
+      }
+    } else if (reportType === 'premium-statement') {
+      if (data.rows && data.rows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.rows), 'Premium_Statement');
+      }
+      if (data.policySummary && data.policySummary.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.policySummary), 'Policy_Summary');
       }
     } else {
       const rows =
@@ -229,7 +246,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 mr-1">
             <Filter className="w-4 h-4 text-indigo-500" /> Filters:
           </div>
-          {!['actuarial-valuation', 'lapse-analysis'].includes(reportType) && (
+          {!['actuarial-valuation', 'lapse-analysis', 'premium-statement'].includes(reportType) && (
             <>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">From Date</label>
@@ -248,6 +265,42 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                   onChange={(e) => setToDate(e.target.value)}
                   className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
                 />
+              </div>
+            </>
+          )}
+          {reportType === 'premium-statement' && (
+            <>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">As Of Date</label>
+                <input
+                  type="date"
+                  value={asOfDate}
+                  onChange={(e) => setAsOfDate(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Policy No</label>
+                <input
+                  type="text"
+                  placeholder="e.g. POL-20261128-0022"
+                  value={polNoFilter}
+                  onChange={(e) => setPolNoFilter(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') loadReport(); }}
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Payment Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="ALL">All (Paid & Unpaid)</option>
+                  <option value="PAID">Paid Only</option>
+                  <option value="UNPAID">Unpaid / Overdue Only</option>
+                </select>
               </div>
             </>
           )}
@@ -1008,6 +1061,90 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               </div>
             </div>
           )}
+        </div>
+      )}
+      {/* ================================================================= */}
+      {/* 9. PREMIUM STATEMENT (Paid & Unpaid as of Today by MAX(Paid, Due)) */}
+      {/* ================================================================= */}
+      {reportType === 'premium-statement' && data && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <KpiCard
+              title="Statement As Of"
+              value={data.asOfDate}
+              sub={`${data.summary.totalPolicies} Policies | ${data.summary.totalRecords} Dues`}
+            />
+            <KpiCard
+              title="Paid Installments"
+              value={data.summary.paidCount}
+              color="text-emerald-700"
+              sub={`OMR ${fmt(data.summary.totalPaidAmount, 2)}`}
+            />
+            <KpiCard
+              title="Unpaid / Overdue Dues"
+              value={data.summary.unpaidCount}
+              color="text-rose-700"
+              sub={`OMR ${fmt(data.summary.totalUnpaidAmount, 2)}`}
+            />
+            <KpiCard
+              title="Total Paid Premium"
+              value={`OMR ${fmt(data.summary.totalPaidAmount, 2)}`}
+              color="text-emerald-700"
+            />
+            <KpiCard
+              title="Collection Efficiency"
+              value={`${data.summary.collectionPct}%`}
+              color="text-indigo-700"
+              sub="By Max(Paid Date, Due Date)"
+            />
+          </div>
+
+          {/* Policy-wise Paid vs Unpaid Summary */}
+          {data.policySummary && data.policySummary.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-800">
+                Policy-wise Premium Summary (As of {data.asOfDate})
+              </div>
+              <ReportTable
+                headers={['Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount (OMR)', 'Unpaid Balance (OMR)', 'Max(Paid / Due Date)']}
+                rows={data.policySummary.map((p: any) => [
+                  <span className="font-mono font-bold text-indigo-700">{p.POL_NO}</span>,
+                  p.INSURED_NAME,
+                  `${p.PROD_CODE} — ${p.PROD_NAME}`,
+                  p.PAY_FREQ,
+                  <span className="font-bold text-emerald-700">{p.PAID_COUNT}</span>,
+                  <span className={p.UNPAID_COUNT > 0 ? 'font-bold text-rose-700' : 'text-slate-400'}>{p.UNPAID_COUNT}</span>,
+                  <span className="font-mono font-bold text-emerald-700">{fmt(p.PAID_AMOUNT, 2)}</span>,
+                  <span className="font-mono font-bold text-rose-700">{fmt(p.UNPAID_AMOUNT, 2)}</span>,
+                  <span className="font-mono font-bold text-slate-800">{p.MAX_DATE}</span>
+                ])}
+              />
+            </div>
+          )}
+
+          {/* Detailed Paid & Unpaid Premium Statement */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-800">
+              Detailed Paid &amp; Unpaid Premium Statement — Sorted by Max(Paid Date, Due Date) Descending
+            </div>
+            <ReportTable
+              headers={['Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment (OMR)', 'Paid Amt (OMR)', 'Unpaid Bal (OMR)', 'Receipt / GL Voucher', 'Status']}
+              rows={(data.rows || []).map((r: any) => [
+                <span className="font-mono font-bold text-indigo-700">{r.POL_NO}</span>,
+                r.INSURED_NAME,
+                <span className="font-mono font-semibold">#{r.INSTALLMENT_NO}/{r.TOTAL_INSTALLMENTS}</span>,
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.DUE_TYPE === 'FPR' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800'}`}>{r.DUE_TYPE}</span>,
+                <span className="font-mono">{r.SCHEDULED_DATE}</span>,
+                <span className="font-mono text-emerald-700 font-semibold">{r.PAID_DATE || '—'}</span>,
+                <span className="font-mono font-bold text-indigo-800">{r.MAX_DATE}</span>,
+                <span className="font-mono">{fmt(r.INSTALLMENT_AMOUNT, 2)}</span>,
+                <span className="font-mono font-bold text-emerald-700">{fmt(r.PAID_AMOUNT, 2)}</span>,
+                <span className={`font-mono font-bold ${r.UNPAID_AMOUNT > 0 ? 'text-rose-700' : 'text-slate-400'}`}>{fmt(r.UNPAID_AMOUNT, 2)}</span>,
+                <span className="font-mono text-[11px]">{r.RECEIPT_NO ? `${r.RECEIPT_NO}${r.GL_VOUCHER_NO ? ` (${r.GL_VOUCHER_NO})` : ''}` : '—'}</span>,
+                <StatusBadge status={r.STATEMENT_STATUS} />
+              ])}
+            />
+          </div>
         </div>
       )}
     </div>

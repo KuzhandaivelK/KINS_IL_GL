@@ -24,7 +24,8 @@ const REPORT_OPTIONS = [
   { code: 'ACTUARIAL_VALUATION', name: 'Actuarial Valuation Reports' },
   { code: 'LAPSE_ANALYSIS', name: 'Lapse Analysis' },
   { code: 'MANAGEMENT_DASHBOARD', name: 'Management Dashboards' },
-  { code: 'COMMISSION_STATEMENT', name: 'Commission Statement' }
+  { code: 'COMMISSION_STATEMENT', name: 'Commission Statement' },
+  { code: 'PREMIUM_STATEMENT', name: 'Premium Statement (Paid & Unpaid)' }
 ];
 
 const MODULE_OPTIONS = [
