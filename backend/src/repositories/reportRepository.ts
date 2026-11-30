@@ -981,35 +981,40 @@ export const reportRepository = {
     try {
       connection = await getConnection();
       const asOfDate = filters.asOfDate || new Date().toISOString().slice(0, 10);
+      const lobFilter = (filters.lob || 'ALL').toUpperCase();
       const statusFilter = (filters.status || 'ALL').toUpperCase();
       const polNoFilter = (filters.polNo || '').trim().toUpperCase();
 
-      // Ensure all active IL policies have their T_POLICY_PREMIUM_SCHEDULE synchronized
-      const missingRes = await connection.execute<{ POL_NO: string }>(
-        `SELECT p.POL_NO
-         FROM T_POLICY_INFO p
-         WHERE p.IS_ACTIVE = 'Y'
-           AND NOT EXISTS (
-             SELECT 1 FROM T_POLICY_PREMIUM_SCHEDULE s WHERE s.POL_NO = p.POL_NO AND s.IS_ACTIVE = 'Y'
-           )`,
-        {},
-        { outFormat: oracledb.OUT_FORMAT_OBJECT }
-      );
-      for (const m of missingRes.rows || []) {
-        try {
-          await policyServicingRepository.getPolicyPremiumSchedule(m.POL_NO, 'SYSTEM');
-        } catch {
-          // skip if any legacy policy has invalid data
+      // Ensure all active IL policies have their T_POLICY_PREMIUM_SCHEDULE synchronized (when IL or ALL)
+      if (lobFilter === 'ALL' || lobFilter === 'IL') {
+        const missingRes = await connection.execute<{ POL_NO: string }>(
+          `SELECT p.POL_NO
+           FROM T_POLICY_INFO p
+           WHERE p.IS_ACTIVE = 'Y'
+             AND NOT EXISTS (
+               SELECT 1 FROM T_POLICY_PREMIUM_SCHEDULE s WHERE s.POL_NO = p.POL_NO AND s.IS_ACTIVE = 'Y'
+             )`,
+          {},
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        for (const m of missingRes.rows || []) {
+          try {
+            await policyServicingRepository.getPolicyPremiumSchedule(m.POL_NO, 'SYSTEM');
+          } catch {
+            // skip if any legacy policy has invalid data
+          }
         }
       }
 
       const binds: Record<string, any> = {
         asOfDate,
+        lobFilter,
         statusFilter,
         polNoFilter: polNoFilter ? `%${polNoFilter}%` : '%'
       };
 
       // Paid as of asOfDate (PAID_DATE <= asOfDate) OR Unpaid due as of asOfDate (SCHEDULED_DATE <= asOfDate)
+      // Strictly filtered by LOB_TYPE ('IL' vs 'GL' vs 'ALL')
       // Ordered by GREATEST(SCHEDULED_DATE, NVL(PAID_DATE, SCHEDULED_DATE)) DESC (whichever is maximum)
       const res = await connection.execute<any>(
         `SELECT * FROM (
@@ -1049,12 +1054,51 @@ export const reportRepository = {
                OR
                (s.PAYMENT_STATUS <> 'PAID' AND TRUNC(s.SCHEDULED_DATE) <= TO_DATE(:asOfDate, 'YYYY-MM-DD'))
              )
+           UNION ALL
+           SELECT
+             g.GL_POL_ID AS SCHEDULE_ID,
+             g.MASTER_POLICY_NO AS POL_NO,
+             'GL' AS LOB_TYPE,
+             g.CORP_NAME AS INSURED_NAME,
+             g.PROD_CODE AS PROD_CODE,
+             NVL(pr.PROD_NAME, g.PROD_CODE) AS PROD_NAME,
+             NVL(g.POL_PAY_FREQ, 'ANNUAL') AS PAY_FREQ,
+             1 AS INSTALLMENT_NO,
+             1 AS TOTAL_INSTALLMENTS,
+             'FPR' AS DUE_TYPE,
+             TO_CHAR(g.POLICY_INCEPTION_DATE, 'YYYY-MM-DD') AS SCHEDULED_DATE,
+             CASE WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN TO_CHAR(NVL(g.POL_APPROVED_ON, g.POLICY_INCEPTION_DATE), 'YYYY-MM-DD') ELSE NULL END AS PAID_DATE,
+             TO_CHAR(
+               GREATEST(
+                 g.POLICY_INCEPTION_DATE,
+                 NVL(CASE WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN NVL(g.POL_APPROVED_ON, g.POLICY_INCEPTION_DATE) ELSE NULL END, g.POLICY_INCEPTION_DATE)
+               ),
+               'YYYY-MM-DD'
+             ) AS MAX_DATE,
+             NVL(g.TOTAL_INFORCE_PREMIUM, 0) AS INSTALLMENT_AMOUNT,
+             CASE WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN NVL(g.TOTAL_INFORCE_PREMIUM, 0) ELSE 0 END AS PAID_AMOUNT,
+             CASE WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN 0 ELSE NVL(g.TOTAL_INFORCE_PREMIUM, 0) END AS UNPAID_AMOUNT,
+             CASE
+               WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN 'PAID'
+               WHEN TRUNC(g.POLICY_INCEPTION_DATE) < TO_DATE(:asOfDate, 'YYYY-MM-DD') THEN 'OVERDUE'
+               ELSE 'UNPAID'
+             END AS STATEMENT_STATUS,
+             CASE WHEN g.POL_STATUS IN ('IN_FORCE', 'ACTIVE', 'APPROVED') THEN 'SETTLED' ELSE 'COLLECT_DUE' END AS ACTION_STATUS,
+             NULL AS RECEIPT_NO,
+             NVL(g.POL_MOP, 'BANK_TRANSFER') AS PAY_MODE,
+             NULL AS GL_VOUCHER_NO
+           FROM T_GL_POLICY_MASTER g
+           LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = g.PROD_CODE
+           WHERE g.IS_ACTIVE = 'Y'
+             AND UPPER(g.MASTER_POLICY_NO) LIKE :polNoFilter
+             AND TRUNC(g.POLICY_INCEPTION_DATE) <= TO_DATE(:asOfDate, 'YYYY-MM-DD')
          )
-         WHERE (
-           :statusFilter = 'ALL'
-           OR (:statusFilter = 'PAID' AND STATEMENT_STATUS = 'PAID')
-           OR (:statusFilter = 'UNPAID' AND STATEMENT_STATUS IN ('UNPAID', 'OVERDUE'))
-         )
+         WHERE (:lobFilter = 'ALL' OR LOB_TYPE = :lobFilter)
+           AND (
+             :statusFilter = 'ALL'
+             OR (:statusFilter = 'PAID' AND STATEMENT_STATUS = 'PAID')
+             OR (:statusFilter = 'UNPAID' AND STATEMENT_STATUS IN ('UNPAID', 'OVERDUE'))
+           )
          ORDER BY MAX_DATE DESC, POL_NO ASC, INSTALLMENT_NO ASC`,
         binds,
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -1073,6 +1117,7 @@ export const reportRepository = {
         if (!polMap.has(r.POL_NO)) {
           polMap.set(r.POL_NO, {
             POL_NO: r.POL_NO,
+            LOB_TYPE: r.LOB_TYPE,
             INSURED_NAME: r.INSURED_NAME,
             PROD_CODE: r.PROD_CODE,
             PROD_NAME: r.PROD_NAME,

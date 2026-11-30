@@ -1106,8 +1106,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                 Policy-wise Premium Summary (As of {data.asOfDate})
               </div>
               <ReportTable
-                headers={['Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount (OMR)', 'Unpaid Balance (OMR)', 'Max(Paid / Due Date)']}
+                headers={['LOB', 'Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount (OMR)', 'Unpaid Balance (OMR)', 'Max(Paid / Due Date)']}
                 rows={data.policySummary.map((p: any) => [
+                  <LobBadge lob={p.LOB_TYPE || 'IL'} />,
                   <span className="font-mono font-bold text-indigo-700">{p.POL_NO}</span>,
                   p.INSURED_NAME,
                   `${p.PROD_CODE} — ${p.PROD_NAME}`,
@@ -1128,8 +1129,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               Detailed Paid &amp; Unpaid Premium Statement — Sorted by Max(Paid Date, Due Date) Descending
             </div>
             <ReportTable
-              headers={['Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment (OMR)', 'Paid Amt (OMR)', 'Unpaid Bal (OMR)', 'Receipt / GL Voucher', 'Status']}
+              headers={['LOB', 'Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment (OMR)', 'Paid Amt (OMR)', 'Unpaid Bal (OMR)', 'Receipt / GL Voucher', 'Status']}
               rows={(data.rows || []).map((r: any) => [
+                <LobBadge lob={r.LOB_TYPE || 'IL'} />,
                 <span className="font-mono font-bold text-indigo-700">{r.POL_NO}</span>,
                 r.INSURED_NAME,
                 <span className="font-mono font-semibold">#{r.INSTALLMENT_NO}/{r.TOTAL_INSTALLMENTS}</span>,
