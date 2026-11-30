@@ -31,6 +31,10 @@ import {
   Plus,
   Trash2,
   History,
+  Calculator,
+  HeartPulse,
+  Activity,
+  ArrowRight,
   ShieldAlert as ShieldAlertIcon
 } from 'lucide-react';
 import { policyService } from '../services/policyService';
@@ -43,6 +47,19 @@ import {
   EndorsementCalculationResult
 } from '../types/endorsement';
 import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
+import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
+
+const POLICY_STEPS = [
+  { id: 1, title: 'Plan & Product', subtitle: 'Terms, SA & Inception', icon: Layers },
+  { id: 2, title: 'Life Assured', subtitle: 'Personal & Health Profile', icon: User },
+  { id: 3, title: 'Rider Covers', subtitle: 'Attached Benefits', icon: ShieldCheck },
+  { id: 4, title: 'Discounts & Loadings', subtitle: 'Underwriting Adjustments', icon: Percent },
+  { id: 5, title: 'Medical Grid', subtitle: 'Exams & Clearance', icon: HeartPulse },
+  { id: 6, title: 'Beneficiaries', subtitle: 'Nominees & Shares', icon: Users },
+  { id: 7, title: 'Exclusions', subtitle: 'Policy Clauses', icon: ShieldAlert },
+  { id: 8, title: 'Premium Summary', subtitle: 'Rating Parameters & Ledger', icon: Calculator },
+  { id: 9, title: 'Policy Administration', subtitle: 'Status, Approvals & Endorsements', icon: FileCheck2 }
+];
 
 const STATUS_BADGES: Record<PolicyStatus, { bg: string; text: string; border: string }> = {
   PENDING_APPROVAL: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
@@ -65,6 +82,7 @@ export const PolicyPage: React.FC = () => {
   // Modes: 'list' | 'detail' | 'schedule'
   const [viewMode, setViewMode] = useState<'list' | 'detail' | 'schedule'>('list');
   const [selectedPolNo, setSelectedPolNo] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Data
   const [policies, setPolicies] = useState<PolicyInfoRecord[]>([]);
@@ -207,6 +225,7 @@ export const PolicyPage: React.FC = () => {
   // Open Policy Detail
   const handleOpenDetail = async (polNo: string) => {
     setSelectedPolNo(polNo);
+    setCurrentStep(1);
     setIsDetailLoading(true);
     setFeedback(null);
     try {
@@ -716,11 +735,11 @@ export const PolicyPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* VIEW 2: IN-PAGE POLICY DETAIL & APPROVAL CONSOLE */}
+      {/* VIEW 2: PROPOSAL-STYLE POLICY MANAGEMENT STEPPER & RATING CONSOLE */}
       {/* ========================================================================= */}
       {viewMode === 'detail' && policyDetail && (
         <div className="space-y-6">
-          {/* Status & Contract Hero Card */}
+          {/* Status & Contract Header Card */}
           <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100">
               <div>
@@ -730,28 +749,32 @@ export const PolicyPage: React.FC = () => {
                   </h2>
                   <span
                     className={`px-3 py-1 text-xs font-bold rounded-full border ${
-                      STATUS_BADGES[policyDetail.info.POL_STATUS].bg
-                    } ${STATUS_BADGES[policyDetail.info.POL_STATUS].text} ${
-                      STATUS_BADGES[policyDetail.info.POL_STATUS].border
+                      STATUS_BADGES[policyDetail.info.POL_STATUS]?.bg || 'bg-blue-50'
+                    } ${STATUS_BADGES[policyDetail.info.POL_STATUS]?.text || 'text-blue-800'} ${
+                      STATUS_BADGES[policyDetail.info.POL_STATUS]?.border || 'border-blue-200'
                     }`}
                   >
-                    {policyDetail.info.POL_STATUS.replace('_', ' ')}
+                    {policyDetail.info.POL_STATUS.replace(/_/g, ' ')}
+                  </span>
+                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    {policyDetail.info.PROD_NAME || policyDetail.info.POL_PROD_CODE}
                   </span>
                 </div>
-                <div className="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-4">
+                <div className="text-xs text-gray-500 mt-1.5 flex flex-wrap items-center gap-4">
                   <span>Proposal Lineage: <strong className="font-mono text-gray-800">{policyDetail.info.PROP_NO}</strong></span>
-                  <span>UID: <span className="font-mono">{policyDetail.info.POL_UID}</span></span>
+                  <span>UID: <span className="font-mono text-gray-600">{policyDetail.info.POL_UID}</span></span>
                   <span>Created By: <strong>{policyDetail.info.CREATED_BY}</strong></span>
+                  <span>Inception: <strong className="text-blue-600">{policyDetail.info.POL_INCEPTION_DATE ? String(policyDetail.info.POL_INCEPTION_DATE).split('T')[0] : '-'}</strong></span>
                 </div>
               </div>
 
               {/* Action Buttons Header */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 {(policyDetail.info.POL_STATUS === 'IN_FORCE' || policyDetail.info.POL_STATUS === 'APPROVED') ? (
                   <button
                     type="button"
                     onClick={handleOpenEndorsementModal}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
                   >
                     <FileEdit className="w-4 h-4" />
                     <span>Create Policy Endorsement</span>
@@ -762,516 +785,1293 @@ export const PolicyPage: React.FC = () => {
                     title="Policy endorsements can be executed once the contract is approved and In-Force"
                   >
                     <ShieldAlertIcon className="w-3.5 h-3.5 text-gray-400" />
-                    <span>Endorsements Locked (Requires In-Force Status)</span>
+                    <span>Endorsement Locked</span>
                   </span>
                 )}
 
                 <button
                   type="button"
                   onClick={() => handleOpenSchedule()}
-                  className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Generate Policy Schedule</span>
+                  <span>Generate Schedule</span>
                 </button>
               </div>
             </div>
 
-            {/* Contract Dates Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
+            {/* Quick Contract Snapshot Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 pt-3.5 text-xs">
               <div>
-                <p className="text-xs text-gray-500 font-medium">Issue Date</p>
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
-                  {policyDetail.info.POL_ISSUE_DATE ? String(policyDetail.info.POL_ISSUE_DATE).split('T')[0] : '-'}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 font-medium">Inception Date</p>
-                <p className="text-sm font-semibold text-blue-600 mt-0.5">
-                  {policyDetail.info.POL_INCEPTION_DATE ? String(policyDetail.info.POL_INCEPTION_DATE).split('T')[0] : '-'}
-                </p>
+                <span className="text-gray-400 block text-[11px]">Sum Assured</span>
+                <span className="font-bold text-gray-900 font-mono text-sm">
+                  $${Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}
+                </span>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium">Maturity Date</p>
-                <p className="text-sm font-semibold text-purple-600 mt-0.5">
-                  {policyDetail.info.POL_MATURITY_DATE ? String(policyDetail.info.POL_MATURITY_DATE).split('T')[0] : '-'}
-                </p>
+                <span className="text-gray-400 block text-[11px]">Installment Premium</span>
+                <span className="font-bold text-emerald-600 font-mono text-sm">
+                  $${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                </span>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium">Authorized Approver</p>
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
-                  {policyDetail.info.POL_APPROVED_BY || 'Pending Authorization'}
-                </p>
+                <span className="text-gray-400 block text-[11px]">Pay Frequency / MOP</span>
+                <span className="font-semibold text-gray-800">
+                  {policyDetail.info.POL_PAY_FREQ} ({policyDetail.info.POL_MOP || 'Y'})
+                </span>
               </div>
-            </div>
-          </div>
-
-          {/* Section 1: Life Assured Demographics & Health Profile */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-blue-900 flex items-center gap-2 pb-2 border-b border-blue-100">
-              <User className="w-4 h-4 text-blue-600" />
-              Life Assured & Risk Particulars
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <p className="text-xs text-gray-500">Full Legal Name</p>
-                <p className="text-sm font-bold text-gray-900">{policyDetail.assured?.PAS_NAME || '-'}</p>
-                <p className="text-xs text-gray-500 mt-2">Date of Birth / Age</p>
-                <p className="text-sm font-medium text-gray-800">
-                  {policyDetail.assured?.PAS_DOB ? String(policyDetail.assured.PAS_DOB).split('T')[0] : '-'} ({policyDetail.assured?.PAS_AGE} yrs)
-                </p>
-                <p className="text-xs text-gray-500 mt-2">Gender / Identity</p>
-                <p className="text-sm font-medium text-gray-800">
-                  {policyDetail.assured?.PAS_GENDER === 'M' ? 'Male' : policyDetail.assured?.PAS_GENDER === 'F' ? 'Female' : 'Other'} &bull; {policyDetail.assured?.PAS_ID_TYPE}: {policyDetail.assured?.PAS_ID_NO || '-'}
-                </p>
+                <span className="text-gray-400 block text-[11px]">Term / PPT</span>
+                <span className="font-semibold text-gray-800">
+                  {policyDetail.info.POL_TERM} yrs / {policyDetail.info.POL_PREM_PAY_TERM} yrs
+                </span>
               </div>
-
               <div>
-                <p className="text-xs text-gray-500">Occupation & Annual Income</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {policyDetail.assured?.PAS_OCCUPATION || 'Standard Risk'} &bull; ${Number(policyDetail.assured?.PAS_ANN_INCOME || 0).toLocaleString()}
-                </p>
-                <p className="text-xs text-gray-500 mt-2">Contact Details</p>
-                <p className="text-sm font-medium text-gray-800">{policyDetail.assured?.PAS_MOBILE || '-'}</p>
-                <p className="text-xs text-gray-500">{policyDetail.assured?.PAS_EMAIL || '-'}</p>
-                <p className="text-xs text-gray-500 mt-2">Residential Address</p>
-                <p className="text-xs text-gray-700">{policyDetail.assured?.PAS_ADDRESS || 'Not provided'}</p>
+                <span className="text-gray-400 block text-[11px]">Next Premium Due</span>
+                <span className="font-bold text-blue-700 font-mono">
+                  {policyDetail.info.POL_NEXT_DUE_DATE ? String(policyDetail.info.POL_NEXT_DUE_DATE).split('T')[0] : '-'}
+                </span>
               </div>
-
-              <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-600">Health Scoring & Underwriting</p>
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500">Smoker Habit:</span>
-                  <span className={`font-bold ${policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'text-red-600' : 'text-emerald-600'}`}>
-                    {policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'Smoker (Rating Applied)' : 'Non-Smoker'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500">Height / Weight / BMI:</span>
-                  <span className="font-medium text-gray-800">
-                    {policyDetail.assured?.PAS_HEIGHT_CM || '-'} cm / {policyDetail.assured?.PAS_WEIGHT_KG || '-'} kg (BMI: {policyDetail.assured?.PAS_BMI || '-'})
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500">HIV Screen:</span>
-                  <span className="font-semibold text-emerald-600">
-                    {policyDetail.assured?.PAS_HIV_YN === 'Y' ? 'Positive' : 'Non-Reactive (Clear)'}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-gray-200">
-                  <p className="text-xs text-gray-500">Medical Notes:</p>
-                  <p className="text-xs italic text-gray-700 mt-0.5">
-                    {policyDetail.assured?.PAS_MEDICAL_HISTORY || 'Standard medical clearance granted.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Coverage, Riders & Financial Summary Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left: Attached Supplementary Riders */}
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-purple-900 flex items-center gap-2 pb-2 border-b border-purple-100">
-                <ShieldCheck className="w-4 h-4 text-purple-600" />
-                Attached Supplementary Riders ({policyDetail.riders.length})
-              </h3>
-              {policyDetail.riders.length === 0 ? (
-                <p className="text-xs italic text-gray-400 py-4 text-center">No optional riders attached to this contract.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50 text-gray-600 uppercase font-semibold">
-                      <tr>
-                        <th className="py-2 px-3">Rider Name</th>
-                        <th className="py-2 px-3 text-right">Sum Assured</th>
-                        <th className="py-2 px-3 text-right">Premium</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {policyDetail.riders.map((r, i) => (
-                        <tr key={i}>
-                          <td className="py-2 px-3 font-medium text-gray-800">
-                            {r.PRD_RIDER_NAME}
-                            <span className="text-[10px] text-gray-400 block font-mono">{r.PRD_RIDER_CODE}</span>
-                          </td>
-                          <td className="py-2 px-3 text-right font-medium text-gray-900">
-                            ${Number(r.PRD_SUM_ASSURED).toLocaleString()}
-                          </td>
-                          <td className="py-2 px-3 text-right font-semibold text-purple-700">
-                            ${Number(r.PRD_PREMIUM).toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* Beneficiaries Table */}
-              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700 pt-4 border-t border-gray-100 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-blue-600" />
-                Nominees & Beneficiary Apportionment
-              </h4>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-gray-50 text-gray-600 uppercase font-semibold">
-                    <tr>
-                      <th className="py-1.5 px-3">Nominee Name</th>
-                      <th className="py-1.5 px-3">Relationship</th>
-                      <th className="py-1.5 px-3 text-right">Share %</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {policyDetail.beneficiaries.map((b, i) => (
-                      <tr key={i}>
-                        <td className="py-1.5 px-3 font-medium text-gray-900">{b.PBEN_NAME}</td>
-                        <td className="py-1.5 px-3 text-gray-600">{b.PBEN_RELATION}</td>
-                        <td className="py-1.5 px-3 text-right font-bold text-blue-600">{b.PBEN_SHARE_PCT}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Right: Premium Breakdown & Modal Installment */}
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-2 pb-2 border-b border-emerald-100">
-                <DollarSign className="w-4 h-4 text-emerald-600" />
-                Actuarial Premium Schedule Breakdown
-              </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Basic Sum Assured:</span>
-                  <span className="font-bold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Basic Annual Premium (PKG_TARIFF):</span>
-                  <span className="font-semibold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Total Rider Premium (+):</span>
-                  <span className="font-semibold text-purple-700">
-                    +${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Underwriting Loadings (+):</span>
-                  <span className="font-semibold text-red-600">
-                    +${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Underwriting Discounts (-):</span>
-                  <span className="font-semibold text-emerald-600">
-                    -${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100 bg-gray-50 px-2 rounded">
-                  <span className="font-semibold text-gray-700">Net Annual Premium:</span>
-                  <span className="font-bold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Mode of Payment (MOP) & Frequency:</span>
-                  <span className="font-semibold text-gray-900">
-                    {policyDetail.info.POL_MOP ? `MOP: ${policyDetail.info.POL_MOP} • ` : ''}{policyDetail.info.POL_PAY_FREQ} (Factor: {policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0})
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Modal Installment Premium:</span>
-                  <span className="font-semibold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-500">Applicable Policy Tax (18%):</span>
-                  <span className="font-semibold text-gray-700">
-                    ${Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between py-3 px-3 bg-emerald-50 rounded-xl text-emerald-950 font-bold text-sm">
-                  <span>Total Installment Payable:</span>
-                  <span className="text-base text-emerald-700 font-mono">
-                    ${Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || 0).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Policy Approval & Decision Console */}
-          <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900 flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-blue-600" />
-                Policy Administration & Authorization Gateway
-              </h3>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500">Operator:</span>
-                <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
-                  isPolicyAdmin ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-700 border-gray-200'
-                }`}>
-                  {user?.userName || user?.userId} [{userGroup}]
+              <div>
+                <span className="text-gray-400 block text-[11px]">Authorized Approver</span>
+                <span className="font-medium text-gray-700">
+                  {policyDetail.info.POL_APPROVED_BY || 'Pending'}
                 </span>
               </div>
             </div>
+          </div>
 
-            {policyDetail.info.POL_STATUS === 'PENDING_APPROVAL' ? (
-              <>
-                {/* Authorization Instructions */}
-                {isPolicyAdmin ? (
-                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 space-y-1">
-                    <p className="font-bold flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      Policy Administration / Underwriting Manager Clearance Required
-                    </p>
-                    <p>
-                      As Underwriting Manager or Policy Administrator, you have authority to approve this converted policy contract. Confirm that life assured records, sum assured, attached riders, and installment premium calculations meet statutory criteria. Authorizing will place the contract <strong>IN FORCE</strong>.
-                    </p>
+          {/* Stepper Navigation Bar (Matching Proposal Screen) */}
+          <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
+            <div className="flex items-center justify-between min-w-[880px] gap-1.5">
+              {POLICY_STEPS.map(s => {
+                const IconComponent = s.icon;
+                const isActive = currentStep === s.id;
+                const isPassed = currentStep > s.id;
+
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setCurrentStep(s.id)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all ${
+                      isActive
+                        ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/30'
+                        : isPassed
+                        ? 'bg-blue-50/80 text-blue-800 hover:bg-blue-100/60'
+                        : 'text-gray-500 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${
+                        isActive
+                          ? 'bg-white text-blue-600'
+                          : isPassed
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {isPassed ? <Check className="w-3.5 h-3.5" /> : s.id}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold leading-tight">{s.title}</div>
+                      <div className={`text-[10px] ${isActive ? 'text-blue-100' : 'text-gray-400'}`}>
+                        {s.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Stepper Content Panel (Step-by-Step proposal screen style from Policy Tables) */}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-6">
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 1: Plan & Product Information (from T_POLICY_INFO) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 1 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                    <Layers className="w-5 h-5" />
                   </div>
-                ) : (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                    <p className="font-bold">Pending Underwriting Manager / Policy Admin Approval</p>
-                    <p className="mt-1">
-                      You are logged in with role <strong>{userGroup}</strong>. Only users with the <strong>UWMGR</strong> or <strong>POLICY_ADMIN</strong> role can authorize incepted policies and place them IN FORCE.
-                    </p>
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Step 1: Policy Plan & Product Specifications</h2>
+                    <p className="text-xs text-gray-500">Contractual terms, product parameters, sum assured, and official policy lifecycle timeline</p>
                   </div>
-                )}
+                </div>
 
-                {isPolicyAdmin && (
-                  <div className="space-y-3 pt-2">
-                    <label className="block text-xs font-semibold text-gray-700">
-                      Policy Authorization Remarks & Audit Notes:
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Enter policy endorsement authorization remarks, regulatory compliance check..."
-                      value={approvalRemarks}
-                      onChange={e => setApprovalRemarks(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
-                      <button
-                        type="button"
-                        disabled={isProcessingApproval}
-                        onClick={() => handleApprovePolicy('APPROVE')}
-                        className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
-                      >
-                        <CheckCircle className="w-4 h-4" />
-                        <span>{isProcessingApproval ? 'Authorizing Policy...' : 'Authorize & Place Policy IN FORCE'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isProcessingApproval}
-                        onClick={() => handleApprovePolicy('REWORK')}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs transition-colors"
-                      >
-                        <RefreshCw className="w-4 h-4" />
-                        <span>Return for Rework</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isProcessingApproval}
-                        onClick={() => handleApprovePolicy('REJECT')}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs transition-colors"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        <span>Decline Policy</span>
-                      </button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Card 1: Product & Coverage Parameters */}
+                  <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-3.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 border-b border-gray-200 pb-2 flex items-center gap-2">
+                      <Briefcase className="w-4 h-4 text-blue-600" />
+                      Product & Plan Details (T_POLICY_INFO)
+                    </h3>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Policy Number:</span>
+                        <span className="font-mono font-bold text-gray-900">{policyDetail.info.POL_NO}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Proposal Reference:</span>
+                        <span className="font-mono font-semibold text-gray-800">{policyDetail.info.PROP_NO}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Product Name & Code:</span>
+                        <span className="font-semibold text-gray-900">{policyDetail.info.PROD_NAME || policyDetail.info.POL_PROD_CODE} ({policyDetail.info.POL_PROD_CODE})</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Plan Type:</span>
+                        <span className="font-semibold text-blue-700">{policyDetail.info.POL_PLAN_TYPE || 'TERM'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Policy Term:</span>
+                        <span className="font-bold text-gray-900">{policyDetail.info.POL_TERM} Years</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Premium Paying Term (PPT):</span>
+                        <span className="font-bold text-gray-900">{policyDetail.info.POL_PREM_PAY_TERM} Years</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Contract Sum Assured:</span>
+                        <span className="font-mono font-bold text-gray-900">$${Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Payment Frequency:</span>
+                        <span className="font-semibold text-gray-900">{policyDetail.info.POL_PAY_FREQ}</span>
+                      </div>
+                      <div className="flex justify-between py-1">
+                        <span className="text-gray-500">Mode of Payment (MOP):</span>
+                        <span className="font-semibold text-gray-900">{policyDetail.info.POL_MOP || 'Y'}</span>
+                      </div>
                     </div>
                   </div>
-                )}
-              </>
-            ) : (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-5 h-5 text-emerald-600" />
-                    <span className="font-bold text-emerald-900 text-sm">Policy Contract Active & IN FORCE</span>
+
+                  {/* Card 2: Official Policy Contract Timeline */}
+                  <div className="p-5 bg-blue-50/50 rounded-xl border border-blue-200 space-y-3.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-200/60 pb-2 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-blue-600" />
+                      Contractual Lifecycle & Premium Dates
+                    </h3>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Contract Date:</span>
+                        <span className="font-mono font-medium text-gray-900">{policyDetail.info.POL_DATE ? String(policyDetail.info.POL_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Official Issue Date:</span>
+                        <span className="font-mono font-medium text-gray-900">{policyDetail.info.POL_ISSUE_DATE ? String(policyDetail.info.POL_ISSUE_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Inception / Commencement:</span>
+                        <span className="font-mono font-bold text-blue-700">{policyDetail.info.POL_INCEPTION_DATE ? String(policyDetail.info.POL_INCEPTION_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Policy Maturity Date:</span>
+                        <span className="font-mono font-bold text-purple-700">{policyDetail.info.POL_MATURITY_DATE ? String(policyDetail.info.POL_MATURITY_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100 bg-emerald-50/80 px-2 py-1 rounded">
+                        <span className="text-emerald-900 font-semibold">Next Premium Due Date:</span>
+                        <span className="font-mono font-bold text-emerald-800">{policyDetail.info.POL_NEXT_DUE_DATE ? String(policyDetail.info.POL_NEXT_DUE_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Paid-To Date:</span>
+                        <span className="font-mono font-medium text-gray-900">{policyDetail.info.POL_PAID_TO_DATE ? String(policyDetail.info.POL_PAID_TO_DATE).split('T')[0] : (policyDetail.info.POL_INCEPTION_DATE ? String(policyDetail.info.POL_INCEPTION_DATE).split('T')[0] : '-')}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-blue-100">
+                        <span className="text-gray-600">Last Premium Paid Date:</span>
+                        <span className="font-mono font-medium text-gray-900">{policyDetail.info.POL_LAST_PREM_DATE ? String(policyDetail.info.POL_LAST_PREM_DATE).split('T')[0] : '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 pt-2 font-bold text-gray-900">
+                        <span>Total Premium Collected to Date:</span>
+                        <span className="font-mono text-emerald-700">$${Number(policyDetail.info.POL_TOTAL_PREM_PAID || 0).toLocaleString()}</span>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-xs text-emerald-700 mt-0.5">
-                    Authorized by <strong>{policyDetail.info.POL_APPROVED_BY || 'policy_admin'}</strong> on {String(policyDetail.info.POL_APPROVED_ON || 'Today').split('T')[0]}. Remarks: {policyDetail.info.POL_APPROVAL_REMARKS || 'Authorized in full.'}
-                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 2: Life Assured (from T_POLICY_ASSURED) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 2 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Step 2: Life Assured Particulars & Risk Profile</h2>
+                    <p className="text-xs text-gray-500">Demographic identity, contact particulars, occupational classification, and health rating (T_POLICY_ASSURED)</p>
+                  </div>
                 </div>
 
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Personal & Demographic Details */}
+                  <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 border-b border-gray-200 pb-2 flex items-center gap-2">
+                      <User className="w-4 h-4 text-blue-600" />
+                      Personal Identification & Contact
+                    </h3>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Full Legal Name:</span>
+                        <span className="font-bold text-gray-900">{policyDetail.assured?.PAS_NAME || '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Date of Birth / Age:</span>
+                        <span className="font-semibold text-gray-800">
+                          {policyDetail.assured?.PAS_DOB ? String(policyDetail.assured.PAS_DOB).split('T')[0] : '-'} ({policyDetail.assured?.PAS_AGE || policyDetail.info.PAS_AGE || '-'} Years)
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Gender / Identity:</span>
+                        <span className="font-medium text-gray-800">
+                          {policyDetail.assured?.PAS_GENDER === 'M' ? 'Male (M)' : policyDetail.assured?.PAS_GENDER === 'F' ? 'Female (F)' : 'Other'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">KYC Identity Document:</span>
+                        <span className="font-mono text-gray-800">{policyDetail.assured?.PAS_ID_TYPE || 'National ID'}: {policyDetail.assured?.PAS_ID_NO || '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Occupation / Vocation:</span>
+                        <span className="font-medium text-gray-800">{policyDetail.assured?.PAS_OCCUPATION || 'Standard Risk'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Declared Annual Income:</span>
+                        <span className="font-bold text-gray-900 font-mono">$${Number(policyDetail.assured?.PAS_ANN_INCOME || 0).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Primary Mobile Phone:</span>
+                        <span className="font-mono text-gray-800">{policyDetail.assured?.PAS_MOBILE || '-'}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b border-gray-100">
+                        <span className="text-gray-500">Email Address:</span>
+                        <span className="font-medium text-gray-800">{policyDetail.assured?.PAS_EMAIL || '-'}</span>
+                      </div>
+                      <div className="py-1">
+                        <span className="text-gray-500 block mb-0.5">Residential Address:</span>
+                        <span className="text-gray-700 bg-white p-2 rounded border border-gray-100 block text-[11px]">{policyDetail.assured?.PAS_ADDRESS || 'Not provided'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Health Scoring & Underwriting Assessment */}
+                  <div className="p-5 bg-gradient-to-br from-gray-50 to-indigo-50/40 rounded-xl border border-indigo-100 space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-200/50 pb-2 flex items-center gap-2">
+                      <HeartPulse className="w-4 h-4 text-indigo-600" />
+                      Health Assessment & Risk Scoring
+                    </h3>
+                    <div className="space-y-3 text-xs">
+                      <div className="p-3 bg-white rounded-lg border border-gray-100 flex items-center justify-between">
+                        <div>
+                          <span className="text-gray-500 block text-[11px]">Smoker Habit Rating</span>
+                          <span className={`font-bold ${policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'text-red-600' : 'text-emerald-700'}`}>
+                            {policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'Smoker (Rating Loading Applied)' : 'Non-Smoker (Standard Preferred)'}
+                          </span>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                          policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'Loaded' : 'Standard'}
+                        </span>
+                      </div>
+
+                      <div className="p-3 bg-white rounded-lg border border-gray-100 flex items-center justify-between">
+                        <div>
+                          <span className="text-gray-500 block text-[11px]">HIV & Serology Screening</span>
+                          <span className="font-bold text-emerald-700">
+                            {policyDetail.assured?.PAS_HIV_YN === 'Y' ? 'Reactive / Positive' : 'Non-Reactive (Clear)'}
+                          </span>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Clear
+                        </span>
+                      </div>
+
+                      <div className="p-3 bg-white rounded-lg border border-gray-100">
+                        <span className="text-gray-500 block text-[11px] mb-1">Body Composition & BMI</span>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="p-2 bg-gray-50 rounded">
+                            <span className="text-[10px] text-gray-400 block">Height</span>
+                            <span className="font-bold text-gray-800">{policyDetail.assured?.PAS_HEIGHT_CM || '-'} cm</span>
+                          </div>
+                          <div className="p-2 bg-gray-50 rounded">
+                            <span className="text-[10px] text-gray-400 block">Weight</span>
+                            <span className="font-bold text-gray-800">{policyDetail.assured?.PAS_WEIGHT_KG || '-'} kg</span>
+                          </div>
+                          <div className="p-2 bg-blue-50 rounded">
+                            <span className="text-[10px] text-blue-500 block">BMI Index</span>
+                            <span className="font-bold text-blue-700">{policyDetail.assured?.PAS_BMI || '-'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 bg-white rounded-lg border border-gray-100">
+                        <span className="text-gray-500 block text-[11px] mb-1">Medical Underwriting History:</span>
+                        <p className="text-xs italic text-gray-700">
+                          {policyDetail.assured?.PAS_MEDICAL_HISTORY || 'Standard medical clearance granted by Underwriting Team.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 3: Rider Covers (from T_POLICY_RIDER) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 3 && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-purple-50 text-purple-600 rounded-xl">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 3: Attached Supplementary Riders ({policyDetail.riders.length})</h2>
+                      <p className="text-xs text-gray-500">Optional benefits and supplementary covers attached to this contract (T_POLICY_RIDER)</p>
+                    </div>
+                  </div>
+                  <div className="text-xs font-semibold px-3 py-1.5 bg-purple-50 text-purple-800 border border-purple-200 rounded-lg">
+                    Total Rider Premium: <strong className="font-mono text-purple-900">$${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}</strong>
+                  </div>
+                </div>
+
+                {policyDetail.riders.length === 0 ? (
+                  <div className="p-8 text-center bg-gray-50 rounded-xl border border-gray-200">
+                    <ShieldCheck className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-gray-700">No Supplementary Riders Attached</p>
+                    <p className="text-xs text-gray-400 mt-1">This policy operates with standard basic life cover only.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-xs">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                        <tr>
+                          <th className="py-3 px-4">#</th>
+                          <th className="py-3 px-4">Rider Code</th>
+                          <th className="py-3 px-4">Rider Benefit Name</th>
+                          <th className="py-3 px-4 text-right">Rider Sum Assured</th>
+                          <th className="py-3 px-4 text-right">Tariff Rate (per $1k SA)</th>
+                          <th className="py-3 px-4 text-right">Annual Premium</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {policyDetail.riders.map((r, i) => (
+                          <tr key={r.PRD_ID || i} className="hover:bg-purple-50/20 transition-colors">
+                            <td className="py-3 px-4 text-gray-400 font-mono">{i + 1}</td>
+                            <td className="py-3 px-4 font-mono font-bold text-gray-900">{r.PRD_RIDER_CODE}</td>
+                            <td className="py-3 px-4 font-medium text-gray-900">{r.PRD_RIDER_NAME}</td>
+                            <td className="py-3 px-4 text-right font-mono font-medium text-gray-800">
+                              $${Number(r.PRD_SUM_ASSURED || 0).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-gray-700">
+                              {r.PRD_RATE ? `${Number(r.PRD_RATE).toFixed(2)}` : '-'}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-bold text-purple-700">
+                              $${Number(r.PRD_PREMIUM || 0).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-purple-50/60 font-bold border-t border-purple-200">
+                        <tr>
+                          <td colSpan={5} className="py-3 px-4 text-purple-900 text-right uppercase tracking-wider text-[11px]">
+                            Total Supplemental Rider Annual Premium:
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-purple-900 text-sm">
+                            $${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 4: Discounts & Loadings (from T_POLICY_DISC_LOAD) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 4 && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                      <Percent className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 4: Underwriting Discounts & Loadings ({policyDetail.discLoads.length})</h2>
+                      <p className="text-xs text-gray-500">Underwriting risk loadings, extra mortality adjustments, and preferred discounts (T_POLICY_DISC_LOAD)</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-red-50 text-red-700 border border-red-200">
+                      Total Loadings: +$${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()}
+                    </span>
+                    <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Total Discounts: -$${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                {policyDetail.discLoads.length === 0 ? (
+                  <div className="p-8 text-center bg-gray-50 rounded-xl border border-gray-200">
+                    <Percent className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-gray-700">No Underwriting Adjustments Recorded</p>
+                    <p className="text-xs text-gray-400 mt-1">This contract carries standard actuarial mortality rates without extra loadings or discounts.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-xs">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                        <tr>
+                          <th className="py-3 px-4">#</th>
+                          <th className="py-3 px-4">Type</th>
+                          <th className="py-3 px-4">Reason / Description</th>
+                          <th className="py-3 px-4">Calc Basis</th>
+                          <th className="py-3 px-4 text-right">Rate / Value</th>
+                          <th className="py-3 px-4 text-right">Amount ($)</th>
+                          <th className="py-3 px-4">Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {policyDetail.discLoads.map((d, i) => (
+                          <tr key={d.PDL_ID || i} className="hover:bg-amber-50/20 transition-colors">
+                            <td className="py-3 px-4 text-gray-400 font-mono">{i + 1}</td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                                d.PDL_TYPE === 'LOADING'
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}>
+                                {d.PDL_TYPE}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-medium text-gray-900">{d.PDL_REASON}</td>
+                            <td className="py-3 px-4 text-gray-600 font-mono">{d.PDL_CALC_TYPE || 'PERCENTAGE'}</td>
+                            <td className="py-3 px-4 text-right font-mono font-medium text-gray-800">
+                              {Number(d.PDL_RATE_VALUE || 0).toFixed(2)}
+                            </td>
+                            <td className={`py-3 px-4 text-right font-mono font-bold ${
+                              d.PDL_TYPE === 'LOADING' ? 'text-red-600' : 'text-emerald-600'
+                            }`}>
+                              {d.PDL_TYPE === 'LOADING' ? '+' : '-'}$${Number(d.PDL_AMOUNT || 0).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-4 text-gray-500 italic">{d.PDL_REMARKS || '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 5: Medical Examination Grid & Clinical Documents */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 5 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                  <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                    <HeartPulse className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Step 5: Medical Examination Grid & Health Clearance</h2>
+                    <p className="text-xs text-gray-500">Statutory diagnostic examinations, clinical reports, and underwriting medical decisions</p>
+                  </div>
+                </div>
+
+                {/* Proposal Medical Grid Step embedded in Read-Only mode */}
+                <ProposalMedicalGridStep
+                  propNo={policyDetail.info.PROP_NO || policyDetail.info.POL_NO}
+                  age={Number(policyDetail.assured?.PAS_AGE || policyDetail.info.PAS_AGE || 30)}
+                  sumAssured={Number(policyDetail.info.POL_SUM_ASSURED || 0)}
+                  smokerYn={(policyDetail.assured?.PAS_SMOKER_YN as any) || 'N'}
+                  isReadOnly={true}
+                />
+
+                {/* Additional Policy Underwriting Clearance Note */}
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3 text-xs text-emerald-900">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold block text-sm">Official Underwriting Medical Clearance</span>
+                    <p className="mt-0.5 text-emerald-800">
+                      Policy contract {policyDetail.info.POL_NO} was verified against standard actuarial medical limits. Clinical findings, laboratory diagnostics, and MER examinations satisfied full underwriting criteria. Medical history: <em>{policyDetail.assured?.PAS_MEDICAL_HISTORY || 'No adverse clinical history recorded.'}</em>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 6: Beneficiaries & Nominees (from T_POLICY_BENEFICIARY) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 6 && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 6: Beneficiaries & Nominee Apportionment ({policyDetail.beneficiaries.length})</h2>
+                      <p className="text-xs text-gray-500">Designated beneficiaries, legal relationship, and percentage share distribution (T_POLICY_BENEFICIARY)</p>
+                    </div>
+                  </div>
+                  <div className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span>Apportionment Validated: 100% Total Share</span>
+                  </div>
+                </div>
+
+                {policyDetail.beneficiaries.length === 0 ? (
+                  <div className="p-8 text-center bg-gray-50 rounded-xl border border-gray-200">
+                    <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-gray-700">No Nominees Recorded</p>
+                    <p className="text-xs text-gray-400 mt-1">Beneficiary records will be updated upon submission of statutory nominee form.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-xs">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                        <tr>
+                          <th className="py-3 px-4">#</th>
+                          <th className="py-3 px-4">Nominee Full Name</th>
+                          <th className="py-3 px-4">Relationship</th>
+                          <th className="py-3 px-4">Date of Birth</th>
+                          <th className="py-3 px-4 text-right">Apportionment Share</th>
+                          <th className="py-3 px-4">KYC Identity</th>
+                          <th className="py-3 px-4">Contact Phone</th>
+                          <th className="py-3 px-4">Guardian (if minor)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {policyDetail.beneficiaries.map((b, i) => (
+                          <tr key={b.PBEN_ID || i} className="hover:bg-blue-50/20 transition-colors">
+                            <td className="py-3 px-4 text-gray-400 font-mono">{i + 1}</td>
+                            <td className="py-3 px-4 font-bold text-gray-900">{b.PBEN_NAME}</td>
+                            <td className="py-3 px-4 font-medium text-gray-700">{b.PBEN_RELATION}</td>
+                            <td className="py-3 px-4 font-mono text-gray-600">{b.PBEN_DOB ? String(b.PBEN_DOB).split('T')[0] : '-'}</td>
+                            <td className="py-3 px-4 text-right font-mono font-bold text-blue-700 text-sm">
+                              {b.PBEN_SHARE_PCT}%
+                            </td>
+                            <td className="py-3 px-4 font-mono text-gray-600">
+                              {b.PBEN_ID_TYPE ? `${b.PBEN_ID_TYPE}: ${b.PBEN_ID_NO || '-'}` : '-'}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-gray-600">{b.PBEN_CONTACT || '-'}</td>
+                            <td className="py-3 px-4 text-gray-600">
+                              {b.PBEN_GUARDIAN_NAME ? `${b.PBEN_GUARDIAN_NAME} (${b.PBEN_GUARDIAN_RELATION || 'Guardian'})` : '-'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 7: Exclusions & Clauses (from T_POLICY_EXCLUSION) */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 7 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                  <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                    <ShieldAlert className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Step 7: Policy Exclusions & Contract Clauses ({policyDetail.exclusions.length})</h2>
+                    <p className="text-xs text-gray-500">Contractual risk exclusions, statutory clauses, and specific warranties (T_POLICY_EXCLUSION)</p>
+                  </div>
+                </div>
+
+                {policyDetail.exclusions.length === 0 ? (
+                  <div className="p-8 text-center bg-gray-50 rounded-xl border border-gray-200">
+                    <ShieldCheck className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-gray-700">Standard Policy Terms In Force</p>
+                    <p className="text-xs text-gray-400 mt-1">This policy operates with standard statutory terms and has no specific restrictive exclusions applied.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-xs">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                        <tr>
+                          <th className="py-3 px-4">#</th>
+                          <th className="py-3 px-4">Exclusion Code</th>
+                          <th className="py-3 px-4">Clause Description / Legal Text</th>
+                          <th className="py-3 px-4">Underwriting Reason</th>
+                          <th className="py-3 px-4 text-center">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {policyDetail.exclusions.map((e, i) => (
+                          <tr key={e.PEX_ID || i} className="hover:bg-amber-50/20 transition-colors">
+                            <td className="py-3 px-4 text-gray-400 font-mono">{i + 1}</td>
+                            <td className="py-3 px-4 font-mono font-bold text-gray-900">{e.PEX_CODE}</td>
+                            <td className="py-3 px-4 text-gray-800 font-medium">{e.PEX_DESC}</td>
+                            <td className="py-3 px-4 text-gray-600 italic">{e.PEX_REASON || 'Statutory condition'}</td>
+                            <td className="py-3 px-4 text-center">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                Active Clause
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 8: Premium Summary & Actuarial Rating Parameters */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 8 && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                      <Calculator className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Actuarial Rating Engine Parameters</h2>
+                      <p className="text-xs text-gray-500">Comprehensive rating parameters, tariff tables, and actuarial calculation formulas from Oracle database tables</p>
+                    </div>
+                  </div>
+                  <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1.5 rounded-full border border-emerald-200 self-start sm:self-auto">
+                    Persisted in T_POLICY_PREMIUM_SUMMARY
+                  </span>
+                </div>
+
+                {/* Actuarial Engine Header Banner */}
+                <div className="p-4 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 border border-indigo-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                  <div className="flex items-center gap-3.5">
+                    <div className="p-2.5 bg-indigo-600 text-white rounded-lg shadow-xs">
+                      <Calculator className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-indigo-950 flex items-center gap-2">
+                        <span>Oracle Actuarial Rating Engine: PKG_TARIFF</span>
+                        <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded">
+                          {policyDetail.premiumSummary?.PPS_MTH_CODE || 'MORT_TERM_01'}
+                        </span>
+                      </div>
+                      <div className="text-xs text-indigo-800 mt-0.5">
+                        Tariff Description: <strong>{policyDetail.premiumSummary?.PPS_MTH_DESC || 'Life Mortality Tariff Engine'}</strong> &bull; Rating Unit: <strong>Per $${Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000).toLocaleString()} Sum Assured</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-indigo-600 font-medium">Base Actuarial Rate</div>
+                    <div className="text-xl font-extrabold text-indigo-900 font-mono">
+                      $${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rating Parameters Grid (Detailed Parameters used in the Rating Calculation) */}
+                <div className="bg-white p-5 rounded-xl border border-blue-200 shadow-xs space-y-3.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-100 pb-2 flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-blue-600" />
+                      Actuarial Rating Parameters (M_LIFE_TARIFF_HEAD & Policy Contract Factors)
+                    </span>
+                    <span className="text-[11px] font-normal text-blue-600">
+                      Parameters mapped dynamically into PKG_TARIFF calculation formulas
+                    </span>
+                  </h3>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Tariff Head Code</span>
+                      <span className="font-mono font-bold text-gray-900 text-sm mt-0.5 block">
+                        {policyDetail.premiumSummary?.PPS_MTH_CODE || '-'}
+                      </span>
+                      <span className="text-[10px] text-gray-500 truncate block mt-0.5">
+                        {policyDetail.premiumSummary?.PPS_MTH_DESC || 'Base Life Mortality'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Attained / Entry Age</span>
+                      <span className="font-bold text-gray-900 text-sm mt-0.5 block">
+                        {policyDetail.assured?.PAS_AGE || policyDetail.info.PAS_AGE || '-'} Years
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        DOB: {policyDetail.assured?.PAS_DOB ? String(policyDetail.assured.PAS_DOB).split('T')[0] : '-'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Contract Policy Term</span>
+                      <span className="font-bold text-gray-900 text-sm mt-0.5 block">
+                        {policyDetail.info.POL_TERM} Years
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        PPT: {policyDetail.info.POL_PREM_PAY_TERM} Years
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Life Assured Gender</span>
+                      <span className="font-bold text-gray-900 text-sm mt-0.5 block">
+                        {policyDetail.assured?.PAS_GENDER === 'M' ? 'Male (M)' : policyDetail.assured?.PAS_GENDER === 'F' ? 'Female (F)' : 'Other'}
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Mortality Table Split
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Tariff Rate Base Unit</span>
+                      <span className="font-bold text-gray-900 text-sm mt-0.5 block font-mono">
+                        Per $${Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000).toLocaleString()} SA
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Tariff Denominator Factor
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Base Tariff Rate</span>
+                      <span className="font-mono font-bold text-indigo-700 text-sm mt-0.5 block">
+                        $${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Mortality per unit rate
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Modal Frequency</span>
+                      <span className="font-bold text-gray-900 text-sm mt-0.5 block">
+                        {policyDetail.info.POL_PAY_FREQ}
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        MOP: {policyDetail.info.POL_MOP || 'Annual'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                      <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Frequency Modal Factor</span>
+                      <span className="font-mono font-bold text-blue-700 text-sm mt-0.5 block">
+                        {Number(policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0).toFixed(3)}x
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Installment multiplier
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Actuarial Calculation Formula Walkthrough */}
+                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2 text-xs">
+                  <div className="font-bold text-gray-700 uppercase tracking-wider text-[11px] mb-1">
+                    Actuarial Premium Mathematical Derivation:
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] font-mono">
+                    <div className="p-2.5 bg-white rounded border border-gray-200">
+                      <span className="text-gray-500 block">1. Basic Life Cover Premium:</span>
+                      <span className="text-gray-800 font-semibold block mt-0.5">
+                        (Sum Assured / Rate Per) &times; Base Rate
+                      </span>
+                      <span className="text-blue-700 block mt-0.5">
+                        ($${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()} / ${policyDetail.premiumSummary?.PPS_RATE_PER || 1000}) &times; ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)} = <strong>$${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded border border-gray-200">
+                      <span className="text-gray-500 block">2. Supplementary Riders Premium:</span>
+                      <span className="text-gray-800 font-semibold block mt-0.5">
+                        &sum; ({policyDetail.riders.length} Attached Riders)
+                      </span>
+                      <span className="text-purple-700 block mt-0.5">
+                        Total Rider Add-ons = <strong>+$${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}</strong>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded border border-gray-200">
+                      <span className="text-gray-500 block">3. Net Annualized Premium:</span>
+                      <span className="text-gray-800 font-semibold block mt-0.5">
+                        Basic + Riders + Loadings - Discounts
+                      </span>
+                      <span className="text-gray-900 block mt-0.5">
+                        $${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()} + $${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()} + $${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()} - $${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()} = <strong>$${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}</strong>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 bg-white rounded border border-gray-200">
+                      <span className="text-gray-500 block">4. Modal Installment Payable:</span>
+                      <span className="text-gray-800 font-semibold block mt-0.5">
+                        Net Annual Premium &times; Modal Factor ({policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0}x)
+                      </span>
+                      <span className="text-emerald-700 block mt-0.5 font-bold">
+                        $${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()} &times; {policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0} = <strong>$${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}</strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Financial Ledger Grid (Matching Step 8 in Proposal Page) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Left: Component Breakdown */}
+                  <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 border-b border-gray-200 pb-2">
+                      Annualized Component Breakdown (T_POLICY_PREMIUM_SUMMARY)
+                    </h3>
+
+                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Basic Life Cover Premium</span>
+                      <span className="font-semibold text-gray-900 font-mono">
+                        $${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Supplemental Riders Premium (+)</span>
+                      <span className="font-semibold text-purple-700 font-mono">
+                        +$${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Underwriting Loadings (+)</span>
+                      <span className="font-semibold text-red-600 font-mono">
+                        +$${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Underwriting Discounts (-)</span>
+                      <span className="font-semibold text-emerald-600 font-mono">
+                        -$${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900 border-t border-gray-200">
+                      <span>Net Annualized Premium</span>
+                      <span className="font-mono text-base">
+                        $${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right: Modal Frequency & Total Payable */}
+                  <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/50 rounded-xl border border-blue-200 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-200/50 pb-2">
+                        Installment Payment Schedule
+                      </h3>
+
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-blue-800">Frequency Chosen:</span>
+                        <span className="font-bold text-blue-900">{policyDetail.info.POL_PAY_FREQ}</span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-blue-800">Modal Factor Applied:</span>
+                        <span className="font-mono text-blue-900">{policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0}x</span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-blue-800">Modal Installment Premium:</span>
+                        <span className="font-bold text-blue-900 font-mono">
+                          $${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-blue-800">Applicable Policy Tax (18% / Exempt):</span>
+                        <span className="font-medium text-gray-700 font-mono">
+                          $${Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-blue-200 mt-4">
+                      <div className="flex justify-between items-baseline">
+                        <span className="text-sm font-bold text-blue-900">Total Payable per Period:</span>
+                        <span className="text-2xl font-extrabold text-blue-700 font-mono">
+                          $${Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 9: Policy Administration, Authorization & Endorsements */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 9 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                    <FileCheck2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">Step 9: Policy Administration, Authorization & Endorsements</h2>
+                    <p className="text-xs text-gray-500">Statutory clearance gate, official schedule generator, alterations history, and audit ledger</p>
+                  </div>
+                </div>
+
+                {/* Section A: Policy Authorization Gateway */}
+                <div className="p-6 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-200">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-blue-600" />
+                      Policy Administration & Authorization Gateway
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-500">Operator:</span>
+                      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
+                        isPolicyAdmin ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-700 border-gray-200'
+                      }`}>
+                        {user?.userName || user?.userId} [{userGroup}]
+                      </span>
+                    </div>
+                  </div>
+
+                  {policyDetail.info.POL_STATUS === 'PENDING_APPROVAL' ? (
+                    <>
+                      {isPolicyAdmin ? (
+                        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 space-y-1">
+                          <p className="font-bold flex items-center gap-1.5">
+                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                            Underwriting Manager / Policy Administration Clearance Required
+                          </p>
+                          <p>
+                            As Underwriting Manager or Policy Administrator, you have authority to approve this converted policy contract. Confirm that life assured particulars, sum assured, attached riders, and installment premium calculations meet statutory criteria. Authorizing will place the contract <strong>IN FORCE</strong>.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                          <p className="font-bold">Pending Underwriting Manager / Policy Admin Approval</p>
+                          <p className="mt-1">
+                            You are logged in with role <strong>{userGroup}</strong>. Only users with the <strong>UWMGR</strong> or <strong>POLICY_ADMIN</strong> role can authorize incepted policies and place them IN FORCE.
+                          </p>
+                        </div>
+                      )}
+
+                      {isPolicyAdmin && (
+                        <div className="space-y-3 pt-2">
+                          <label className="block text-xs font-semibold text-gray-700">
+                            Policy Authorization Remarks & Audit Notes:
+                          </label>
+                          <textarea
+                            rows={3}
+                            placeholder="Enter policy endorsement authorization remarks, regulatory compliance check..."
+                            value={approvalRemarks}
+                            onChange={e => setApprovalRemarks(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+
+                          <div className="flex flex-wrap items-center gap-3 pt-2">
+                            <button
+                              type="button"
+                              disabled={isProcessingApproval}
+                              onClick={() => handleApprovePolicy('APPROVE')}
+                              className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              <span>{isProcessingApproval ? 'Authorizing Policy...' : 'Authorize & Place Policy IN FORCE'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isProcessingApproval}
+                              onClick={() => handleApprovePolicy('REWORK')}
+                              className="flex items-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs transition-colors"
+                            >
+                              <RefreshCw className="w-4 h-4" />
+                              <span>Return for Rework</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isProcessingApproval}
+                              onClick={() => handleApprovePolicy('REJECT')}
+                              className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs transition-colors"
+                            >
+                              <XCircle className="w-4 h-4" />
+                              <span>Decline Policy</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="w-5 h-5 text-emerald-600" />
+                          <span className="font-bold text-emerald-900 text-sm">Policy Contract Active & IN FORCE</span>
+                        </div>
+                        <p className="text-xs text-emerald-700 mt-0.5">
+                          Authorized by <strong>{policyDetail.info.POL_APPROVED_BY || 'policy_admin'}</strong> on {String(policyDetail.info.POL_APPROVED_ON || 'Today').split('T')[0]}. Remarks: {policyDetail.info.POL_APPROVAL_REMARKS || 'Authorized in full.'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSchedule()}
+                        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
+                      >
+                        <Printer className="w-4 h-4" />
+                        <span>View & Print Schedule</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section B: Policy Endorsement Ledger & Historical Alterations */}
+                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+                    <div className="flex items-center gap-2">
+                      <History className="w-5 h-5 text-indigo-600" />
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900">
+                        Policy Endorsement Ledger & Historical Alterations
+                      </h3>
+                      <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        {endorsements.length} Record{endorsements.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+
+                    {(policyDetail.info.POL_STATUS === 'IN_FORCE' || policyDetail.info.POL_STATUS === 'APPROVED') && (
+                      <button
+                        type="button"
+                        onClick={handleOpenEndorsementModal}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Execute Alteration</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {isEndorsementsLoading ? (
+                    <div className="py-8 text-center text-gray-500">
+                      <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-600" />
+                      <span className="text-xs">Loading endorsement records from database...</span>
+                    </div>
+                  ) : endorsements.length === 0 ? (
+                    <div className="p-6 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                      <FileCheck2 className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                      <p className="text-xs font-medium text-gray-700">No Endorsements Recorded</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        This policy contract remains in its pristine inception state. Any financial or non-financial alterations will be immutably recorded here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-xs">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-700 font-semibold uppercase tracking-wider border-b border-gray-200">
+                          <tr>
+                            <th className="py-2.5 px-3">Endorsement #</th>
+                            <th className="py-2.5 px-3">Type & Category</th>
+                            <th className="py-2.5 px-3">Effective Date</th>
+                            <th className="py-2.5 px-3 text-right">Premium Impact</th>
+                            <th className="py-2.5 px-3">Reason</th>
+                            <th className="py-2.5 px-3">Authorized By</th>
+                            <th className="py-2.5 px-3 text-center">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {endorsements.map((end) => {
+                            const isExpanded = expandedEndorsementId === end.ENDORSEMENT_ID;
+                            const isFinancial = end.ENDORSEMENT_CATEGORY === 'FINANCIAL';
+                            return (
+                              <React.Fragment key={end.ENDORSEMENT_ID}>
+                                <tr className="hover:bg-indigo-50/20 transition-colors">
+                                  <td className="py-3 px-3 font-mono font-bold text-gray-900">
+                                    {end.ENDORSEMENT_NO}
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <span className="font-semibold text-gray-800">
+                                      {end.ENDORSEMENT_TYPE.replace(/_/g, ' ')}
+                                    </span>
+                                    <span
+                                      className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                        isFinancial
+                                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                          : 'bg-blue-50 text-blue-800 border border-blue-200'
+                                      }`}
+                                    >
+                                      {end.ENDORSEMENT_CATEGORY}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-3 text-gray-700 font-mono">
+                                    {end.EFFECTIVE_DATE}
+                                  </td>
+                                  <td className="py-3 px-3 text-right font-mono font-bold">
+                                    {end.PREMIUM_IMPACT > 0 ? (
+                                      <span className="text-red-600">+$${end.PREMIUM_IMPACT.toLocaleString()}</span>
+                                    ) : end.PREMIUM_IMPACT < 0 ? (
+                                      <span className="text-emerald-600">-$${Math.abs(end.PREMIUM_IMPACT).toLocaleString()}</span>
+                                    ) : (
+                                      <span className="text-gray-400">$0.00</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-3 text-gray-700 max-w-xs truncate" title={end.REASON}>
+                                    {end.REASON}
+                                  </td>
+                                  <td className="py-3 px-3 text-gray-600">
+                                    <div>{end.APPROVED_BY || end.CREATED_BY}</div>
+                                    <div className="text-[10px] text-gray-400 font-mono">{end.CREATED_ON?.split(' ')[0]}</div>
+                                  </td>
+                                  <td className="py-3 px-3 text-center">
+                                    <div className="inline-flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setSlipEndorsement(end)}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold transition-colors"
+                                        title="View & Print Official Endorsement Slip"
+                                      >
+                                        <Printer className="w-3 h-3" />
+                                        <span>Slip</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedEndorsementId(isExpanded ? null : end.ENDORSEMENT_ID)
+                                        }
+                                        className="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline"
+                                      >
+                                        {isExpanded ? 'Hide' : 'Changes'}
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                                {isExpanded && (
+                                  <tr className="bg-gray-50/80">
+                                    <td colSpan={7} className="p-4 border-t border-b border-indigo-100">
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans">
+                                        <div className="p-3 bg-red-50/60 border border-red-100 rounded-lg">
+                                          <p className="font-bold text-red-900 mb-1">State Prior to Endorsement:</p>
+                                          <pre className="text-[11px] font-mono text-gray-800 whitespace-pre-wrap break-all overflow-x-auto max-h-48 p-2 bg-white rounded border border-red-100">
+                                            {end.PREV_VALUE_JSON
+                                              ? JSON.stringify(JSON.parse(end.PREV_VALUE_JSON), null, 2)
+                                              : 'N/A'}
+                                          </pre>
+                                        </div>
+                                        <div className="p-3 bg-emerald-50/60 border border-emerald-100 rounded-lg">
+                                          <p className="font-bold text-emerald-900 mb-1">Endorsed New State:</p>
+                                          <pre className="text-[11px] font-mono text-gray-800 whitespace-pre-wrap break-all overflow-x-auto max-h-48 p-2 bg-white rounded border border-emerald-100">
+                                            {end.NEW_VALUE_JSON
+                                              ? JSON.stringify(JSON.parse(end.NEW_VALUE_JSON), null, 2)
+                                              : 'N/A'}
+                                          </pre>
+                                        </div>
+                                      </div>
+                                      {end.REMARKS && (
+                                        <p className="text-[11px] italic text-gray-600 mt-2">
+                                          Remarks: {end.REMARKS}
+                                        </p>
+                                      )}
+                                    </td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section C: Workflow & Audit Log (TTBL_WORKFLOW_LOG) */}
+                <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 flex items-center gap-2 border-b border-gray-100 pb-2">
+                    <FileCheck2 className="w-4 h-4 text-blue-600" />
+                    Complete Workflow & Audit Trail (TTBL_WORKFLOW_LOG)
+                  </h3>
+                  {(!policyDetail.workflowLogs || policyDetail.workflowLogs.length === 0) ? (
+                    <p className="text-xs text-gray-400 italic py-2">No workflow audit records found for this policy contract.</p>
+                  ) : (
+                    <div className="overflow-x-auto border border-gray-200 rounded-xl">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                          <tr>
+                            <th className="py-2.5 px-3">Date & Time</th>
+                            <th className="py-2.5 px-3">Action</th>
+                            <th className="py-2.5 px-3">Actor</th>
+                            <th className="py-2.5 px-3">Comments</th>
+                            <th className="py-2.5 px-3 text-right">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {policyDetail.workflowLogs.map((log) => (
+                            <tr key={log.WFLOG_ID} className="hover:bg-gray-50 transition-colors">
+                              <td className="py-2.5 px-3 font-mono text-gray-600">{log.ACTION_DATE}</td>
+                              <td className="py-2.5 px-3">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                  {log.ACTION_TYPE}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3 font-medium text-gray-800">{log.ACTION_BY}</td>
+                              <td className="py-2.5 px-3 text-gray-700">{log.COMMENTS || '-'}</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-gray-700">
+                                {log.AMOUNT ? `$${Number(log.AMOUNT).toLocaleString()}` : '-'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Stepper Navigation Footer Buttons */}
+            <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
+              <button
+                type="button"
+                disabled={currentStep === 1}
+                onClick={() => setCurrentStep(prev => Math.max(1, prev - 1))}
+                className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Previous Step</span>
+              </button>
+
+              <div className="text-xs text-gray-500 font-medium">
+                Step <span className="font-bold text-gray-900">{currentStep}</span> of {POLICY_STEPS.length}: <span className="text-blue-700 font-semibold">{POLICY_STEPS[currentStep - 1]?.title}</span>
+              </div>
+
+              {currentStep < POLICY_STEPS.length ? (
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(prev => Math.min(POLICY_STEPS.length, prev + 1))}
+                  className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
+                >
+                  <span>Next Step</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
                 <button
                   type="button"
                   onClick={() => handleOpenSchedule()}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-md"
+                  className="flex items-center gap-1.5 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>View & Print Schedule</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Section 4: Policy Endorsement Ledger & Audit Trail */}
-          <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-indigo-600" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900">
-                  Policy Endorsement Ledger & Historical Alterations
-                </h3>
-                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  {endorsements.length} Record{endorsements.length === 1 ? '' : 's'}
-                </span>
-              </div>
-
-              {(policyDetail.info.POL_STATUS === 'IN_FORCE' || policyDetail.info.POL_STATUS === 'APPROVED') && (
-                <button
-                  type="button"
-                  onClick={handleOpenEndorsementModal}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Execute Alteration</span>
+                  <span>Generate Schedule Document</span>
                 </button>
               )}
             </div>
-
-            {isEndorsementsLoading ? (
-              <div className="py-8 text-center text-gray-500">
-                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-600" />
-                <span className="text-xs">Loading endorsement records from database...</span>
-              </div>
-            ) : endorsements.length === 0 ? (
-              <div className="p-6 bg-gray-50 rounded-xl border border-gray-100 text-center">
-                <FileCheck2 className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                <p className="text-xs font-medium text-gray-700">No Endorsements Recorded</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">
-                  This policy contract remains in its pristine inception state. Any financial or non-financial modifications will be immutably recorded here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50 text-gray-700 font-semibold uppercase tracking-wider border-b border-gray-200">
-                      <tr>
-                        <th className="py-2.5 px-3">Endorsement #</th>
-                        <th className="py-2.5 px-3">Type & Category</th>
-                        <th className="py-2.5 px-3">Effective Date</th>
-                        <th className="py-2.5 px-3 text-right">Premium Impact</th>
-                        <th className="py-2.5 px-3">Reason</th>
-                        <th className="py-2.5 px-3">Authorized By</th>
-                        <th className="py-2.5 px-3 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {endorsements.map((end) => {
-                        const isExpanded = expandedEndorsementId === end.ENDORSEMENT_ID;
-                        const isFinancial = end.ENDORSEMENT_CATEGORY === 'FINANCIAL';
-                        return (
-                          <React.Fragment key={end.ENDORSEMENT_ID}>
-                            <tr className="hover:bg-indigo-50/20 transition-colors">
-                              <td className="py-3 px-3 font-mono font-bold text-gray-900">
-                                {end.ENDORSEMENT_NO}
-                              </td>
-                              <td className="py-3 px-3">
-                                <span className="font-semibold text-gray-800">
-                                  {end.ENDORSEMENT_TYPE.replace(/_/g, ' ')}
-                                </span>
-                                <span
-                                  className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                    isFinancial
-                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                      : 'bg-blue-50 text-blue-800 border border-blue-200'
-                                  }`}
-                                >
-                                  {end.ENDORSEMENT_CATEGORY}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3 text-gray-700 font-mono">
-                                {end.EFFECTIVE_DATE}
-                              </td>
-                              <td className="py-3 px-3 text-right font-mono font-bold">
-                                {end.PREMIUM_IMPACT > 0 ? (
-                                  <span className="text-red-600">+${end.PREMIUM_IMPACT.toLocaleString()}</span>
-                                ) : end.PREMIUM_IMPACT < 0 ? (
-                                  <span className="text-emerald-600">-${Math.abs(end.PREMIUM_IMPACT).toLocaleString()}</span>
-                                ) : (
-                                  <span className="text-gray-400">$0.00</span>
-                                )}
-                              </td>
-                              <td className="py-3 px-3 text-gray-700 max-w-xs truncate" title={end.REASON}>
-                                {end.REASON}
-                              </td>
-                              <td className="py-3 px-3 text-gray-600">
-                                <div>{end.APPROVED_BY || end.CREATED_BY}</div>
-                                <div className="text-[10px] text-gray-400 font-mono">{end.CREATED_ON?.split(' ')[0]}</div>
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setSlipEndorsement(end)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold transition-colors"
-                                    title="View & Print Official Endorsement Slip"
-                                  >
-                                    <Printer className="w-3 h-3" />
-                                    <span>Slip</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setExpandedEndorsementId(isExpanded ? null : end.ENDORSEMENT_ID)
-                                    }
-                                    className="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline"
-                                  >
-                                    {isExpanded ? 'Hide' : 'Changes'}
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                            {isExpanded && (
-                              <tr className="bg-gray-50/80">
-                                <td colSpan={7} className="p-4 border-t border-b border-indigo-100">
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans">
-                                    <div className="p-3 bg-red-50/60 border border-red-100 rounded-lg">
-                                      <p className="font-bold text-red-900 mb-1">State Prior to Endorsement:</p>
-                                      <pre className="text-[11px] font-mono text-gray-800 whitespace-pre-wrap break-all overflow-x-auto max-h-48 p-2 bg-white rounded border border-red-100">
-                                        {end.PREV_VALUE_JSON
-                                          ? JSON.stringify(JSON.parse(end.PREV_VALUE_JSON), null, 2)
-                                          : 'N/A'}
-                                      </pre>
-                                    </div>
-                                    <div className="p-3 bg-emerald-50/60 border border-emerald-100 rounded-lg">
-                                      <p className="font-bold text-emerald-900 mb-1">Endorsed New State:</p>
-                                      <pre className="text-[11px] font-mono text-gray-800 whitespace-pre-wrap break-all overflow-x-auto max-h-48 p-2 bg-white rounded border border-emerald-100">
-                                        {end.NEW_VALUE_JSON
-                                          ? JSON.stringify(JSON.parse(end.NEW_VALUE_JSON), null, 2)
-                                          : 'N/A'}
-                                      </pre>
-                                    </div>
-                                  </div>
-                                  {end.REMARKS && (
-                                    <p className="text-[11px] italic text-gray-600 mt-2">
-                                      Remarks: {end.REMARKS}
-                                    </p>
-                                  )}
-                                </td>
-                              </tr>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}

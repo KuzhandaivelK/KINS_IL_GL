@@ -41,6 +41,10 @@ export interface PolicyInfoRecord {
   PAS_AGE?: number | null;
   PAS_GENDER?: string | null;
   TOTAL_PAYABLE?: number | null;
+  POL_NEXT_DUE_DATE?: string | null;
+  POL_PAID_TO_DATE?: string | null;
+  POL_LAST_PREM_DATE?: string | null;
+  POL_TOTAL_PREM_PAID?: number | null;
 }
 
 export interface PolicyAssuredRecord {
@@ -143,6 +147,11 @@ export interface PolicyPremiumSummaryRecord {
   POL_NO: string;
   POL_UID: string;
   PPS_MTH_CODE?: string | null;
+  PPS_MTH_DESC?: string | null;
+  PPS_RATE_PER?: number | null;
+  PPS_MTH_PARAM_01?: string | null;
+  PPS_MTH_PARAM_02?: string | null;
+  PPS_MTH_PARAM_03?: string | null;
   PPS_BASE_RATE?: number | null;
   PPS_BASIC_SUM_ASSURED: number;
   PPS_BASIC_PREMIUM: number;

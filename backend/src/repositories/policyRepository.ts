@@ -142,7 +142,25 @@ export const policyRepository = {
           p.CREATED_BY,
           TO_CHAR(p.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON,
           p.MODIFIED_BY,
-          TO_CHAR(p.MODIFIED_ON, 'YYYY-MM-DD HH24:MI:SS') AS MODIFIED_ON
+          TO_CHAR(p.MODIFIED_ON, 'YYYY-MM-DD HH24:MI:SS') AS MODIFIED_ON,
+          TO_CHAR(
+            NVL(
+              p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(
+                NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ
+                  WHEN 'MONTHLY' THEN 1
+                  WHEN 'QUARTERLY' THEN 3
+                  WHEN 'SEMI_ANNUAL' THEN 6
+                  ELSE 12
+                END
+              )
+            ),
+            'YYYY-MM-DD'
+          ) AS POL_NEXT_DUE_DATE,
+          TO_CHAR(p.POL_PAID_TO_DATE, 'YYYY-MM-DD') AS POL_PAID_TO_DATE,
+          TO_CHAR(p.POL_LAST_PREM_DATE, 'YYYY-MM-DD') AS POL_LAST_PREM_DATE,
+          NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID
         FROM T_POLICY_INFO p
         LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
         WHERE p.POL_NO = :identifier OR p.POL_UID = :identifier
@@ -295,6 +313,11 @@ export const policyRepository = {
           s.POL_NO,
           s.POL_UID,
           s.PPS_MTH_CODE,
+          h.MTH_DESC AS PPS_MTH_DESC,
+          TO_NUMBER(NVL(h.MTH_RATE_PER, '1000')) AS PPS_RATE_PER,
+          h.MTH_PARAM_01 AS PPS_MTH_PARAM_01,
+          h.MTH_PARAM_02 AS PPS_MTH_PARAM_02,
+          h.MTH_PARAM_03 AS PPS_MTH_PARAM_03,
           s.PPS_BASE_RATE,
           s.PPS_BASIC_SUM_ASSURED,
           s.PPS_BASIC_PREMIUM,
@@ -308,6 +331,7 @@ export const policyRepository = {
           s.PPS_TOTAL_PAYABLE,
           s.IS_ACTIVE
         FROM T_POLICY_PREMIUM_SUMMARY s
+        LEFT JOIN M_LIFE_TARIFF_HEAD h ON (h.MTH_CODE = s.PPS_MTH_CODE AND h.MTH_TYPE = 'BASE')
         WHERE s.POL_NO = :exactPolNo
       `;
       const sumRes = await connection.execute<PolicyPremiumSummaryRecord>(
