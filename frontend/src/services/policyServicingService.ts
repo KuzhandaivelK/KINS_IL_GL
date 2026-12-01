@@ -9,7 +9,13 @@ import {
   ReinstatementCalculationResult,
   SurrenderValuationResult,
   LoanEligibilityResult,
-  PayMode
+  PayMode,
+  PayrollCodeSummary,
+  PayrollDuePolicyRow,
+  PayrollBulkRowInput,
+  PayrollBulkValidationRow,
+  PayrollBulkBatchRecord,
+  PayrollBulkItemRecord
 } from '../types/policyServicing';
 
 const API_BASE_URL = '/api/policy-servicing';
@@ -333,5 +339,222 @@ export const policyServicingService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to fetch journal entries');
     return data.data || [];
+  },
+
+  // 7. Payroll Bulk Premium Collection (IL Module - Upload & Download)
+  async getPayrollCodes(): Promise<PayrollCodeSummary[]> {
+    const res = await fetch(`${API_BASE_URL}/payroll/codes`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch payroll codes');
+    return data.data || [];
+  },
+
+  async getPayrollDuePolicies(payrollCode?: string, asOfDate?: string): Promise<{
+    payrollCode: string;
+    asOfDate: string;
+    summary: {
+      totalEmployees: number;
+      dueCount: number;
+      overdueCount: number;
+      alreadyPaidCount: number;
+      totalDueAmount: number;
+      totalSumAssured: number;
+    };
+    rows: PayrollDuePolicyRow[];
+  }> {
+    const params = new URLSearchParams();
+    if (payrollCode && payrollCode.trim()) params.append('payrollCode', payrollCode.trim());
+    if (asOfDate && asOfDate.trim()) params.append('asOfDate', asOfDate.trim());
+    const qStr = params.toString() ? `?${params.toString()}` : '';
+
+    const res = await fetch(`${API_BASE_URL}/payroll/due${qStr}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch payroll due policies');
+    return data.data;
+  },
+
+  async assignPayrollCode(payrollCode: string, polNos: string[]): Promise<{
+    success: boolean;
+    message: string;
+    data: { updatedCount: number; payrollCode: string };
+  }> {
+    const res = await fetch(`${API_BASE_URL}/payroll/assign`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ payrollCode, polNos })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to assign payroll code');
+    return data;
+  },
+
+  async downloadPayrollTemplate(payrollCode: string, format: 'xlsx' | 'csv' = 'xlsx', asOfDate?: string): Promise<void> {
+    const params = new URLSearchParams();
+    params.append('payrollCode', payrollCode || 'ALL');
+    params.append('format', format);
+    if (asOfDate) params.append('asOfDate', asOfDate);
+
+    const token = localStorage.getItem('kins_auth_token');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}/payroll/download?${params.toString()}`, {
+      method: 'GET',
+      headers,
+      credentials: 'include'
+    });
+    if (!res.ok) {
+      let msg = 'Failed to download payroll billing template';
+      try {
+        const err = await res.json();
+        msg = err.message || msg;
+      } catch { /* ignore */ }
+      throw new Error(msg);
+    }
+
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename="?([^"]+)"?/i);
+    const fileName = match ? match[1] : `IL_Payroll_Billing_${payrollCode || 'ALL'}.${format}`;
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async uploadAndParsePayrollFile(
+    file: File,
+    options?: { payrollCode?: string; paidDate?: string; payMode?: PayMode }
+  ): Promise<{
+    fileName: string;
+    summary: {
+      totalRows: number;
+      readyCount: number;
+      duplicateCount: number;
+      invalidCount: number;
+      totalReadyAmount: number;
+    };
+    rows: PayrollBulkValidationRow[];
+  }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (options?.payrollCode && options.payrollCode !== 'ALL') {
+      formData.append('payrollCode', options.payrollCode);
+    }
+    if (options?.paidDate) formData.append('paidDate', options.paidDate);
+    if (options?.payMode) formData.append('payMode', options.payMode);
+
+    const token = localStorage.getItem('kins_auth_token');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}/payroll/upload/parse`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to parse payroll deduction file');
+    return {
+      fileName: data.fileName || file.name,
+      summary: data.data.summary,
+      rows: data.data.rows
+    };
+  },
+
+  async collectBulkPayroll(payload: {
+    payrollCode: string;
+    payMode?: PayMode;
+    paymentRef?: string;
+    paidDate?: string;
+    sourceType: 'DIRECT' | 'UPLOAD';
+    fileName?: string;
+    remarks?: string;
+    rows: PayrollBulkRowInput[];
+  }): Promise<{
+    success: boolean;
+    message: string;
+    data: { batch: PayrollBulkBatchRecord; items: PayrollBulkItemRecord[] };
+  }> {
+    const res = await fetch(`${API_BASE_URL}/payroll/collect`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to process bulk payroll collection');
+    return data;
+  },
+
+  async getPayrollBatches(payrollCode?: string): Promise<PayrollBulkBatchRecord[]> {
+    const params = new URLSearchParams();
+    if (payrollCode && payrollCode !== 'ALL') params.append('payrollCode', payrollCode);
+    const qStr = params.toString() ? `?${params.toString()}` : '';
+
+    const res = await fetch(`${API_BASE_URL}/payroll/batches${qStr}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch payroll batches');
+    return data.data || [];
+  },
+
+  async getPayrollBatchDetail(batchNo: string): Promise<{
+    batch: PayrollBulkBatchRecord;
+    items: PayrollBulkItemRecord[];
+  }> {
+    const res = await fetch(`${API_BASE_URL}/payroll/batches/${encodeURIComponent(batchNo)}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch batch details');
+    return data.data;
+  },
+
+  async downloadPayrollBatchReport(batchNo: string, format: 'xlsx' | 'csv' = 'xlsx'): Promise<void> {
+    const token = localStorage.getItem('kins_auth_token');
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}/payroll/batches/${encodeURIComponent(batchNo)}/download?format=${format}`, {
+      method: 'GET',
+      headers,
+      credentials: 'include'
+    });
+    if (!res.ok) {
+      throw new Error('Failed to download batch reconciliation report');
+    }
+
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename="?([^"]+)"?/i);
+    const fileName = match ? match[1] : `Payroll_Batch_Result_${batchNo}.${format}`;
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   }
 };

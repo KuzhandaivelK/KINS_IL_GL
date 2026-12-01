@@ -1,5 +1,5 @@
 export type ReceiptType = 'FPR' | 'RPR' | 'REINSTATE';
-export type PayMode = 'CASH' | 'CHEQUE' | 'BANK_TRANSFER' | 'CARD';
+export type PayMode = 'CASH' | 'CHEQUE' | 'BANK_TRANSFER' | 'CARD' | 'PAYROLL';
 export type TxnSource =
   | 'FPR'
   | 'RPR'
@@ -34,6 +34,8 @@ export interface PremiumReceiptRecord {
   CREATED_ON: string;
   CUSTOMER_NAME?: string | null;
   PROD_NAME?: string | null;
+  PAYROLL_CODE?: string | null;
+  BULK_BATCH_NO?: string | null;
 }
 
 export interface GLJournalEntryRecord {
@@ -101,6 +103,8 @@ export interface PolicyMaturityRecord {
   CREATED_ON: string;
   CUSTOMER_NAME?: string | null;
   PROD_NAME?: string | null;
+  PAYROLL_CODE?: string | null;
+  BULK_BATCH_NO?: string | null;
 }
 
 export interface PolicyLoanRecord {
@@ -123,6 +127,8 @@ export interface PolicyLoanRecord {
   CREATED_ON: string;
   CUSTOMER_NAME?: string | null;
   PROD_NAME?: string | null;
+  PAYROLL_CODE?: string | null;
+  BULK_BATCH_NO?: string | null;
 }
 
 export interface PolicyLoanRepaymentRecord {
@@ -189,4 +195,108 @@ export interface LoanEligibilityResult {
   existingLoanPrincipal: number;
   existingLoanInterest: number;
   netAvailableLoanAmount: number;
+}
+
+export interface PayrollCodeSummary {
+  PAYROLL_CODE: string;
+  POLICY_COUNT: number;
+  IN_FORCE_COUNT: number;
+  PROPOSAL_COUNT: number;
+  TOTAL_SUM_ASSURED: number;
+  TOTAL_INSTALLMENT_PREM: number;
+  DUE_COUNT: number;
+}
+
+export interface PayrollDuePolicyRow {
+  POL_NO: string;
+  PROP_NO: string;
+  PAYROLL_CODE: string;
+  INSURED_NAME: string;
+  ID_NO?: string | null;
+  MOBILE?: string | null;
+  PROD_CODE: string;
+  PROD_NAME: string;
+  POL_STATUS: string;
+  PAY_FREQ: string;
+  SUM_ASSURED: number;
+  INSTALLMENT_PREM: number;
+  NEXT_DUE_DATE: string;
+  LAST_PREM_DATE?: string | null;
+  TOTAL_PREM_PAID: number;
+  ALREADY_PAID_FOR_DUE: boolean;
+  DUE_STATUS: 'OVERDUE' | 'DUE_TODAY' | 'UPCOMING' | 'PAID';
+  DAYS_OVERDUE: number;
+}
+
+export interface PayrollBulkRowInput {
+  rowNo?: number;
+  payrollCode?: string;
+  polNo: string;
+  insuredName?: string;
+  dueDate?: string;
+  paidDate?: string;
+  paidAmount?: number;
+  payMode?: PayMode;
+  transactionRef?: string;
+  remarks?: string;
+}
+
+export interface PayrollBulkValidationRow {
+  rowNo: number;
+  polNo: string;
+  payrollCode: string;
+  insuredName: string;
+  prodName: string;
+  polStatus: string;
+  dueDate: string;
+  expectedDueDate: string;
+  expectedAmount: number;
+  paidAmount: number;
+  paidDate: string;
+  payMode: PayMode;
+  transactionRef: string;
+  remarks: string;
+  valid: boolean;
+  status: 'READY' | 'DUPLICATE' | 'INVALID';
+  reason: string;
+}
+
+export interface PayrollBulkBatchRecord {
+  BATCH_ID: number;
+  BATCH_NO: string;
+  PAYROLL_CODE: string;
+  COLLECTION_DATE: string;
+  PAY_MODE: string;
+  PAYMENT_REF?: string | null;
+  SOURCE_TYPE: 'DIRECT' | 'UPLOAD';
+  FILE_NAME?: string | null;
+  TOTAL_ROWS: number;
+  SUCCESS_ROWS: number;
+  FAILED_ROWS: number;
+  TOTAL_DUE_AMOUNT: number;
+  TOTAL_COLLECTED_AMOUNT: number;
+  STATUS: string;
+  REMARKS?: string | null;
+  CREATED_BY: string;
+  CREATED_ON: string;
+}
+
+export interface PayrollBulkItemRecord {
+  ITEM_ID: number;
+  BATCH_ID: number;
+  BATCH_NO: string;
+  ROW_NO: number;
+  PAYROLL_CODE?: string | null;
+  POL_NO: string;
+  INSURED_NAME?: string | null;
+  DUE_DATE?: string | null;
+  PAID_DATE?: string | null;
+  EXPECTED_AMOUNT: number;
+  PAID_AMOUNT: number;
+  RECEIPT_NO?: string | null;
+  GL_VOUCHER_NO?: string | null;
+  COMM_NO?: string | null;
+  STATUS: 'COLLECTED' | 'FAILED' | 'SKIPPED';
+  ERROR_MESSAGE?: string | null;
+  CREATED_ON: string;
 }

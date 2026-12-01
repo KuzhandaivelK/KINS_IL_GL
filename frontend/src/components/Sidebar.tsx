@@ -95,6 +95,15 @@ const defaultFallbackMenus: MenuListItem[] = [
         MENU_PATH: '/individual-life/proposal',
         MENU_ICON: 'FileText',
         IS_ACTIVE: 'Y'
+      },
+      {
+        MENU_ID: 'IL_BULK_PAYROLL',
+        MENU_NAME: 'Payroll Bulk Collection',
+        MENU_PARENT_ID: 'INDIVIDUAL_LIFE',
+        MENU_SEQ_NO: 3,
+        MENU_PATH: '/individual-life/payroll-collection',
+        MENU_ICON: 'CreditCard',
+        IS_ACTIVE: 'Y'
       }
     ]
   },

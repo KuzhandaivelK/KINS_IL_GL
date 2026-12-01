@@ -64,6 +64,7 @@ export interface ProposalAssuredRecord {
   PAS_WEIGHT_KG?: number | null;
   PAS_BMI?: number | null;
   PAS_MEDICAL_HISTORY?: string | null;
+  PAS_PAYROLL_CODE?: string | null;
   IS_ACTIVE: string;
   CREATED_BY: string;
   CREATED_ON: Date | string;
@@ -212,6 +213,7 @@ export interface CreateProposalInput {
     PAS_WEIGHT_KG?: number | null;
     PAS_BMI?: number | null;
     PAS_MEDICAL_HISTORY?: string | null;
+    PAS_PAYROLL_CODE?: string | null;
   };
   riders?: Array<{
     PRD_RIDER_CODE: string;

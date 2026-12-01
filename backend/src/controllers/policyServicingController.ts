@@ -1,5 +1,41 @@
 import { Request, Response } from 'express';
+import * as XLSX from 'xlsx';
 import { policyServicingRepository } from '../repositories/policyServicingRepository';
+import { PayMode, PayrollBulkRowInput } from '../types/policyServicing';
+
+function normalizeExcelDate(val: any): string | undefined {
+  if (val === undefined || val === null || val === '') return undefined;
+  if (typeof val === 'number' && val > 20000 && val < 90000) {
+    // Excel serial date
+    const utcDays = Math.floor(val - 25569);
+    const d = new Date(utcDays * 86400 * 1000);
+    if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  }
+  const s = String(val).trim();
+  if (!s) return undefined;
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  // DD/MM/YYYY or DD-MM-YYYY
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return s;
+}
+
+function pickCell(row: Record<string, any>, aliases: string[]): any {
+  const keys = Object.keys(row);
+  for (const alias of aliases) {
+    const normAlias = alias.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === normAlias);
+    if (found !== undefined && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== '') {
+      return row[found];
+    }
+  }
+  return undefined;
+}
 
 export const policyServicingController = {
   // 1. Premium Collections
@@ -403,6 +439,362 @@ export const policyServicingController = {
       return res.status(500).json({
         success: false,
         message: err.message || 'Failed to fetch journal entries'
+      });
+    }
+  },
+
+  // 7. Payroll Bulk Premium Collection (IL Module)
+  async getPayrollCodes(_req: Request, res: Response) {
+    try {
+      const codes = await policyServicingRepository.getPayrollCodes();
+      return res.status(200).json({
+        success: true,
+        count: codes.length,
+        data: codes
+      });
+    } catch (err: any) {
+      console.error('Get payroll codes error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch payroll codes'
+      });
+    }
+  },
+
+  async getPayrollDuePolicies(req: Request, res: Response) {
+    try {
+      const { payrollCode, asOfDate } = req.query;
+      const result = await policyServicingRepository.getPayrollDuePolicies(
+        payrollCode ? String(payrollCode) : undefined,
+        asOfDate ? String(asOfDate) : undefined
+      );
+      return res.status(200).json({
+        success: true,
+        data: result
+      });
+    } catch (err: any) {
+      console.error('Get payroll due policies error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch payroll due policies'
+      });
+    }
+  },
+
+  async assignPayrollCode(req: Request, res: Response) {
+    try {
+      const user = (req as any).user?.username || (req as any).user?.userId || 'ADMIN';
+      const { payrollCode, polNos } = req.body;
+      const result = await policyServicingRepository.assignPayrollCodeToPolicies(
+        String(payrollCode || ''),
+        Array.isArray(polNos) ? polNos : [],
+        user
+      );
+      return res.status(200).json({
+        success: true,
+        message: `Assigned Payroll Code '${result.payrollCode}' to ${result.updatedCount} policy record(s).`,
+        data: result
+      });
+    } catch (err: any) {
+      console.error('Assign payroll code error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to assign payroll code'
+      });
+    }
+  },
+
+  async downloadPayrollTemplate(req: Request, res: Response) {
+    try {
+      const payrollCode = req.query.payrollCode ? String(req.query.payrollCode).trim().toUpperCase() : 'ALL';
+      const format = String(req.query.format || 'xlsx').toLowerCase() === 'csv' ? 'csv' : 'xlsx';
+      const asOfDate = req.query.asOfDate ? String(req.query.asOfDate) : undefined;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const dueData = await policyServicingRepository.getPayrollDuePolicies(payrollCode, asOfDate);
+      const exportRows = dueData.rows
+        .filter(r => !r.ALREADY_PAID_FOR_DUE)
+        .map((r, idx) => ({
+          ROW_NO: idx + 1,
+          PAYROLL_CODE: r.PAYROLL_CODE,
+          POL_NO: r.POL_NO,
+          EMPLOYEE_NAME: r.INSURED_NAME,
+          ID_NO: r.ID_NO || '',
+          PRODUCT: r.PROD_NAME,
+          PAY_FREQ: r.PAY_FREQ,
+          DUE_DATE: r.NEXT_DUE_DATE,
+          EXPECTED_PREMIUM: Number(r.INSTALLMENT_PREM || 0),
+          PAID_AMOUNT: Number(r.INSTALLMENT_PREM || 0),
+          PAID_DATE: todayStr,
+          PAY_MODE: 'PAYROLL',
+          REFERENCE_NO: `${r.PAYROLL_CODE}-${todayStr.replace(/-/g, '')}`,
+          REMARKS: `Payroll deduction for ${r.PAYROLL_CODE}`
+        }));
+
+      // If no due rows, provide a blank template row with headers so employer/user can still fill it
+      const rowsForSheet =
+        exportRows.length > 0
+          ? exportRows
+          : [
+              {
+                ROW_NO: 1,
+                PAYROLL_CODE: payrollCode === 'ALL' ? 'PAY-CORP-001' : payrollCode,
+                POL_NO: 'POL-YYYYMMDD-0001',
+                EMPLOYEE_NAME: 'Sample Employee Name',
+                ID_NO: '',
+                PRODUCT: 'Individual Life',
+                PAY_FREQ: 'MONTHLY',
+                DUE_DATE: todayStr,
+                EXPECTED_PREMIUM: 0,
+                PAID_AMOUNT: 0,
+                PAID_DATE: todayStr,
+                PAY_MODE: 'PAYROLL',
+                REFERENCE_NO: `REF-${todayStr.replace(/-/g, '')}`,
+                REMARKS: 'Replace sample row with employee policies'
+              }
+            ];
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rowsForSheet);
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 16 },
+        { wch: 20 },
+        { wch: 24 },
+        { wch: 16 },
+        { wch: 24 },
+        { wch: 12 },
+        { wch: 13 },
+        { wch: 16 },
+        { wch: 14 },
+        { wch: 13 },
+        { wch: 14 },
+        { wch: 22 },
+        { wch: 30 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Payroll_Deductions');
+
+      const safeCode = payrollCode.replace(/[^A-Z0-9_-]/g, '_');
+      const fileName = `IL_Payroll_Billing_${safeCode}_${todayStr}.${format}`;
+
+      if (format === 'csv') {
+        const csvText = XLSX.utils.sheet_to_csv(ws);
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        return res.status(200).send(csvText);
+      }
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      return res.status(200).send(buf);
+    } catch (err: any) {
+      console.error('Download payroll template error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to generate payroll billing template'
+      });
+    }
+  },
+
+  async uploadAndParsePayrollFile(req: Request, res: Response) {
+    try {
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file || !file.buffer) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please attach an Excel (.xlsx / .xls) or CSV (.csv) payroll deduction file.'
+        });
+      }
+
+      const expectedPayrollCode = req.body?.payrollCode ? String(req.body.payrollCode).trim().toUpperCase() : undefined;
+      const defaultPaidDate = req.body?.paidDate ? String(req.body.paidDate).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      const defaultPayMode = (req.body?.payMode ? String(req.body.payMode).toUpperCase() : 'PAYROLL') as PayMode;
+
+      const wb = XLSX.read(file.buffer, { type: 'buffer', cellDates: false });
+      const firstSheetName = wb.SheetNames[0];
+      if (!firstSheetName) {
+        return res.status(400).json({ success: false, message: 'Uploaded workbook contains no worksheets.' });
+      }
+      const ws = wb.Sheets[firstSheetName];
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(ws, { defval: '' });
+
+      if (!rawRows || rawRows.length === 0) {
+        return res.status(400).json({ success: false, message: 'Uploaded file contains no data rows.' });
+      }
+
+      const mappedRows: PayrollBulkRowInput[] = rawRows
+        .map((r, idx) => {
+          const polNo = String(pickCell(r, ['POL_NO', 'POLICY_NO', 'POLICY NUMBER', 'POLNO', 'POLICY']) || '').trim();
+          const payrollCodeVal = pickCell(r, ['PAYROLL_CODE', 'PAYROLL CODE', 'PAYROLL', 'EMPLOYER_CODE']);
+          const insuredName = pickCell(r, ['EMPLOYEE_NAME', 'INSURED_NAME', 'PAS_NAME', 'NAME', 'LIFE_ASSURED']);
+          const dueDate = normalizeExcelDate(pickCell(r, ['DUE_DATE', 'SCHEDULED_DATE', 'NEXT_DUE_DATE', 'DUE DATE']));
+          const paidDate = normalizeExcelDate(pickCell(r, ['PAID_DATE', 'PAYMENT_DATE', 'COLLECTION_DATE', 'PAID DATE'])) || defaultPaidDate;
+          const rawAmt = pickCell(r, ['PAID_AMOUNT', 'AMOUNT', 'PREMIUM_AMOUNT', 'INSTALLMENT_PREM', 'EXPECTED_PREMIUM', 'DEDUCTION_AMOUNT']);
+          const parsedAmt = rawAmt !== undefined && rawAmt !== '' ? Number(String(rawAmt).replace(/,/g, '')) : undefined;
+          const payModeVal = pickCell(r, ['PAY_MODE', 'PAYMENT_MODE', 'MODE']);
+          const txnRef = pickCell(r, ['REFERENCE_NO', 'TRANSACTION_REF', 'PAYMENT_REF', 'REF_NO', 'REFERENCE']);
+          const remarks = pickCell(r, ['REMARKS', 'NOTES', 'NARRATION']);
+
+          return {
+            rowNo: idx + 1,
+            payrollCode: payrollCodeVal ? String(payrollCodeVal).trim().toUpperCase() : expectedPayrollCode,
+            polNo,
+            insuredName: insuredName ? String(insuredName).trim() : undefined,
+            dueDate,
+            paidDate,
+            paidAmount: parsedAmt !== undefined && !isNaN(parsedAmt) ? parsedAmt : undefined,
+            payMode: (payModeVal ? String(payModeVal).trim().toUpperCase() : defaultPayMode) as PayMode,
+            transactionRef: txnRef ? String(txnRef).trim() : undefined,
+            remarks: remarks ? String(remarks).trim() : undefined
+          };
+        })
+        .filter(r => r.polNo || r.insuredName || r.paidAmount);
+
+      const validation = await policyServicingRepository.validateBulkPayrollRows(expectedPayrollCode, mappedRows);
+
+      return res.status(200).json({
+        success: true,
+        fileName: file.originalname,
+        data: validation
+      });
+    } catch (err: any) {
+      console.error('Upload & parse payroll file error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to parse uploaded payroll file'
+      });
+    }
+  },
+
+  async validateBulkPayroll(req: Request, res: Response) {
+    try {
+      const { payrollCode, rows } = req.body;
+      const validation = await policyServicingRepository.validateBulkPayrollRows(
+        payrollCode ? String(payrollCode) : undefined,
+        Array.isArray(rows) ? rows : []
+      );
+      return res.status(200).json({
+        success: true,
+        data: validation
+      });
+    } catch (err: any) {
+      console.error('Validate bulk payroll error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to validate payroll rows'
+      });
+    }
+  },
+
+  async collectBulkPayroll(req: Request, res: Response) {
+    try {
+      const user = (req as any).user?.username || (req as any).user?.userId || 'ADMIN';
+      const result = await policyServicingRepository.processBulkPayrollCollection(req.body, user);
+      return res.status(201).json({
+        success: true,
+        message: `Payroll Bulk Batch ${result.batch.BATCH_NO} processed: ${result.batch.SUCCESS_ROWS} collected, ${result.batch.FAILED_ROWS} failed (Total Collected: $${Number(result.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}).`,
+        data: result
+      });
+    } catch (err: any) {
+      console.error('Collect bulk payroll error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to process bulk payroll collection'
+      });
+    }
+  },
+
+  async getPayrollBatches(req: Request, res: Response) {
+    try {
+      const payrollCode = req.query.payrollCode ? String(req.query.payrollCode) : undefined;
+      const batches = await policyServicingRepository.getPayrollBatches(payrollCode);
+      return res.status(200).json({
+        success: true,
+        count: batches.length,
+        data: batches
+      });
+    } catch (err: any) {
+      console.error('Get payroll batches error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch payroll batches'
+      });
+    }
+  },
+
+  async getPayrollBatchDetail(req: Request, res: Response) {
+    try {
+      const { batchNo } = req.params;
+      const detail = await policyServicingRepository.getPayrollBatchDetail(batchNo);
+      if (!detail) {
+        return res.status(404).json({ success: false, message: `Payroll batch '${batchNo}' not found.` });
+      }
+      return res.status(200).json({
+        success: true,
+        data: detail
+      });
+    } catch (err: any) {
+      console.error('Get payroll batch detail error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch payroll batch detail'
+      });
+    }
+  },
+
+  async downloadPayrollBatchReport(req: Request, res: Response) {
+    try {
+      const { batchNo } = req.params;
+      const format = String(req.query.format || 'xlsx').toLowerCase() === 'csv' ? 'csv' : 'xlsx';
+      const detail = await policyServicingRepository.getPayrollBatchDetail(batchNo);
+      if (!detail) {
+        return res.status(404).json({ success: false, message: `Payroll batch '${batchNo}' not found.` });
+      }
+
+      const rows = detail.items.map(item => ({
+        BATCH_NO: detail.batch.BATCH_NO,
+        ROW_NO: item.ROW_NO,
+        PAYROLL_CODE: item.PAYROLL_CODE || detail.batch.PAYROLL_CODE,
+        POL_NO: item.POL_NO,
+        EMPLOYEE_NAME: item.INSURED_NAME || '',
+        DUE_DATE: item.DUE_DATE || '',
+        PAID_DATE: item.PAID_DATE || '',
+        EXPECTED_AMOUNT: Number(item.EXPECTED_AMOUNT || 0),
+        COLLECTED_AMOUNT: Number(item.PAID_AMOUNT || 0),
+        RECEIPT_NO: item.RECEIPT_NO || '',
+        GL_VOUCHER_NO: item.GL_VOUCHER_NO || '',
+        COMMISSION_NO: item.COMM_NO || '',
+        STATUS: item.STATUS,
+        ERROR_MESSAGE: item.ERROR_MESSAGE || ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 18 }, { wch: 8 }, { wch: 16 }, { wch: 20 }, { wch: 24 },
+        { wch: 13 }, { wch: 13 }, { wch: 15 }, { wch: 16 }, { wch: 18 },
+        { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 36 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Batch_Reconciliation');
+
+      const fileName = `Payroll_Batch_Result_${detail.batch.BATCH_NO}.${format}`;
+      if (format === 'csv') {
+        const csvText = XLSX.utils.sheet_to_csv(ws);
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        return res.status(200).send(csvText);
+      }
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      return res.status(200).send(buf);
+    } catch (err: any) {
+      console.error('Download payroll batch report error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to download batch reconciliation report'
       });
     }
   }

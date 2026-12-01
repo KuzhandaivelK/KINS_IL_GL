@@ -14,7 +14,14 @@ import {
   ReinstatementCalculationResult,
   SurrenderValuationResult,
   LoanEligibilityResult,
-  TxnSource
+  TxnSource,
+  PayMode,
+  PayrollCodeSummary,
+  PayrollDuePolicyRow,
+  PayrollBulkRowInput,
+  PayrollBulkValidationRow,
+  PayrollBulkBatchRecord,
+  PayrollBulkItemRecord
 } from '../types/policyServicing';
 
 export const policyServicingRepository = {
@@ -328,7 +335,8 @@ export const policyServicingRepository = {
             'YYYY-MM-DD'
           ) AS POL_NEXT_DUE_DATE,
           s.PPS_INSTALLMENT_PREM,
-          a.PAS_NAME
+          a.PAS_NAME,
+          a.PAS_PAYROLL_CODE
         FROM T_POLICY_INFO p
         LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
@@ -394,6 +402,8 @@ export const policyServicingRepository = {
           STATUS,
           PAYMENT_STATUS,
           ACTION_STATUS,
+          PAYROLL_CODE,
+          BULK_BATCH_NO,
           REMARKS,
           IS_ACTIVE,
           CREATED_BY,
@@ -415,6 +425,8 @@ export const policyServicingRepository = {
           'ACTIVE',
           'PAID',
           'SETTLED',
+          :payrollCode,
+          :bulkBatchNo,
           :remarks,
           'Y',
           :appUser,
@@ -434,6 +446,8 @@ export const policyServicingRepository = {
           payMode: payload.payMode || 'CASH',
           txnRef: payload.transactionRef || null,
           voucherNo,
+          payrollCode: (payload.payrollCode || pol.PAS_PAYROLL_CODE || null),
+          bulkBatchNo: payload.bulkBatchNo || null,
           remarks: payload.remarks || 'Renewal Premium Collection',
           appUser
         },
@@ -875,6 +889,8 @@ export const policyServicingRepository = {
           r.GL_VOUCHER_NO,
           r.GL_POSTED_YN,
           r.STATUS,
+          r.PAYROLL_CODE,
+          r.BULK_BATCH_NO,
           r.REMARKS,
           r.IS_ACTIVE,
           r.CREATED_BY,
@@ -923,6 +939,8 @@ export const policyServicingRepository = {
           r.GL_VOUCHER_NO,
           r.GL_POSTED_YN,
           r.STATUS,
+          r.PAYROLL_CODE,
+          r.BULK_BATCH_NO,
           r.REMARKS,
           r.IS_ACTIVE,
           r.CREATED_BY,
@@ -2466,6 +2484,951 @@ export const policyServicingRepository = {
 
       const res = await connection.execute<GLJournalEntryRecord>(sql, binds);
       return res.rows || [];
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  // ===========================================================================
+  // 7. PAYROLL BULK PREMIUM COLLECTION (IL MODULE)
+  // ===========================================================================
+
+  /**
+   * List all distinct Payroll Codes configured across IL Policies & Proposals
+   * with employee policy counts, sum assured, and installment totals.
+   */
+  async getPayrollCodes(): Promise<PayrollCodeSummary[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const sql = `
+        WITH all_codes AS (
+          SELECT UPPER(TRIM(PAS_PAYROLL_CODE)) AS PAYROLL_CODE
+          FROM T_POLICY_ASSURED
+          WHERE PAS_PAYROLL_CODE IS NOT NULL AND TRIM(PAS_PAYROLL_CODE) IS NOT NULL
+          UNION
+          SELECT UPPER(TRIM(PAS_PAYROLL_CODE)) AS PAYROLL_CODE
+          FROM T_PROPOSAL_ASSURED
+          WHERE PAS_PAYROLL_CODE IS NOT NULL AND TRIM(PAS_PAYROLL_CODE) IS NOT NULL
+        ),
+        pol_stats AS (
+          SELECT
+            UPPER(TRIM(a.PAS_PAYROLL_CODE)) AS PAYROLL_CODE,
+            COUNT(p.POL_NO) AS POLICY_COUNT,
+            SUM(CASE WHEN p.POL_STATUS IN ('IN_FORCE', 'APPROVED', 'LAPSED') THEN 1 ELSE 0 END) AS IN_FORCE_COUNT,
+            SUM(NVL(p.POL_SUM_ASSURED, 0)) AS TOTAL_SUM_ASSURED,
+            SUM(CASE WHEN p.POL_STATUS IN ('IN_FORCE', 'APPROVED', 'LAPSED')
+                     THEN NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, 0))
+                     ELSE 0 END) AS TOTAL_INSTALLMENT_PREM,
+            SUM(CASE WHEN p.POL_STATUS IN ('IN_FORCE', 'APPROVED', 'LAPSED')
+                     AND NOT EXISTS (
+                       SELECT 1 FROM T_POLICY_PREMIUM_RECEIPT r
+                       WHERE r.POL_NO = p.POL_NO
+                         AND r.RECEIPT_TYPE = 'RPR'
+                         AND r.STATUS = 'ACTIVE'
+                         AND r.IS_ACTIVE = 'Y'
+                         AND TRUNC(r.DUE_DATE) = TRUNC(NVL(
+                           p.POL_NEXT_DUE_DATE,
+                           ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                             CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)
+                         ))
+                     ) THEN 1 ELSE 0 END) AS DUE_COUNT
+          FROM T_POLICY_INFO p
+          INNER JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+          LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+          WHERE a.PAS_PAYROLL_CODE IS NOT NULL AND TRIM(a.PAS_PAYROLL_CODE) IS NOT NULL
+          GROUP BY UPPER(TRIM(a.PAS_PAYROLL_CODE))
+        ),
+        prop_stats AS (
+          SELECT UPPER(TRIM(PAS_PAYROLL_CODE)) AS PAYROLL_CODE, COUNT(*) AS PROPOSAL_COUNT
+          FROM T_PROPOSAL_ASSURED
+          WHERE PAS_PAYROLL_CODE IS NOT NULL AND TRIM(PAS_PAYROLL_CODE) IS NOT NULL
+          GROUP BY UPPER(TRIM(PAS_PAYROLL_CODE))
+        )
+        SELECT
+          c.PAYROLL_CODE,
+          NVL(ps.POLICY_COUNT, 0) AS POLICY_COUNT,
+          NVL(ps.IN_FORCE_COUNT, 0) AS IN_FORCE_COUNT,
+          NVL(prs.PROPOSAL_COUNT, 0) AS PROPOSAL_COUNT,
+          NVL(ps.TOTAL_SUM_ASSURED, 0) AS TOTAL_SUM_ASSURED,
+          NVL(ps.TOTAL_INSTALLMENT_PREM, 0) AS TOTAL_INSTALLMENT_PREM,
+          NVL(ps.DUE_COUNT, 0) AS DUE_COUNT
+        FROM all_codes c
+        LEFT JOIN pol_stats ps ON ps.PAYROLL_CODE = c.PAYROLL_CODE
+        LEFT JOIN prop_stats prs ON prs.PAYROLL_CODE = c.PAYROLL_CODE
+        ORDER BY c.PAYROLL_CODE ASC
+      `;
+      const res = await connection.execute<PayrollCodeSummary>(sql, {}, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      return res.rows || [];
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Fetch all IL policies & their next due premiums for a Payroll Code (or 'ALL' payroll-enrolled policies)
+   */
+  async getPayrollDuePolicies(
+    payrollCode?: string,
+    asOfDate?: string
+  ): Promise<{
+    payrollCode: string;
+    asOfDate: string;
+    summary: {
+      totalEmployees: number;
+      dueCount: number;
+      overdueCount: number;
+      alreadyPaidCount: number;
+      totalDueAmount: number;
+      totalSumAssured: number;
+    };
+    rows: PayrollDuePolicyRow[];
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const targetCode = payrollCode && payrollCode.trim() ? payrollCode.trim().toUpperCase() : 'ALL';
+      const refDate = asOfDate && asOfDate.trim() ? asOfDate.trim().slice(0, 10) : new Date().toISOString().slice(0, 10);
+
+      let sql = `
+        SELECT
+          p.POL_NO,
+          p.PROP_NO,
+          UPPER(TRIM(a.PAS_PAYROLL_CODE)) AS PAYROLL_CODE,
+          a.PAS_NAME AS INSURED_NAME,
+          a.PAS_ID_NO AS ID_NO,
+          a.PAS_MOBILE AS MOBILE,
+          p.POL_PROD_CODE AS PROD_CODE,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+          p.POL_STATUS,
+          p.POL_PAY_FREQ AS PAY_FREQ,
+          NVL(p.POL_SUM_ASSURED, 0) AS SUM_ASSURED,
+          NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, 0)) AS INSTALLMENT_PREM,
+          TO_CHAR(
+            NVL(
+              p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(
+                NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ
+                  WHEN 'MONTHLY' THEN 1
+                  WHEN 'QUARTERLY' THEN 3
+                  WHEN 'SEMI_ANNUAL' THEN 6
+                  ELSE 12
+                END
+              )
+            ),
+            'YYYY-MM-DD'
+          ) AS NEXT_DUE_DATE,
+          TO_CHAR(p.POL_LAST_PREM_DATE, 'YYYY-MM-DD') AS LAST_PREM_DATE,
+          NVL(p.POL_TOTAL_PREM_PAID, 0) AS TOTAL_PREM_PAID,
+          (
+            SELECT COUNT(1)
+            FROM T_POLICY_PREMIUM_RECEIPT r
+            WHERE r.POL_NO = p.POL_NO
+              AND r.RECEIPT_TYPE = 'RPR'
+              AND r.STATUS = 'ACTIVE'
+              AND r.IS_ACTIVE = 'Y'
+              AND TRUNC(r.DUE_DATE) = TRUNC(
+                NVL(
+                  p.POL_NEXT_DUE_DATE,
+                  ADD_MONTHS(
+                    NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                    CASE p.POL_PAY_FREQ
+                      WHEN 'MONTHLY' THEN 1
+                      WHEN 'QUARTERLY' THEN 3
+                      WHEN 'SEMI_ANNUAL' THEN 6
+                      ELSE 12
+                    END
+                  )
+                )
+              )
+          ) AS PAID_CNT,
+          TRUNC(TO_DATE(:refDate, 'YYYY-MM-DD')) - TRUNC(
+            NVL(
+              p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(
+                NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ
+                  WHEN 'MONTHLY' THEN 1
+                  WHEN 'QUARTERLY' THEN 3
+                  WHEN 'SEMI_ANNUAL' THEN 6
+                  ELSE 12
+                END
+              )
+            )
+          ) AS DAYS_DIFF
+        FROM T_POLICY_INFO p
+        INNER JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+        WHERE a.PAS_PAYROLL_CODE IS NOT NULL
+          AND TRIM(a.PAS_PAYROLL_CODE) IS NOT NULL
+          AND p.POL_STATUS IN ('IN_FORCE', 'APPROVED', 'LAPSED')
+      `;
+
+      const binds: Record<string, any> = { refDate };
+      if (targetCode !== 'ALL') {
+        sql += ` AND UPPER(TRIM(a.PAS_PAYROLL_CODE)) = :targetCode`;
+        binds.targetCode = targetCode;
+      }
+
+      sql += ` ORDER BY UPPER(TRIM(a.PAS_PAYROLL_CODE)), p.POL_NO`;
+
+      const res = await connection.execute<any>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      const rows: PayrollDuePolicyRow[] = (res.rows || []).map((r: any) => {
+        const alreadyPaid = Number(r.PAID_CNT || 0) > 0;
+        const daysDiff = Number(r.DAYS_DIFF || 0);
+        let dueStatus: PayrollDuePolicyRow['DUE_STATUS'] = 'UPCOMING';
+        if (alreadyPaid) dueStatus = 'PAID';
+        else if (daysDiff > 0) dueStatus = 'OVERDUE';
+        else if (daysDiff === 0) dueStatus = 'DUE_TODAY';
+        else dueStatus = 'UPCOMING';
+
+        return {
+          POL_NO: r.POL_NO,
+          PROP_NO: r.PROP_NO,
+          PAYROLL_CODE: r.PAYROLL_CODE,
+          INSURED_NAME: r.INSURED_NAME || 'Unknown',
+          ID_NO: r.ID_NO || null,
+          MOBILE: r.MOBILE || null,
+          PROD_CODE: r.PROD_CODE,
+          PROD_NAME: r.PROD_NAME,
+          POL_STATUS: r.POL_STATUS,
+          PAY_FREQ: r.PAY_FREQ,
+          SUM_ASSURED: Number(r.SUM_ASSURED || 0),
+          INSTALLMENT_PREM: Number(r.INSTALLMENT_PREM || 0),
+          NEXT_DUE_DATE: r.NEXT_DUE_DATE,
+          LAST_PREM_DATE: r.LAST_PREM_DATE || null,
+          TOTAL_PREM_PAID: Number(r.TOTAL_PREM_PAID || 0),
+          ALREADY_PAID_FOR_DUE: alreadyPaid,
+          DUE_STATUS: dueStatus,
+          DAYS_OVERDUE: daysDiff > 0 ? daysDiff : 0
+        };
+      });
+
+      const dueRows = rows.filter(r => !r.ALREADY_PAID_FOR_DUE);
+      return {
+        payrollCode: targetCode,
+        asOfDate: refDate,
+        summary: {
+          totalEmployees: rows.length,
+          dueCount: dueRows.length,
+          overdueCount: rows.filter(r => r.DUE_STATUS === 'OVERDUE').length,
+          alreadyPaidCount: rows.filter(r => r.ALREADY_PAID_FOR_DUE).length,
+          totalDueAmount: Math.round(dueRows.reduce((s, r) => s + r.INSTALLMENT_PREM, 0) * 100) / 100,
+          totalSumAssured: Math.round(rows.reduce((s, r) => s + r.SUM_ASSURED, 0) * 100) / 100
+        },
+        rows
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Assign or update Payroll Code on existing IL Policies (and their source Proposals)
+   */
+  async assignPayrollCodeToPolicies(
+    payrollCode: string,
+    polNos: string[],
+    appUser: string = 'ADMIN'
+  ): Promise<{ updatedCount: number; payrollCode: string }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = payrollCode.trim().toUpperCase();
+      if (!code) throw new Error('Payroll code is required.');
+      if (!polNos || polNos.length === 0) throw new Error('At least one Policy Number must be selected.');
+
+      let updatedCount = 0;
+      for (const rawPol of polNos) {
+        const polNo = String(rawPol).trim();
+        if (!polNo) continue;
+        const r1 = await connection.execute(
+          `UPDATE T_POLICY_ASSURED
+           SET PAS_PAYROLL_CODE = :code, MODIFIED_BY = :appUser, MODIFIED_ON = SYSDATE
+           WHERE POL_NO = :polNo`,
+          { code, appUser: appUser.substring(0, 26), polNo },
+          { autoCommit: false }
+        );
+        if ((r1.rowsAffected || 0) > 0) {
+          updatedCount += r1.rowsAffected || 0;
+          await connection.execute(
+            `UPDATE T_PROPOSAL_ASSURED
+             SET PAS_PAYROLL_CODE = :code, MODIFIED_BY = :appUser, MODIFIED_ON = SYSDATE
+             WHERE PROP_NO IN (SELECT PROP_NO FROM T_POLICY_INFO WHERE POL_NO = :polNo)`,
+            { code, appUser: appUser.substring(0, 26), polNo },
+            { autoCommit: false }
+          );
+        }
+      }
+
+      await connection.commit();
+      return { updatedCount, payrollCode: code };
+    } catch (err) {
+      if (connection) await connection.rollback();
+      throw err;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Validate a batch of uploaded or manually selected Payroll rows before posting
+   */
+  async validateBulkPayrollRows(
+    expectedPayrollCode: string | undefined,
+    rows: PayrollBulkRowInput[]
+  ): Promise<{
+    summary: {
+      totalRows: number;
+      readyCount: number;
+      duplicateCount: number;
+      invalidCount: number;
+      totalReadyAmount: number;
+    };
+    rows: PayrollBulkValidationRow[];
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const filterCode = expectedPayrollCode && expectedPayrollCode.trim() && expectedPayrollCode.trim().toUpperCase() !== 'ALL'
+        ? expectedPayrollCode.trim().toUpperCase()
+        : null;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const seenKeys = new Set<string>();
+      const results: PayrollBulkValidationRow[] = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const input = rows[i];
+        const rowNo = input.rowNo || i + 1;
+        const polNo = String(input.polNo || '').trim().toUpperCase();
+        const paidDate = (input.paidDate && String(input.paidDate).trim().slice(0, 10)) || todayStr;
+        const payMode: PayMode = (['CASH', 'CHEQUE', 'BANK_TRANSFER', 'CARD', 'PAYROLL'].includes(
+          String(input.payMode || 'PAYROLL').toUpperCase()
+        )
+          ? String(input.payMode || 'PAYROLL').toUpperCase()
+          : 'PAYROLL') as PayMode;
+
+        if (!polNo) {
+          results.push({
+            rowNo,
+            polNo: '',
+            payrollCode: String(input.payrollCode || filterCode || '').toUpperCase(),
+            insuredName: input.insuredName || '',
+            prodName: '',
+            polStatus: '',
+            dueDate: input.dueDate || '',
+            expectedDueDate: '',
+            expectedAmount: 0,
+            paidAmount: Number(input.paidAmount || 0),
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: 'Missing Policy Number'
+          });
+          continue;
+        }
+
+        const polRes = await connection.execute<any>(
+          `SELECT
+             p.POL_NO,
+             p.POL_STATUS,
+             p.POL_PAY_FREQ,
+             NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, 0)) AS INSTALLMENT_PREM,
+             NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+             a.PAS_NAME,
+             UPPER(TRIM(a.PAS_PAYROLL_CODE)) AS PAS_PAYROLL_CODE,
+             TO_CHAR(
+               NVL(
+                 p.POL_NEXT_DUE_DATE,
+                 ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                   CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)
+               ),
+               'YYYY-MM-DD'
+             ) AS NEXT_DUE_DATE
+           FROM T_POLICY_INFO p
+           LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+           LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+           LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+           WHERE UPPER(p.POL_NO) = :polNo`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (!polRes.rows || polRes.rows.length === 0) {
+          results.push({
+            rowNo,
+            polNo,
+            payrollCode: String(input.payrollCode || filterCode || '').toUpperCase(),
+            insuredName: input.insuredName || '',
+            prodName: '',
+            polStatus: 'NOT_FOUND',
+            dueDate: input.dueDate || '',
+            expectedDueDate: '',
+            expectedAmount: 0,
+            paidAmount: Number(input.paidAmount || 0),
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Policy '${polNo}' not found in Individual Life policy register`
+          });
+          continue;
+        }
+
+        const pol = polRes.rows[0];
+        const polPayrollCode = pol.PAS_PAYROLL_CODE || '';
+        const inputPayrollCode = input.payrollCode ? String(input.payrollCode).trim().toUpperCase() : polPayrollCode;
+        const expectedDueDate: string = pol.NEXT_DUE_DATE || todayStr;
+        const dueDate: string = (input.dueDate && String(input.dueDate).trim().slice(0, 10)) || expectedDueDate;
+        const expectedAmount = Number(pol.INSTALLMENT_PREM || 0);
+        const paidAmount = input.paidAmount !== undefined && input.paidAmount !== null && !isNaN(Number(input.paidAmount))
+          ? Number(input.paidAmount)
+          : expectedAmount;
+
+        // Check eligibility
+        if (!['IN_FORCE', 'APPROVED', 'LAPSED'].includes(pol.POL_STATUS)) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode || inputPayrollCode,
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Policy status is '${pol.POL_STATUS}' (must be IN_FORCE, APPROVED, or LAPSED)`
+          });
+          continue;
+        }
+
+        // Check Payroll Code match
+        if (filterCode && polPayrollCode !== filterCode) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode || '(Unassigned)',
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Payroll Code mismatch: policy belongs to '${polPayrollCode || 'NONE'}', expected '${filterCode}'`
+          });
+          continue;
+        }
+
+        if (!polPayrollCode) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: '(Unassigned)',
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Policy '${pol.POL_NO}' does not have a Payroll Code assigned in T_POLICY_ASSURED`
+          });
+          continue;
+        }
+
+        // Check duplicate within same uploaded file
+        const dupKey = `${pol.POL_NO}::${dueDate}`;
+        if (seenKeys.has(dupKey)) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode,
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'DUPLICATE',
+            reason: `Duplicate entry in batch for Policy '${pol.POL_NO}' and Due Date ${dueDate}`
+          });
+          continue;
+        }
+        seenKeys.add(dupKey);
+
+        // Check already collected in DB for same Due Date
+        const dupRes = await connection.execute<{ CNT: number }>(
+          `SELECT COUNT(1) AS CNT
+           FROM T_POLICY_PREMIUM_RECEIPT
+           WHERE POL_NO = :polNo
+             AND RECEIPT_TYPE = 'RPR'
+             AND STATUS = 'ACTIVE'
+             AND IS_ACTIVE = 'Y'
+             AND TRUNC(DUE_DATE) = TO_DATE(:dueDate, 'YYYY-MM-DD')`,
+          { polNo: pol.POL_NO, dueDate },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        if (Number(dupRes.rows?.[0]?.CNT || 0) > 0) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode,
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'DUPLICATE',
+            reason: `Renewal premium already collected for scheduled date ${dueDate}. Next due is ${expectedDueDate}.`
+          });
+          continue;
+        }
+
+        // Check due date matches expected Next Due Date
+        if (dueDate !== expectedDueDate) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode,
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Due date mismatch: file has ${dueDate}, policy's current next due date is ${expectedDueDate}`
+          });
+          continue;
+        }
+
+        // Check amount validity
+        if (paidAmount <= 0 || Math.abs(paidAmount - expectedAmount) > 0.05) {
+          results.push({
+            rowNo,
+            polNo: pol.POL_NO,
+            payrollCode: polPayrollCode,
+            insuredName: pol.PAS_NAME || '',
+            prodName: pol.PROD_NAME || '',
+            polStatus: pol.POL_STATUS,
+            dueDate,
+            expectedDueDate,
+            expectedAmount,
+            paidAmount,
+            paidDate,
+            payMode,
+            transactionRef: input.transactionRef || '',
+            remarks: input.remarks || '',
+            valid: false,
+            status: 'INVALID',
+            reason: `Amount mismatch: expected ${expectedAmount.toFixed(2)}, uploaded ${paidAmount.toFixed(2)}`
+          });
+          continue;
+        }
+
+        results.push({
+          rowNo,
+          polNo: pol.POL_NO,
+          payrollCode: polPayrollCode,
+          insuredName: pol.PAS_NAME || '',
+          prodName: pol.PROD_NAME || '',
+          polStatus: pol.POL_STATUS,
+          dueDate,
+          expectedDueDate,
+          expectedAmount,
+          paidAmount,
+          paidDate,
+          payMode,
+          transactionRef: input.transactionRef || '',
+          remarks: input.remarks || `Bulk Payroll Collection (${polPayrollCode})`,
+          valid: true,
+          status: 'READY',
+          reason: 'Validated & ready for bulk collection'
+        });
+      }
+
+      const readyRows = results.filter(r => r.valid);
+      return {
+        summary: {
+          totalRows: results.length,
+          readyCount: readyRows.length,
+          duplicateCount: results.filter(r => r.status === 'DUPLICATE').length,
+          invalidCount: results.filter(r => r.status === 'INVALID').length,
+          totalReadyAmount: Math.round(readyRows.reduce((s, r) => s + r.paidAmount, 0) * 100) / 100
+        },
+        rows: results
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Execute Bulk Payroll Premium Collection for validated rows.
+   * Persists T_PAYROLL_BULK_BATCH and T_PAYROLL_BULK_ITEM, creates individual RPR receipts,
+   * posts balanced GL journals, advances next due dates, syncs schedule, and auto-posts RN commissions!
+   */
+  async processBulkPayrollCollection(
+    payload: {
+      payrollCode: string;
+      payMode?: PayMode;
+      paymentRef?: string;
+      paidDate?: string;
+      sourceType: 'DIRECT' | 'UPLOAD';
+      fileName?: string;
+      remarks?: string;
+      rows: PayrollBulkRowInput[];
+    },
+    appUser: string = 'ADMIN'
+  ): Promise<{ batch: PayrollBulkBatchRecord; items: PayrollBulkItemRecord[] }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      if (!payload.rows || payload.rows.length === 0) {
+        throw new Error('No payroll rows provided for bulk collection.');
+      }
+
+      connection = await getConnection();
+      const batchPayrollCode = (payload.payrollCode || payload.rows[0]?.payrollCode || 'MULTI').trim().toUpperCase();
+      const defaultPayMode: PayMode = payload.payMode || 'PAYROLL';
+      const defaultPaidDate = payload.paidDate ? payload.paidDate.slice(0, 10) : new Date().toISOString().slice(0, 10);
+
+      // 1. Allocate Batch ID & Number
+      const seqRes = await connection.execute<{ NEXTVAL: number }>(
+        `SELECT SEQ_PAYROLL_BATCH_ID.NEXTVAL AS NEXTVAL FROM DUAL`,
+        {},
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const batchId = Number(seqRes.rows?.[0]?.NEXTVAL || 1);
+      const d = new Date();
+      const ym = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const batchNo = `PRB-${ym}-${String(batchId).padStart(5, '0')}`;
+
+      // 2. Insert Initial Batch Header
+      await connection.execute(
+        `INSERT INTO T_PAYROLL_BULK_BATCH (
+           BATCH_ID, BATCH_NO, PAYROLL_CODE, COLLECTION_DATE, PAY_MODE, PAYMENT_REF,
+           SOURCE_TYPE, FILE_NAME, TOTAL_ROWS, SUCCESS_ROWS, FAILED_ROWS,
+           TOTAL_DUE_AMOUNT, TOTAL_COLLECTED_AMOUNT, STATUS, REMARKS, CREATED_BY, CREATED_ON
+         ) VALUES (
+           :batchId, :batchNo, :payrollCode, TO_DATE(:collDate, 'YYYY-MM-DD'), :payMode, :payRef,
+           :sourceType, :fileName, :totalRows, 0, 0,
+           0, 0, 'PROCESSING', :remarks, :appUser, SYSDATE
+         )`,
+        {
+          batchId,
+          batchNo,
+          payrollCode: batchPayrollCode,
+          collDate: defaultPaidDate,
+          payMode: defaultPayMode,
+          payRef: payload.paymentRef || batchNo,
+          sourceType: payload.sourceType || 'DIRECT',
+          fileName: payload.fileName || null,
+          totalRows: payload.rows.length,
+          remarks: payload.remarks || `Bulk Payroll Collection for ${batchPayrollCode}`,
+          appUser: appUser.substring(0, 40)
+        },
+        { autoCommit: true }
+      );
+
+      // 3. Process each row individually so valid employees succeed even if one row fails
+      let successRows = 0;
+      let failedRows = 0;
+      let totalDueAmount = 0;
+      let totalCollectedAmount = 0;
+
+      for (let i = 0; i < payload.rows.length; i++) {
+        const row = payload.rows[i];
+        const rowNo = row.rowNo || i + 1;
+        const polNo = String(row.polNo || '').trim().toUpperCase();
+        const rowPayrollCode = (row.payrollCode || batchPayrollCode).trim().toUpperCase();
+        const rowPaidDate = row.paidDate ? String(row.paidDate).trim().slice(0, 10) : defaultPaidDate;
+        const rowDueDate = row.dueDate ? String(row.dueDate).trim().slice(0, 10) : undefined;
+        const rowPayMode: PayMode = row.payMode || defaultPayMode;
+        const rowTxnRef = row.transactionRef || payload.paymentRef || batchNo;
+        const expectedAmt = Number(row.paidAmount || 0);
+        totalDueAmount += expectedAmt;
+
+        let itemStatus: 'COLLECTED' | 'FAILED' = 'FAILED';
+        let receiptNo: string | null = null;
+        let glVoucherNo: string | null = null;
+        let commNo: string | null = null;
+        let collectedAmt = 0;
+        let insuredName = row.insuredName || '';
+        let resolvedDueDate = rowDueDate || defaultPaidDate;
+        let errorMsg: string | null = null;
+
+        try {
+          if (!polNo) throw new Error('Missing Policy Number');
+
+          // Look up insured name / expected due date if missing
+          const infoRes = await connection.execute<any>(
+            `SELECT a.PAS_NAME, a.PAS_PAYROLL_CODE,
+                    NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, 0)) AS INSTALLMENT_PREM,
+                    TO_CHAR(NVL(p.POL_NEXT_DUE_DATE, ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                      CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)), 'YYYY-MM-DD') AS NEXT_DUE_DATE
+             FROM T_POLICY_INFO p
+             LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+             LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+             WHERE UPPER(p.POL_NO) = :polNo`,
+            { polNo },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+          );
+          const polInfo = infoRes.rows?.[0];
+          if (!polInfo) throw new Error(`Policy '${polNo}' not found.`);
+          insuredName = polInfo.PAS_NAME || insuredName;
+          resolvedDueDate = rowDueDate || polInfo.NEXT_DUE_DATE || defaultPaidDate;
+          const actualExpected = Number(polInfo.INSTALLMENT_PREM || expectedAmt || 0);
+
+          if (row.paidAmount !== undefined && row.paidAmount !== null && Math.abs(Number(row.paidAmount) - actualExpected) > 0.05) {
+            throw new Error(`Paid amount (${Number(row.paidAmount).toFixed(2)}) does not match policy installment (${actualExpected.toFixed(2)}).`);
+          }
+
+          const rprResult = await this.recordRenewalPremium(
+            {
+              polNo,
+              payMode: rowPayMode,
+              scheduledDate: resolvedDueDate,
+              paidDate: rowPaidDate,
+              transactionRef: rowTxnRef,
+              remarks: row.remarks || `Bulk Payroll Batch ${batchNo} (${rowPayrollCode})`,
+              payrollCode: polInfo.PAS_PAYROLL_CODE || rowPayrollCode,
+              bulkBatchNo: batchNo
+            },
+            appUser
+          );
+
+          itemStatus = 'COLLECTED';
+          receiptNo = rprResult.receipt.RECEIPT_NO;
+          glVoucherNo = rprResult.voucherNo;
+          commNo = rprResult.autoCommission?.commission?.COMM_NO || null;
+          collectedAmt = Number(rprResult.receipt.TOTAL_PAID || actualExpected);
+          successRows++;
+          totalCollectedAmount += collectedAmt;
+        } catch (rowErr: any) {
+          itemStatus = 'FAILED';
+          errorMsg = String(rowErr?.message || 'Collection failed').substring(0, 480);
+          failedRows++;
+        }
+
+        // Persist line item outcome
+        await connection.execute(
+          `INSERT INTO T_PAYROLL_BULK_ITEM (
+             ITEM_ID, BATCH_ID, BATCH_NO, ROW_NO, PAYROLL_CODE, POL_NO, INSURED_NAME,
+             DUE_DATE, PAID_DATE, EXPECTED_AMOUNT, PAID_AMOUNT,
+             RECEIPT_NO, GL_VOUCHER_NO, COMM_NO, STATUS, ERROR_MESSAGE, CREATED_ON
+           ) VALUES (
+             SEQ_PAYROLL_ITEM_ID.NEXTVAL, :batchId, :batchNo, :rowNo, :payrollCode, :polNo, :insuredName,
+             TO_DATE(:dueDate, 'YYYY-MM-DD'), TO_DATE(:paidDate, 'YYYY-MM-DD'), :expectedAmt, :paidAmt,
+             :receiptNo, :glVoucherNo, :commNo, :status, :errorMsg, SYSDATE
+           )`,
+          {
+            batchId,
+            batchNo,
+            rowNo,
+            payrollCode: rowPayrollCode,
+            polNo: polNo || 'UNKNOWN',
+            insuredName: insuredName || null,
+            dueDate: resolvedDueDate,
+            paidDate: rowPaidDate,
+            expectedAmt,
+            paidAmt: collectedAmt,
+            receiptNo,
+            glVoucherNo,
+            commNo,
+            status: itemStatus,
+            errorMsg
+          },
+          { autoCommit: true }
+        );
+      }
+
+      // 4. Finalize Batch Header
+      const finalStatus =
+        successRows === payload.rows.length
+          ? 'COMPLETED'
+          : successRows > 0
+          ? 'PARTIAL'
+          : 'FAILED';
+
+      await connection.execute(
+        `UPDATE T_PAYROLL_BULK_BATCH
+         SET SUCCESS_ROWS = :successRows,
+             FAILED_ROWS = :failedRows,
+             TOTAL_DUE_AMOUNT = :totalDueAmount,
+             TOTAL_COLLECTED_AMOUNT = :totalCollectedAmount,
+             STATUS = :finalStatus
+         WHERE BATCH_ID = :batchId`,
+        {
+          successRows,
+          failedRows,
+          totalDueAmount: Math.round(totalDueAmount * 100) / 100,
+          totalCollectedAmount: Math.round(totalCollectedAmount * 100) / 100,
+          finalStatus,
+          batchId
+        },
+        { autoCommit: true }
+      );
+
+      const detail = await this.getPayrollBatchDetail(batchNo);
+      return detail!;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * List historical Payroll Bulk Collection batches
+   */
+  async getPayrollBatches(payrollCode?: string): Promise<PayrollBulkBatchRecord[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      let sql = `
+        SELECT
+          BATCH_ID,
+          BATCH_NO,
+          PAYROLL_CODE,
+          TO_CHAR(COLLECTION_DATE, 'YYYY-MM-DD') AS COLLECTION_DATE,
+          PAY_MODE,
+          PAYMENT_REF,
+          SOURCE_TYPE,
+          FILE_NAME,
+          TOTAL_ROWS,
+          SUCCESS_ROWS,
+          FAILED_ROWS,
+          TOTAL_DUE_AMOUNT,
+          TOTAL_COLLECTED_AMOUNT,
+          STATUS,
+          REMARKS,
+          CREATED_BY,
+          TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+        FROM T_PAYROLL_BULK_BATCH
+        WHERE 1=1
+      `;
+      const binds: any = {};
+      if (payrollCode && payrollCode.trim() && payrollCode.trim().toUpperCase() !== 'ALL') {
+        sql += ` AND UPPER(PAYROLL_CODE) = UPPER(:payrollCode)`;
+        binds.payrollCode = payrollCode.trim();
+      }
+      sql += ` ORDER BY BATCH_ID DESC`;
+      const res = await connection.execute<PayrollBulkBatchRecord>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      return res.rows || [];
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Fetch Payroll Bulk Batch Header & Itemized Reconciliation Details
+   */
+  async getPayrollBatchDetail(
+    batchNo: string
+  ): Promise<{ batch: PayrollBulkBatchRecord; items: PayrollBulkItemRecord[] } | null> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const hdrRes = await connection.execute<PayrollBulkBatchRecord>(
+        `SELECT
+           BATCH_ID,
+           BATCH_NO,
+           PAYROLL_CODE,
+           TO_CHAR(COLLECTION_DATE, 'YYYY-MM-DD') AS COLLECTION_DATE,
+           PAY_MODE,
+           PAYMENT_REF,
+           SOURCE_TYPE,
+           FILE_NAME,
+           TOTAL_ROWS,
+           SUCCESS_ROWS,
+           FAILED_ROWS,
+           TOTAL_DUE_AMOUNT,
+           TOTAL_COLLECTED_AMOUNT,
+           STATUS,
+           REMARKS,
+           CREATED_BY,
+           TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+         FROM T_PAYROLL_BULK_BATCH
+         WHERE BATCH_NO = :batchNo`,
+        { batchNo: batchNo.trim() },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (!hdrRes.rows || hdrRes.rows.length === 0) return null;
+
+      const itemsRes = await connection.execute<PayrollBulkItemRecord>(
+        `SELECT
+           ITEM_ID,
+           BATCH_ID,
+           BATCH_NO,
+           ROW_NO,
+           PAYROLL_CODE,
+           POL_NO,
+           INSURED_NAME,
+           TO_CHAR(DUE_DATE, 'YYYY-MM-DD') AS DUE_DATE,
+           TO_CHAR(PAID_DATE, 'YYYY-MM-DD') AS PAID_DATE,
+           EXPECTED_AMOUNT,
+           PAID_AMOUNT,
+           RECEIPT_NO,
+           GL_VOUCHER_NO,
+           COMM_NO,
+           STATUS,
+           ERROR_MESSAGE,
+           TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+         FROM T_PAYROLL_BULK_ITEM
+         WHERE BATCH_NO = :batchNo
+         ORDER BY ROW_NO ASC, ITEM_ID ASC`,
+        { batchNo: batchNo.trim() },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      return {
+        batch: hdrRes.rows[0],
+        items: itemsRes.rows || []
+      };
     } finally {
       if (connection) await releaseConnection(connection);
     }

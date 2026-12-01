@@ -108,7 +108,8 @@ const emptyFormData: ProposalFormData = {
     PAS_HEIGHT_CM: 175,
     PAS_WEIGHT_KG: 70,
     PAS_BMI: 22.9,
-    PAS_MEDICAL_HISTORY: 'No significant past medical conditions.'
+    PAS_MEDICAL_HISTORY: 'No significant past medical conditions.',
+    PAS_PAYROLL_CODE: ''
   },
   riders: [],
   discLoads: [],
@@ -1449,6 +1450,30 @@ export const ProposalPage: React.FC = () => {
                       }))}
                       className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm"
                     />
+                  </div>
+
+                  <div className="md:col-span-3 p-4 bg-blue-50/60 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="flex-1">
+                      <label className="block text-xs font-bold text-blue-900 uppercase tracking-wider mb-1">
+                        Payroll Code (For Employer Bulk Premium Collection)
+                      </label>
+                      <p className="text-[11px] text-blue-700">
+                        Assign an employer/corporate payroll code if this employee&apos;s Individual Life premiums will be collected via bulk payroll deduction.
+                      </p>
+                    </div>
+                    <div className="w-full sm:w-72">
+                      <input
+                        type="text"
+                        maxLength={50}
+                        placeholder="e.g. PAY-CORP-001"
+                        value={formData.assured.PAS_PAYROLL_CODE || ''}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_PAYROLL_CODE: e.target.value.toUpperCase() }
+                        }))}
+                        className="w-full px-3.5 py-2.5 bg-white border border-blue-300 rounded-lg text-sm font-mono font-semibold text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
                   </div>
                 </div>
 

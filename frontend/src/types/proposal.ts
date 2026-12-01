@@ -63,6 +63,7 @@ export interface ProposalAssured {
   PAS_WEIGHT_KG?: number | null;
   PAS_BMI?: number | null;
   PAS_MEDICAL_HISTORY?: string;
+  PAS_PAYROLL_CODE?: string;
 }
 
 export interface ProposalRider {

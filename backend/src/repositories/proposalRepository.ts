@@ -168,6 +168,7 @@ export const proposalRepository = {
           a.PAS_WEIGHT_KG,
           a.PAS_BMI,
           a.PAS_MEDICAL_HISTORY,
+          a.PAS_PAYROLL_CODE,
           a.IS_ACTIVE,
           a.CREATED_BY,
           TO_CHAR(a.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON,
@@ -622,14 +623,14 @@ export const proposalRepository = {
           PAS_ID, PROP_NO, PROP_UID, PAS_NAME, PAS_DOB, PAS_AGE,
           PAS_GENDER, PAS_OCCUPATION, PAS_ANN_INCOME, PAS_ID_TYPE, PAS_ID_NO,
           PAS_MOBILE, PAS_EMAIL, PAS_ADDRESS, PAS_SMOKER_YN, PAS_HIV_YN,
-          PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY,
+          PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY, PAS_PAYROLL_CODE,
           IS_ACTIVE, CREATED_BY, CREATED_ON
         )
         VALUES (
           SEQ_PAS_ID.NEXTVAL, :propNo, :propUid, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
           :gender, :occupation, :income, :idType, :idNo,
           :mobile, :email, :address, :smokerYn, :hivYn,
-          :heightCm, :weightKg, :bmi, :medHistory,
+          :heightCm, :weightKg, :bmi, :medHistory, :payrollCode,
           'Y', :createdBy, SYSDATE
         )
       `;
@@ -653,6 +654,7 @@ export const proposalRepository = {
         weightKg: weight,
         bmi,
         medHistory: ass.PAS_MEDICAL_HISTORY || null,
+        payrollCode: ass.PAS_PAYROLL_CODE ? ass.PAS_PAYROLL_CODE.trim().toUpperCase() : null,
         createdBy: username.substring(0, 26)
       });
 
@@ -950,6 +952,7 @@ export const proposalRepository = {
           PAS_WEIGHT_KG = :weightKg,
           PAS_BMI = :bmi,
           PAS_MEDICAL_HISTORY = :medHistory,
+          PAS_PAYROLL_CODE = :payrollCode,
           MODIFIED_BY = :modifiedBy,
           MODIFIED_ON = SYSDATE
         WHERE PROP_NO = :propNo
@@ -973,6 +976,7 @@ export const proposalRepository = {
         weightKg: weight,
         bmi,
         medHistory: ass.PAS_MEDICAL_HISTORY || null,
+        payrollCode: ass.PAS_PAYROLL_CODE ? ass.PAS_PAYROLL_CODE.trim().toUpperCase() : null,
         modifiedBy: username.substring(0, 26)
       });
 

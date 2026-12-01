@@ -46,6 +46,7 @@ import {
 } from '../types/policyServicing';
 import { ProposalInfoItem } from '../types/proposal';
 import { PolicyInfoRecord } from '../types/policy';
+import { BulkPayrollCollectionPanel } from '../components/BulkPayrollCollectionPanel';
 
 export const PolicyServicingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -74,7 +75,7 @@ export const PolicyServicingPage: React.FC = () => {
   const [selectedReceipt, setSelectedReceipt] = useState<PremiumReceiptRecord | null>(null);
 
   // Collections Sub-View
-  const [collectionsSubTab, setCollectionsSubTab] = useState<'fpr' | 'rpr' | 'register'>('fpr');
+  const [collectionsSubTab, setCollectionsSubTab] = useState<'fpr' | 'rpr' | 'payroll' | 'register'>('fpr');
   const [fprModalProp, setFprModalProp] = useState<ProposalInfoItem | null>(null);
   const [rprModalPol, setRprModalPol] = useState<PolicyInfoRecord | null>(null);
   const [payMode, setPayMode] = useState<PayMode>('CASH');
@@ -605,6 +606,14 @@ export const PolicyServicingPage: React.FC = () => {
               Renewal Premium Collections (RPR)
             </button>
             <button
+              onClick={() => setCollectionsSubTab('payroll')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                collectionsSubTab === 'payroll' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Payroll Bulk Collection (Upload / Download)
+            </button>
+            <button
               onClick={() => setCollectionsSubTab('register')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 collectionsSubTab === 'register' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
@@ -1012,6 +1021,11 @@ export const PolicyServicingPage: React.FC = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* SubTab B2: Payroll Bulk Collection (Upload & Download) */}
+          {collectionsSubTab === 'payroll' && (
+            <BulkPayrollCollectionPanel onCollectionComplete={loadData} />
           )}
 
           {/* SubTab C: Receipts Register */}

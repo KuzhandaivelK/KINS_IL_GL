@@ -1,8 +1,13 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { policyServicingController } from '../controllers/policyServicingController';
 import { authMiddleware } from '../middleware/authMiddleware';
 
 const router = Router();
+const payrollUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // 10 MB max
+});
 
 // Protect all policy servicing endpoints
 router.use(authMiddleware);
@@ -38,5 +43,17 @@ router.get('/loans', policyServicingController.getLoans);
 
 // 6. Accounting Entries
 router.get('/journal-entries', policyServicingController.getJournalEntries);
+
+// 7. Payroll Bulk Premium Collection (IL Module - Upload & Download)
+router.get('/payroll/codes', policyServicingController.getPayrollCodes);
+router.get('/payroll/due', policyServicingController.getPayrollDuePolicies);
+router.post('/payroll/assign', policyServicingController.assignPayrollCode);
+router.get('/payroll/download', policyServicingController.downloadPayrollTemplate);
+router.post('/payroll/upload/parse', payrollUpload.single('file'), policyServicingController.uploadAndParsePayrollFile);
+router.post('/payroll/validate', policyServicingController.validateBulkPayroll);
+router.post('/payroll/collect', policyServicingController.collectBulkPayroll);
+router.get('/payroll/batches', policyServicingController.getPayrollBatches);
+router.get('/payroll/batches/:batchNo', policyServicingController.getPayrollBatchDetail);
+router.get('/payroll/batches/:batchNo/download', policyServicingController.downloadPayrollBatchReport);
 
 export default router;

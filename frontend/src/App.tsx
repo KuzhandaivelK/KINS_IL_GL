@@ -27,6 +27,7 @@ import { CommissionDefinitionPage } from './pages/CommissionDefinitionPage';
 import { PolicyCommissionPage } from './pages/PolicyCommissionPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { AuditInfoPage } from './pages/AuditInfoPage';
+import { BulkPayrollCollectionPage } from './pages/BulkPayrollCollectionPage';
 
 export const App: React.FC = () => {
   return (
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
             <Route path="/quick-quote" element={<Navigate to="/individual-life/quick-quote" replace />} />
             <Route path="/individual-life/proposal" element={<ProposalPage />} />
             <Route path="/proposal" element={<Navigate to="/individual-life/proposal" replace />} />
+            <Route path="/individual-life/payroll-collection" element={<BulkPayrollCollectionPage />} />
             <Route path="/group-life" element={<GroupLifePage />} />
             <Route path="/group-life/quote" element={<GroupLifePage />} />
             <Route path="/product-configuration" element={<Navigate to="/product-configuration/products" replace />} />

@@ -73,6 +73,7 @@ export const policyRepository = {
           a.PAS_NAME,
           a.PAS_AGE,
           a.PAS_GENDER,
+          a.PAS_PAYROLL_CODE,
           s.PPS_TOTAL_PAYABLE AS TOTAL_PAYABLE
         FROM T_POLICY_INFO p
         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
@@ -203,6 +204,7 @@ export const policyRepository = {
           a.PAS_WEIGHT_KG,
           a.PAS_BMI,
           a.PAS_MEDICAL_HISTORY,
+          a.PAS_PAYROLL_CODE,
           a.IS_ACTIVE,
           a.CREATED_BY,
           TO_CHAR(a.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
@@ -470,14 +472,14 @@ export const policyRepository = {
           PAS_ID, POL_NO, POL_UID, PAS_NAME, PAS_DOB, PAS_AGE,
           PAS_GENDER, PAS_OCCUPATION, PAS_ANN_INCOME, PAS_ID_TYPE, PAS_ID_NO,
           PAS_MOBILE, PAS_EMAIL, PAS_ADDRESS, PAS_SMOKER_YN, PAS_HIV_YN,
-          PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY,
+          PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY, PAS_PAYROLL_CODE,
           IS_ACTIVE, CREATED_BY, CREATED_ON
         )
         VALUES (
           SEQ_POL_PAS_ID.NEXTVAL, :polNo, :polUid, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
           :gender, :occupation, :income, :idType, :idNo,
           :mobile, :email, :address, :smokerYn, :hivYn,
-          :heightCm, :weightKg, :bmi, :medHistory,
+          :heightCm, :weightKg, :bmi, :medHistory, :payrollCode,
           'Y', :createdBy, SYSDATE
         )
       `;
@@ -501,6 +503,7 @@ export const policyRepository = {
         weightKg: ass.PAS_WEIGHT_KG || null,
         bmi: ass.PAS_BMI || null,
         medHistory: ass.PAS_MEDICAL_HISTORY || null,
+        payrollCode: ass.PAS_PAYROLL_CODE ? String(ass.PAS_PAYROLL_CODE).trim().toUpperCase() : null,
         createdBy: username.substring(0, 26)
       });
 

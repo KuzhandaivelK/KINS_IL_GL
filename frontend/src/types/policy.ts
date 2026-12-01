@@ -39,6 +39,7 @@ export interface PolicyInfoRecord {
   PAS_NAME?: string | null;
   PAS_AGE?: number | null;
   PAS_GENDER?: string | null;
+  PAS_PAYROLL_CODE?: string | null;
   TOTAL_PAYABLE?: number | null;
   POL_NEXT_DUE_DATE?: string | null;
   POL_PAID_TO_DATE?: string | null;
@@ -67,6 +68,7 @@ export interface PolicyAssuredRecord {
   PAS_WEIGHT_KG?: number | null;
   PAS_BMI?: number | null;
   PAS_MEDICAL_HISTORY?: string | null;
+  PAS_PAYROLL_CODE?: string | null;
   IS_ACTIVE: string;
   CREATED_BY: string;
   CREATED_ON: string;

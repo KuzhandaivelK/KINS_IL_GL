@@ -33,7 +33,8 @@ const assuredInputSchema = z.object({
   PAS_HEIGHT_CM: z.number().nullable().optional(),
   PAS_WEIGHT_KG: z.number().nullable().optional(),
   PAS_BMI: z.number().nullable().optional(),
-  PAS_MEDICAL_HISTORY: z.string().max(1000).optional().nullable()
+  PAS_MEDICAL_HISTORY: z.string().max(1000).optional().nullable(),
+  PAS_PAYROLL_CODE: z.string().max(50).optional().nullable()
 });
 
 const riderInputSchema = z.object({
