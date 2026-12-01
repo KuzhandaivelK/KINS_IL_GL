@@ -202,7 +202,8 @@ export const policyServicingController = {
   async checkSurrenderEligibility(req: Request, res: Response) {
     try {
       const { polNo } = req.params;
-      const result = await policyServicingRepository.checkSurrenderEligibility(polNo);
+      const overrideMinYears = String(req.query.overrideMinYears || '').toLowerCase() === 'true';
+      const result = await policyServicingRepository.checkSurrenderEligibility(polNo, overrideMinYears);
       return res.status(200).json({
         success: true,
         data: result
@@ -218,9 +219,9 @@ export const policyServicingController = {
 
   async createSurrenderRequest(req: Request, res: Response) {
     try {
-      const { polNo } = req.body;
+      const { polNo, overrideMinYears } = req.body;
       const user = (req as any).user?.username || 'ADMIN';
-      const record = await policyServicingRepository.createSurrenderRequest(polNo, user);
+      const record = await policyServicingRepository.createSurrenderRequest(polNo, user, Boolean(overrideMinYears));
       return res.status(201).json({
         success: true,
         message: `Surrender Request ${record.SURRENDER_NO} generated successfully`,
@@ -296,10 +297,13 @@ export const policyServicingController = {
 
   async processMaturitySettlement(req: Request, res: Response) {
     try {
-      const { polNo } = req.body;
-      const { remarks } = req.body;
+      const { polNo, remarks, maturityDate, vestedBonus, terminalBonus } = req.body;
       const user = (req as any).user?.username || 'POLICY_ADMIN';
-      const result = await policyServicingRepository.processMaturitySettlement(polNo, remarks, user);
+      const result = await policyServicingRepository.processMaturitySettlement(polNo, remarks, user, {
+        maturityDate,
+        vestedBonus: vestedBonus !== undefined && vestedBonus !== '' ? Number(vestedBonus) : undefined,
+        terminalBonus: terminalBonus !== undefined && terminalBonus !== '' ? Number(terminalBonus) : undefined
+      });
       return res.status(200).json({
         success: true,
         message: `Maturity settlement ${result.maturity.MATURITY_NO} processed successfully. Policy status updated to MATURED.`,
@@ -307,7 +311,7 @@ export const policyServicingController = {
       });
     } catch (err: any) {
       console.error('Process maturity error:', err);
-      return res.status(500).json({
+      return res.status(400).json({
         success: false,
         message: err.message || 'Failed to process maturity settlement'
       });
@@ -339,7 +343,8 @@ export const policyServicingController = {
   async checkLoanEligibility(req: Request, res: Response) {
     try {
       const { polNo } = req.params;
-      const result = await policyServicingRepository.checkLoanEligibility(polNo);
+      const overrideMinYears = String(req.query.overrideMinYears || '').toLowerCase() === 'true';
+      const result = await policyServicingRepository.checkLoanEligibility(polNo, overrideMinYears);
       return res.status(200).json({
         success: true,
         data: result
@@ -355,9 +360,9 @@ export const policyServicingController = {
 
   async disburseLoan(req: Request, res: Response) {
     try {
-      const { polNo, loanAmount, remarks } = req.body;
+      const { polNo, loanAmount, remarks, overrideMinYears } = req.body;
       const user = (req as any).user?.username || 'POLICY_ADMIN';
-      const result = await policyServicingRepository.disburseLoan(polNo, Number(loanAmount), remarks, user);
+      const result = await policyServicingRepository.disburseLoan(polNo, Number(loanAmount), remarks, user, Boolean(overrideMinYears));
       return res.status(201).json({
         success: true,
         message: `Policy Loan ${result.loan.LOAN_NO} disbursed successfully for OMR ${loanAmount}`,
@@ -795,6 +800,122 @@ export const policyServicingController = {
       return res.status(500).json({
         success: false,
         message: err.message || 'Failed to download batch reconciliation report'
+      });
+    }
+  },
+
+  // 8. Manual Lapse, Manual Maturity Preview & Paid-Up Conversion
+  async previewManualLapse(req: Request, res: Response) {
+    try {
+      const { polNo } = req.params;
+      const result = await policyServicingRepository.previewManualLapse(polNo);
+      return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
+      console.error('Preview manual lapse error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to preview manual lapse'
+      });
+    }
+  },
+
+  async processManualLapse(req: Request, res: Response) {
+    try {
+      const { polNo, effectiveDate, reason, remarks } = req.body;
+      const user = (req as any).user?.username || (req as any).user?.userId || 'POLICY_ADMIN';
+      const record = await policyServicingRepository.processManualLapse(
+        { polNo, effectiveDate, reason, remarks },
+        user
+      );
+      return res.status(201).json({
+        success: true,
+        message: `Manual Lapse ${record.LAPSE_NO} processed successfully. Policy ${polNo} status updated to LAPSED.`,
+        data: record
+      });
+    } catch (err: any) {
+      console.error('Process manual lapse error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to process manual lapse'
+      });
+    }
+  },
+
+  async getLapses(req: Request, res: Response) {
+    try {
+      const { search } = req.query;
+      const list = await policyServicingRepository.getAllLapses(search ? String(search) : undefined);
+      return res.status(200).json({ success: true, count: list.length, data: list });
+    } catch (err: any) {
+      console.error('Get lapses error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch lapse register'
+      });
+    }
+  },
+
+  async previewManualMaturity(req: Request, res: Response) {
+    try {
+      const { polNo } = req.params;
+      const result = await policyServicingRepository.previewManualMaturity(polNo);
+      return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
+      console.error('Preview manual maturity error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to preview maturity valuation'
+      });
+    }
+  },
+
+  async calculatePaidUp(req: Request, res: Response) {
+    try {
+      const { polNo } = req.params;
+      const overrideMinYears = String(req.query.overrideMinYears || '').toLowerCase() === 'true';
+      const result = await policyServicingRepository.calculatePaidUp(polNo, overrideMinYears);
+      return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
+      console.error('Calculate paid-up error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to calculate Paid-Up valuation'
+      });
+    }
+  },
+
+  async processPaidUpConversion(req: Request, res: Response) {
+    try {
+      const { polNo, effectiveDate, reason, remarks, overrideMinYears } = req.body;
+      const user = (req as any).user?.username || (req as any).user?.userId || 'POLICY_ADMIN';
+      const result = await policyServicingRepository.processPaidUpConversion(
+        { polNo, effectiveDate, reason, remarks, overrideMinYears: Boolean(overrideMinYears) },
+        user
+      );
+      return res.status(201).json({
+        success: true,
+        message: `Paid-Up Conversion ${result.paidUp.PAIDUP_NO} completed. Policy ${polNo} converted to PAID_UP (GL Voucher: ${result.voucherNo}).`,
+        data: result
+      });
+    } catch (err: any) {
+      console.error('Process paid-up error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to process Paid-Up conversion'
+      });
+    }
+  },
+
+  async getPaidUps(req: Request, res: Response) {
+    try {
+      const { search } = req.query;
+      const list = await policyServicingRepository.getAllPaidUps(search ? String(search) : undefined);
+      return res.status(200).json({ success: true, count: list.length, data: list });
+    } catch (err: any) {
+      console.error('Get paid-ups error:', err);
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Failed to fetch Paid-Up register'
       });
     }
   }

@@ -66,6 +66,7 @@ const STATUS_BADGES: Record<PolicyStatus, { bg: string; text: string; border: st
   APPROVED: { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
   IN_FORCE: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200' },
   LAPSED: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200' },
+  PAID_UP: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200' },
   SURRENDERED: { bg: 'bg-orange-50', text: 'text-orange-800', border: 'border-orange-200' },
   MATURED: { bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200' },
   CLAIMED: { bg: 'bg-red-50', text: 'text-red-800', border: 'border-red-200' }

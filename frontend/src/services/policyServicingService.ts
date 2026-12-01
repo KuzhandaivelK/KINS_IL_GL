@@ -15,7 +15,12 @@ import {
   PayrollBulkRowInput,
   PayrollBulkValidationRow,
   PayrollBulkBatchRecord,
-  PayrollBulkItemRecord
+  PayrollBulkItemRecord,
+  ManualLapsePreviewResult,
+  PolicyLapseRecord,
+  MaturityPreviewResult,
+  PaidUpCalculationResult,
+  PolicyPaidUpRecord
 } from '../types/policyServicing';
 
 const API_BASE_URL = '/api/policy-servicing';
@@ -180,8 +185,9 @@ export const policyServicingService = {
   },
 
   // 3. Surrenders
-  async checkSurrenderEligibility(polNo: string): Promise<SurrenderValuationResult> {
-    const res = await fetch(`${API_BASE_URL}/surrender/eligibility/${encodeURIComponent(polNo)}`, {
+  async checkSurrenderEligibility(polNo: string, overrideMinYears: boolean = false): Promise<SurrenderValuationResult> {
+    const q = overrideMinYears ? '?overrideMinYears=true' : '';
+    const res = await fetch(`${API_BASE_URL}/surrender/eligibility/${encodeURIComponent(polNo)}${q}`, {
       method: 'GET',
       headers: getAuthHeaders(),
       credentials: 'include'
@@ -191,12 +197,12 @@ export const policyServicingService = {
     return data.data;
   },
 
-  async createSurrenderRequest(polNo: string): Promise<PolicySurrenderRecord> {
+  async createSurrenderRequest(polNo: string, overrideMinYears: boolean = false): Promise<PolicySurrenderRecord> {
     const res = await fetch(`${API_BASE_URL}/surrender/request`, {
       method: 'POST',
       headers: getAuthHeaders(),
       credentials: 'include',
-      body: JSON.stringify({ polNo })
+      body: JSON.stringify({ polNo, overrideMinYears })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to create surrender request');
@@ -243,12 +249,16 @@ export const policyServicingService = {
     return data.data || [];
   },
 
-  async processMaturitySettlement(polNo: string, remarks?: string): Promise<{ maturity: PolicyMaturityRecord; voucherNo: string }> {
+  async processMaturitySettlement(
+    polNo: string,
+    remarks?: string,
+    options?: { maturityDate?: string; vestedBonus?: number; terminalBonus?: number }
+  ): Promise<{ maturity: PolicyMaturityRecord; voucherNo: string }> {
     const res = await fetch(`${API_BASE_URL}/maturity/settle`, {
       method: 'POST',
       headers: getAuthHeaders(),
       credentials: 'include',
-      body: JSON.stringify({ polNo, remarks })
+      body: JSON.stringify({ polNo, remarks, ...options })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to process maturity settlement');
@@ -272,8 +282,9 @@ export const policyServicingService = {
   },
 
   // 5. Policy Loans
-  async checkLoanEligibility(polNo: string): Promise<LoanEligibilityResult> {
-    const res = await fetch(`${API_BASE_URL}/loans/eligibility/${encodeURIComponent(polNo)}`, {
+  async checkLoanEligibility(polNo: string, overrideMinYears: boolean = false): Promise<LoanEligibilityResult> {
+    const q = overrideMinYears ? '?overrideMinYears=true' : '';
+    const res = await fetch(`${API_BASE_URL}/loans/eligibility/${encodeURIComponent(polNo)}${q}`, {
       method: 'GET',
       headers: getAuthHeaders(),
       credentials: 'include'
@@ -283,12 +294,17 @@ export const policyServicingService = {
     return data.data;
   },
 
-  async disburseLoan(polNo: string, loanAmount: number, remarks?: string): Promise<{ loan: PolicyLoanRecord; voucherNo: string }> {
+  async disburseLoan(
+    polNo: string,
+    loanAmount: number,
+    remarks?: string,
+    overrideMinYears: boolean = false
+  ): Promise<{ loan: PolicyLoanRecord; voucherNo: string }> {
     const res = await fetch(`${API_BASE_URL}/loans/disburse`, {
       method: 'POST',
       headers: getAuthHeaders(),
       credentials: 'include',
-      body: JSON.stringify({ polNo, loanAmount, remarks })
+      body: JSON.stringify({ polNo, loanAmount, remarks, overrideMinYears })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to disburse policy loan');
@@ -556,5 +572,99 @@ export const policyServicingService = {
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  // 8. Manual Lapse, Manual Maturity Preview & Paid-Up Conversion
+  async previewManualLapse(polNo: string): Promise<ManualLapsePreviewResult> {
+    const res = await fetch(`${API_BASE_URL}/lapse/preview/${encodeURIComponent(polNo)}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to preview manual lapse');
+    return data.data;
+  },
+
+  async processManualLapse(payload: {
+    polNo: string;
+    effectiveDate?: string;
+    reason?: string;
+    remarks?: string;
+  }): Promise<{ success: boolean; message: string; data: PolicyLapseRecord }> {
+    const res = await fetch(`${API_BASE_URL}/lapse/manual`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to execute manual lapse');
+    return data;
+  },
+
+  async getLapses(search?: string): Promise<PolicyLapseRecord[]> {
+    const qStr = search && search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    const res = await fetch(`${API_BASE_URL}/lapses${qStr}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch lapse register');
+    return data.data || [];
+  },
+
+  async previewManualMaturity(polNo: string): Promise<MaturityPreviewResult> {
+    const res = await fetch(`${API_BASE_URL}/maturity/preview/${encodeURIComponent(polNo)}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to preview maturity calculation');
+    return data.data;
+  },
+
+  async calculatePaidUp(polNo: string, overrideMinYears: boolean = false): Promise<PaidUpCalculationResult> {
+    const q = overrideMinYears ? '?overrideMinYears=true' : '';
+    const res = await fetch(`${API_BASE_URL}/paidup/calculate/${encodeURIComponent(polNo)}${q}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to calculate Paid-Up valuation');
+    return data.data;
+  },
+
+  async processPaidUpConversion(payload: {
+    polNo: string;
+    effectiveDate?: string;
+    reason?: string;
+    remarks?: string;
+    overrideMinYears?: boolean;
+  }): Promise<{ success: boolean; message: string; data: { paidUp: PolicyPaidUpRecord; voucherNo: string } }> {
+    const res = await fetch(`${API_BASE_URL}/paidup/process`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to convert policy to Paid-Up');
+    return data;
+  },
+
+  async getPaidUps(search?: string): Promise<PolicyPaidUpRecord[]> {
+    const qStr = search && search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    const res = await fetch(`${API_BASE_URL}/paidups${qStr}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch Paid-Up register');
+    return data.data || [];
   }
 };

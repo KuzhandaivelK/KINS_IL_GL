@@ -28,6 +28,7 @@ import { PolicyCommissionPage } from './pages/PolicyCommissionPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { AuditInfoPage } from './pages/AuditInfoPage';
 import { BulkPayrollCollectionPage } from './pages/BulkPayrollCollectionPage';
+import { IlPolicyServicingPage } from './pages/IlPolicyServicingPage';
 
 export const App: React.FC = () => {
   return (
@@ -59,6 +60,7 @@ export const App: React.FC = () => {
             <Route path="/product-configuration/cover" element={<CoversPage />} />
             <Route path="/product-configuration/products" element={<ProductsPage />} />
             <Route path="/policy-administration" element={<PolicyPage />} />
+            <Route path="/policy-administration/servicing" element={<IlPolicyServicingPage />} />
             <Route path="/underwriting" element={<PlaceholderModulePage />} />
             <Route path="/premium-collection" element={<PolicyServicingPage />} />
             <Route path="/policy-servicing" element={<PolicyServicingPage />} />

@@ -1,0 +1,140 @@
+-- ============================================================================
+-- KINSUREPLUS Individual Life (IL) - Policy Servicing Module
+-- (Surrender, Manual Lapse, Manual Maturity, Paid-Up Conversion, Policy Loan)
+-- Idempotent Oracle 19c Migration Script
+-- ============================================================================
+
+-- 1. Extend CHK_POL_STATUS on T_POLICY_INFO to allow 'PAID_UP'
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM USER_CONSTRAINTS
+   WHERE TABLE_NAME = 'T_POLICY_INFO' AND CONSTRAINT_NAME = 'CHK_POL_STATUS';
+  IF v_cnt > 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE T_POLICY_INFO DROP CONSTRAINT CHK_POL_STATUS';
+  END IF;
+  EXECUTE IMMEDIATE 'ALTER TABLE T_POLICY_INFO ADD CONSTRAINT CHK_POL_STATUS CHECK (POL_STATUS IN (''PENDING_APPROVAL'', ''APPROVED'', ''IN_FORCE'', ''LAPSED'', ''PAID_UP'', ''SURRENDERED'', ''MATURED'', ''CLAIMED''))';
+END;
+/
+
+-- 2. Add POL_PAIDUP_SA column to T_POLICY_INFO
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM USER_TAB_COLUMNS
+   WHERE TABLE_NAME = 'T_POLICY_INFO' AND COLUMN_NAME = 'POL_PAIDUP_SA';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE T_POLICY_INFO ADD (POL_PAIDUP_SA NUMBER(18,2))';
+  END IF;
+END;
+/
+
+-- 3. Create Sequences for Manual Lapse & Paid-Up Conversion
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM USER_SEQUENCES WHERE SEQUENCE_NAME = 'SEQ_LAPSE_ID';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE SEQ_LAPSE_ID START WITH 1 INCREMENT BY 1 NOCACHE';
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt FROM USER_SEQUENCES WHERE SEQUENCE_NAME = 'SEQ_PAIDUP_ID';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE SEQ_PAIDUP_ID START WITH 1 INCREMENT BY 1 NOCACHE';
+  END IF;
+END;
+/
+
+-- 4. Create T_POLICY_LAPSE table (Manual & Auto Lapse Audit Register)
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM USER_TABLES WHERE TABLE_NAME = 'T_POLICY_LAPSE';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE '
+      CREATE TABLE T_POLICY_LAPSE (
+        LAPSE_ID        NUMBER PRIMARY KEY,
+        LAPSE_NO        VARCHAR2(40) NOT NULL UNIQUE,
+        POL_NO          VARCHAR2(50) NOT NULL,
+        LAPSE_DATE      DATE DEFAULT SYSDATE NOT NULL,
+        EFFECTIVE_DATE  DATE DEFAULT SYSDATE NOT NULL,
+        PREV_STATUS     VARCHAR2(30),
+        DUE_DATE        DATE,
+        OVERDUE_DAYS    NUMBER DEFAULT 0,
+        UNPAID_PREMIUM  NUMBER(18,2) DEFAULT 0,
+        LAPSE_TYPE      VARCHAR2(20) DEFAULT ''MANUAL'' NOT NULL,
+        REASON          VARCHAR2(300),
+        REMARKS         VARCHAR2(500),
+        REINSTATED_YN   CHAR(1) DEFAULT ''N'' NOT NULL,
+        REINSTATED_ON   DATE,
+        STATUS          VARCHAR2(20) DEFAULT ''LAPSED'' NOT NULL,
+        IS_ACTIVE       CHAR(1) DEFAULT ''Y'' NOT NULL,
+        CREATED_BY      VARCHAR2(50) NOT NULL,
+        CREATED_ON      DATE DEFAULT SYSDATE NOT NULL
+      )
+    ';
+  END IF;
+END;
+/
+
+-- 5. Create T_POLICY_PAIDUP table (Reduced Paid-Up Conversion Register)
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM USER_TABLES WHERE TABLE_NAME = 'T_POLICY_PAIDUP';
+  IF v_cnt = 0 THEN
+    EXECUTE IMMEDIATE '
+      CREATE TABLE T_POLICY_PAIDUP (
+        PAIDUP_ID             NUMBER PRIMARY KEY,
+        PAIDUP_NO             VARCHAR2(40) NOT NULL UNIQUE,
+        POL_NO                VARCHAR2(50) NOT NULL,
+        EFFECTIVE_DATE        DATE DEFAULT SYSDATE NOT NULL,
+        PREV_STATUS           VARCHAR2(30),
+        ORIGINAL_SUM_ASSURED  NUMBER(18,2) NOT NULL,
+        PAID_PREMIUM_YEARS    NUMBER(10,2) NOT NULL,
+        PREM_PAY_TERM         NUMBER NOT NULL,
+        TOTAL_PREMIUM_PAID    NUMBER(18,2) DEFAULT 0,
+        REDUCED_PAIDUP_SA     NUMBER(18,2) NOT NULL,
+        VESTED_BONUS          NUMBER(18,2) DEFAULT 0,
+        TOTAL_PAIDUP_VALUE    NUMBER(18,2) NOT NULL,
+        LOAN_DEDUCTION        NUMBER(18,2) DEFAULT 0,
+        NET_PAIDUP_SA         NUMBER(18,2) NOT NULL,
+        REASON                VARCHAR2(300),
+        REMARKS               VARCHAR2(500),
+        GL_VOUCHER_NO         VARCHAR2(40),
+        STATUS                VARCHAR2(20) DEFAULT ''PROCESSED'' NOT NULL,
+        APPROVED_BY           VARCHAR2(50),
+        APPROVED_ON           DATE,
+        IS_ACTIVE             CHAR(1) DEFAULT ''Y'' NOT NULL,
+        CREATED_BY            VARCHAR2(50) NOT NULL,
+        CREATED_ON            DATE DEFAULT SYSDATE NOT NULL
+      )
+    ';
+  END IF;
+END;
+/
+
+-- 6. Register 'Policy Servicing' menu under Policy Administration (POLICY_ADMIN)
+DECLARE
+  v_cnt NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt FROM MTBL_MENU WHERE MENU_ID = 'IL_POLICY_SERVICING';
+  IF v_cnt = 0 THEN
+    INSERT INTO MTBL_MENU (
+      MENU_ID, MENU_NAME, MENU_PARENT_ID, MENU_SEQ_NO, MENU_PATH, MENU_ICON, IS_ACTIVE, CREATED_BY, CREATED_AT
+    ) VALUES (
+      'IL_POLICY_SERVICING',
+      'Policy Servicing',
+      'POLICY_ADMIN',
+      2,
+      '/policy-administration/servicing',
+      'Sliders',
+      'Y',
+      'ADMIN',
+      SYSDATE
+    );
+  END IF;
+END;
+/
+
+COMMIT;

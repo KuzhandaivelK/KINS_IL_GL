@@ -8,7 +8,9 @@ export type TxnSource =
   | 'SURRENDER'
   | 'MATURITY'
   | 'LOAN_DISBURSE'
-  | 'LOAN_REPAY';
+  | 'LOAN_REPAY'
+  | 'PAID_UP'
+  | 'COMMISSION';
 
 export interface PremiumReceiptRecord {
   RECEIPT_ID: number;
@@ -299,4 +301,111 @@ export interface PayrollBulkItemRecord {
   STATUS: 'COLLECTED' | 'FAILED' | 'SKIPPED';
   ERROR_MESSAGE?: string | null;
   CREATED_ON: string;
+}
+
+export interface ManualLapsePreviewResult {
+  polNo: string;
+  customerName: string;
+  prodName: string;
+  polStatus: string;
+  payFreq: string;
+  nextDueDate: string | null;
+  graceExpiryDate: string | null;
+  overdueDays: number;
+  unpaidInstallment: number;
+  sumAssured: number;
+  isEligible: boolean;
+  ineligibilityReason?: string;
+}
+
+export interface PolicyLapseRecord {
+  LAPSE_ID: number;
+  LAPSE_NO: string;
+  POL_NO: string;
+  LAPSE_DATE: string;
+  EFFECTIVE_DATE: string;
+  PREV_STATUS?: string | null;
+  DUE_DATE?: string | null;
+  OVERDUE_DAYS: number;
+  UNPAID_PREMIUM: number;
+  LAPSE_TYPE: 'MANUAL' | 'AUTO';
+  REASON?: string | null;
+  REMARKS?: string | null;
+  REINSTATED_YN: string;
+  REINSTATED_ON?: string | null;
+  STATUS: string;
+  IS_ACTIVE: string;
+  CREATED_BY: string;
+  CREATED_ON: string;
+  CUSTOMER_NAME?: string | null;
+  PROD_NAME?: string | null;
+  SUM_ASSURED?: number | null;
+}
+
+export interface MaturityPreviewResult {
+  polNo: string;
+  customerName: string;
+  prodName: string;
+  polStatus: string;
+  policyTerm: number;
+  inceptionDate: string;
+  maturityDate: string;
+  daysToMaturity: number;
+  basicSumAssured: number;
+  vestedBonusAmount: number;
+  terminalBonusAmount: number;
+  grossMaturityAmount: number;
+  loanDeduction: number;
+  interestDeduction: number;
+  netMaturityPayable: number;
+  isEligible: boolean;
+  ineligibilityReason?: string;
+}
+
+export interface PaidUpCalculationResult {
+  polNo: string;
+  customerName: string;
+  prodName: string;
+  planType: string;
+  polStatus: string;
+  originalSumAssured: number;
+  paidPremiumYears: number;
+  premPayTerm: number;
+  totalPremiumPaid: number;
+  paidUpRatio: number;
+  reducedPaidUpSA: number;
+  vestedBonus: number;
+  totalPaidUpValue: number;
+  loanDeduction: number;
+  netPaidUpSA: number;
+  isEligible: boolean;
+  ineligibilityReason?: string;
+}
+
+export interface PolicyPaidUpRecord {
+  PAIDUP_ID: number;
+  PAIDUP_NO: string;
+  POL_NO: string;
+  EFFECTIVE_DATE: string;
+  PREV_STATUS?: string | null;
+  ORIGINAL_SUM_ASSURED: number;
+  PAID_PREMIUM_YEARS: number;
+  PREM_PAY_TERM: number;
+  TOTAL_PREMIUM_PAID: number;
+  REDUCED_PAIDUP_SA: number;
+  VESTED_BONUS: number;
+  TOTAL_PAIDUP_VALUE: number;
+  LOAN_DEDUCTION: number;
+  NET_PAIDUP_SA: number;
+  REASON?: string | null;
+  REMARKS?: string | null;
+  GL_VOUCHER_NO?: string | null;
+  STATUS: string;
+  APPROVED_BY?: string | null;
+  APPROVED_ON?: string | null;
+  IS_ACTIVE: string;
+  CREATED_BY: string;
+  CREATED_ON: string;
+  CUSTOMER_NAME?: string | null;
+  PROD_NAME?: string | null;
 }

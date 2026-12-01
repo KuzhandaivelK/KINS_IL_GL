@@ -19,8 +19,11 @@ router.get('/collections/schedule/:polNo', policyServicingController.getPolicyPr
 router.get('/receipts', policyServicingController.getReceipts);
 router.get('/receipts/:receiptNo', policyServicingController.getReceiptByNo);
 
-// 2. Auto-Lapse & Reinstatement
+// 2. Auto-Lapse, Manual Lapse & Reinstatement
 router.post('/lapse/scan', policyServicingController.runAutoLapseScan);
+router.get('/lapse/preview/:polNo', policyServicingController.previewManualLapse);
+router.post('/lapse/manual', policyServicingController.processManualLapse);
+router.get('/lapses', policyServicingController.getLapses);
 router.get('/reinstatement/calculate/:polNo', policyServicingController.calculateReinstatement);
 router.post('/reinstatement/process/:polNo', policyServicingController.reinstatePolicy);
 
@@ -30,10 +33,16 @@ router.post('/surrender/request', policyServicingController.createSurrenderReque
 router.post('/surrender/:surrenderNo/approve', policyServicingController.approveSurrender);
 router.get('/surrenders', policyServicingController.getSurrenders);
 
-// 4. Maturities
+// 4. Maturities (Auto & Manual)
 router.get('/maturity/due', policyServicingController.checkMaturityDue);
+router.get('/maturity/preview/:polNo', policyServicingController.previewManualMaturity);
 router.post('/maturity/settle', policyServicingController.processMaturitySettlement);
 router.get('/maturities', policyServicingController.getMaturities);
+
+// 4b. Paid-Up Conversion
+router.get('/paidup/calculate/:polNo', policyServicingController.calculatePaidUp);
+router.post('/paidup/process', policyServicingController.processPaidUpConversion);
+router.get('/paidups', policyServicingController.getPaidUps);
 
 // 5. Policy Loans
 router.get('/loans/eligibility/:polNo', policyServicingController.checkLoanEligibility);

@@ -425,10 +425,10 @@ export const policyRepository = {
         proposal.info.PROP_PAY_FREQ === 'MONTHLY'
           ? 1
           : proposal.info.PROP_PAY_FREQ === 'QUARTERLY'
-          ? 3
-          : proposal.info.PROP_PAY_FREQ === 'SEMI_ANNUAL'
-          ? 6
-          : 12;
+            ? 3
+            : proposal.info.PROP_PAY_FREQ === 'SEMI_ANNUAL'
+              ? 6
+              : 12;
 
       const installmentPrem = Number(proposal.premiumSummary?.PPS_INSTALLMENT_PREM || proposal.premiumSummary?.PPS_TOTAL_PAYABLE || 500);
 
@@ -699,7 +699,7 @@ export const policyRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {
@@ -784,7 +784,7 @@ export const policyRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {

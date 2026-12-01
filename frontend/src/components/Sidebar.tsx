@@ -137,7 +137,35 @@ const defaultFallbackMenus: MenuListItem[] = [
       }
     ]
   },
-  { MENU_ID: 'POLICY_ADMIN', MENU_NAME: 'Policy Administration', MENU_PARENT_ID: null, MENU_SEQ_NO: 5, MENU_PATH: '/policy-administration', MENU_ICON: 'Briefcase', IS_ACTIVE: 'Y' },
+  {
+    MENU_ID: 'POLICY_ADMIN',
+    MENU_NAME: 'Policy Administration',
+    MENU_PARENT_ID: null,
+    MENU_SEQ_NO: 5,
+    MENU_PATH: '/policy-administration',
+    MENU_ICON: 'Briefcase',
+    IS_ACTIVE: 'Y',
+    children: [
+      {
+        MENU_ID: 'POLICIES_MGMT',
+        MENU_NAME: 'Policy Management',
+        MENU_PARENT_ID: 'POLICY_ADMIN',
+        MENU_SEQ_NO: 1,
+        MENU_PATH: '/policy-administration',
+        MENU_ICON: 'Briefcase',
+        IS_ACTIVE: 'Y'
+      },
+      {
+        MENU_ID: 'IL_POLICY_SERVICING',
+        MENU_NAME: 'Policy Servicing',
+        MENU_PARENT_ID: 'POLICY_ADMIN',
+        MENU_SEQ_NO: 2,
+        MENU_PATH: '/policy-administration/servicing',
+        MENU_ICON: 'Sliders',
+        IS_ACTIVE: 'Y'
+      }
+    ]
+  },
   { MENU_ID: 'UNDERWRITING', MENU_NAME: 'Underwriting', MENU_PARENT_ID: null, MENU_SEQ_NO: 6, MENU_PATH: '/underwriting', MENU_ICON: 'FileCheck', IS_ACTIVE: 'Y' },
   { MENU_ID: 'PREMIUM_COLLECTION', MENU_NAME: 'Premium Collection', MENU_PARENT_ID: null, MENU_SEQ_NO: 7, MENU_PATH: '/premium-collection', MENU_ICON: 'CreditCard', IS_ACTIVE: 'Y' },
   { MENU_ID: 'CLAIMS_MGMT', MENU_NAME: 'Claims Management', MENU_PARENT_ID: null, MENU_SEQ_NO: 8, MENU_PATH: '/claims-management', MENU_ICON: 'ShieldAlert', IS_ACTIVE: 'Y' },

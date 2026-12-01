@@ -3,6 +3,7 @@ export type PolicyStatus =
   | 'APPROVED'
   | 'IN_FORCE'
   | 'LAPSED'
+  | 'PAID_UP'
   | 'SURRENDERED'
   | 'MATURED'
   | 'CLAIMED';

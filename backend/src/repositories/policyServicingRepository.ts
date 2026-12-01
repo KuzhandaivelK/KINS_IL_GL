@@ -21,7 +21,12 @@ import {
   PayrollBulkRowInput,
   PayrollBulkValidationRow,
   PayrollBulkBatchRecord,
-  PayrollBulkItemRecord
+  PayrollBulkItemRecord,
+  ManualLapsePreviewResult,
+  PolicyLapseRecord,
+  MaturityPreviewResult,
+  PaidUpCalculationResult,
+  PolicyPaidUpRecord
 } from '../types/policyServicing';
 
 export const policyServicingRepository = {
@@ -1247,6 +1252,15 @@ export const policyServicingRepository = {
         { autoCommit: false }
       );
 
+      // 3b. Mark any active T_POLICY_LAPSE records as REINSTATED
+      await connection.execute(
+        `UPDATE T_POLICY_LAPSE
+         SET REINSTATED_YN = 'Y', REINSTATED_ON = SYSDATE, STATUS = 'REINSTATED'
+         WHERE POL_NO = :code AND REINSTATED_YN = 'N' AND IS_ACTIVE = 'Y'`,
+        { code },
+        { autoCommit: false }
+      );
+
       await connection.commit();
 
       const receipt = await this.getReceiptByNo(receiptNo);
@@ -1266,7 +1280,7 @@ export const policyServicingRepository = {
   /**
    * Check Surrender Eligibility & calculate Cash Value
    */
-  async checkSurrenderEligibility(polNo: string): Promise<SurrenderValuationResult> {
+  async checkSurrenderEligibility(polNo: string, overrideMinYears: boolean = false): Promise<SurrenderValuationResult> {
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
@@ -1279,52 +1293,68 @@ export const policyServicingRepository = {
           p.POL_PLAN_TYPE,
           p.POL_TERM,
           p.POL_PREM_PAY_TERM,
+          p.POL_PAY_FREQ,
           p.POL_SUM_ASSURED,
+          p.POL_PAIDUP_SA,
           p.POL_TOTAL_PREM_PAID,
           p.POL_INSTALLMENT_PREM,
           TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
           s.PPS_BASIC_PREMIUM,
-          a.PAS_NAME
+          s.PPS_NET_ANNUAL_PREM,
+          a.PAS_NAME,
+          (
+            SELECT COUNT(1) FROM T_POLICY_PREMIUM_RECEIPT r
+            WHERE (r.POL_NO = p.POL_NO OR r.PROP_NO = p.PROP_NO)
+              AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
+          ) AS PAID_RECEIPT_COUNT
         FROM T_POLICY_INFO p
         LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
         WHERE p.POL_NO = :code
       `;
 
-      const res = await connection.execute<any>(sql, { code });
+      const res = await connection.execute<any>(sql, { code }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
       if (!res.rows || res.rows.length === 0) {
         throw new Error(`Policy '${code}' not found.`);
       }
 
       const pol = res.rows[0];
-      const annualPrem = Number(pol.PPS_BASIC_PREMIUM || (pol.POL_INSTALLMENT_PREM ? pol.POL_INSTALLMENT_PREM * 1 : 1000));
-      const totalPaid = Number(pol.POL_TOTAL_PREM_PAID || annualPrem * 2);
+      const annualPrem = Number(pol.PPS_NET_ANNUAL_PREM || pol.PPS_BASIC_PREMIUM || pol.POL_INSTALLMENT_PREM || 1000);
+      const totalPaid = Number(pol.POL_TOTAL_PREM_PAID || annualPrem);
 
       const inceptionDate = pol.INCEPTION_DATE ? new Date(pol.INCEPTION_DATE) : new Date();
       const now = new Date();
-      const diffYears = Math.max(0.5, (now.getTime() - inceptionDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
-      const paidYears = Math.round(diffYears * 10) / 10;
+      const elapsedYears = Math.max(0.5, (now.getTime() - inceptionDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
+      const freqPerYear =
+        pol.POL_PAY_FREQ === 'MONTHLY' ? 12 :
+        pol.POL_PAY_FREQ === 'QUARTERLY' ? 4 :
+        pol.POL_PAY_FREQ === 'SEMI_ANNUAL' ? 2 : 1;
+      const receiptYears = Number(pol.PAID_RECEIPT_COUNT || 0) / freqPerYear;
+      const paidByAmtYears = annualPrem > 0 ? totalPaid / annualPrem : 0;
+      const paidYears = Math.round(Math.max(elapsedYears, receiptYears, paidByAmtYears) * 10) / 10;
 
-      // Minimum 2 years required for surrender cash value
-      const isEligible = paidYears >= 2 && ['IN_FORCE', 'LAPSED'].includes(pol.POL_STATUS);
+      const statusAllowed = ['IN_FORCE', 'APPROVED', 'LAPSED', 'PAID_UP'].includes(pol.POL_STATUS);
+      const isEligible = statusAllowed && (paidYears >= 2 || overrideMinYears);
       const ineligibilityReason =
-        paidYears < 2
-          ? `Policy has not acquired cash value (requires at least 2 full years of active premiums, currently ${paidYears} years).`
-          : !['IN_FORCE', 'LAPSED'].includes(pol.POL_STATUS)
+        !statusAllowed
           ? `Policy status is '${pol.POL_STATUS}', which cannot be surrendered.`
+          : paidYears < 2 && !overrideMinYears
+          ? `Policy has not yet reached 2 full paid years (currently ${paidYears} yrs). Enable Early Surrender Override to compute special cash value.`
           : undefined;
 
-      // Guaranteed Surrender Value (GSV): 30% for 2-3 yrs, 50% for 4-7 yrs, 70% for 8+ yrs
+      // Guaranteed Surrender Value (GSV): 30% for 2-3 yrs, 50% for 4-7 yrs, 70% for 8+ yrs (25% if early override)
       let gsvFactor = 0;
       if (paidYears >= 7) gsvFactor = 0.70;
       else if (paidYears >= 4) gsvFactor = 0.50;
       else if (paidYears >= 2) gsvFactor = 0.30;
+      else if (overrideMinYears) gsvFactor = 0.25;
 
       const guaranteedSV = Math.round(totalPaid * gsvFactor * 100) / 100;
 
       // Special Surrender Value (SSV): PaidUp SA * SSV Factor
-      const paidUpRatio = Math.min(1, paidYears / (pol.POL_PREM_PAY_TERM || 10));
-      const paidUpSA = Math.round(Number(pol.POL_SUM_ASSURED) * paidUpRatio);
+      const effectiveSA = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED);
+      const paidUpRatio = pol.POL_STATUS === 'PAID_UP' ? 1 : Math.min(1, paidYears / (pol.POL_PREM_PAY_TERM || 10));
+      const paidUpSA = Math.round(effectiveSA * paidUpRatio);
       const ssvFactor = Math.min(0.65, 0.25 + (paidYears * 0.03));
       const specialSV = Math.round(paidUpSA * ssvFactor * 100) / 100;
 
@@ -1368,14 +1398,15 @@ export const policyServicingRepository = {
    */
   async createSurrenderRequest(
     polNo: string,
-    appUser: string = 'ADMIN'
+    appUser: string = 'ADMIN',
+    overrideMinYears: boolean = false
   ): Promise<PolicySurrenderRecord> {
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
       const code = polNo.trim();
 
-      const valuation = await this.checkSurrenderEligibility(code);
+      const valuation = await this.checkSurrenderEligibility(code, overrideMinYears);
       if (!valuation.isEligible) {
         throw new Error(valuation.ineligibilityReason || 'Policy is not eligible for cash surrender.');
       }
@@ -1718,7 +1749,8 @@ export const policyServicingRepository = {
   async processMaturitySettlement(
     polNo: string,
     remarks?: string,
-    appUser: string = 'POLICY_ADMIN'
+    appUser: string = 'POLICY_ADMIN',
+    options?: { maturityDate?: string; vestedBonus?: number; terminalBonus?: number }
   ): Promise<{ maturity: PolicyMaturityRecord; voucherNo: string }> {
     let connection: oracledb.Connection | null = null;
     try {
@@ -1731,24 +1763,35 @@ export const policyServicingRepository = {
           p.POL_STATUS,
           p.POL_TERM,
           p.POL_SUM_ASSURED,
+          p.POL_PAIDUP_SA,
           TO_CHAR(p.POL_MATURITY_DATE, 'YYYY-MM-DD') AS MATURITY_DATE,
           a.PAS_NAME
         FROM T_POLICY_INFO p
         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
         WHERE p.POL_NO = :code
       `;
-      const polRes = await connection.execute<any>(polSql, { code });
+      const polRes = await connection.execute<any>(polSql, { code }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
       if (!polRes.rows || polRes.rows.length === 0) {
         throw new Error(`Policy '${code}' not found.`);
       }
 
       const pol = polRes.rows[0];
-      const sa = Number(pol.POL_SUM_ASSURED);
+      if (!['IN_FORCE', 'APPROVED', 'PAID_UP'].includes(pol.POL_STATUS)) {
+        throw new Error(`Policy '${code}' has status '${pol.POL_STATUS}' and cannot be settled for maturity.`);
+      }
 
-      // Actuarial Vested Bonus: 3.5% per completed year of term
-      const vestedBonus = Math.round(sa * 0.035 * (pol.POL_TERM || 10) * 100) / 100;
-      // Terminal bonus: 2% of SA
-      const terminalBonus = Math.round(sa * 0.02 * 100) / 100;
+      const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED);
+
+      // Actuarial Vested Bonus: 3.5% per completed year of term (or manual override)
+      const vestedBonus =
+        options?.vestedBonus !== undefined && !isNaN(Number(options.vestedBonus))
+          ? Math.round(Number(options.vestedBonus) * 100) / 100
+          : Math.round(sa * 0.035 * (pol.POL_TERM || 10) * 100) / 100;
+      // Terminal bonus: 2% of SA (or manual override)
+      const terminalBonus =
+        options?.terminalBonus !== undefined && !isNaN(Number(options.terminalBonus))
+          ? Math.round(Number(options.terminalBonus) * 100) / 100
+          : Math.round(sa * 0.02 * 100) / 100;
       const grossMaturity = Math.round((sa + vestedBonus + terminalBonus) * 100) / 100;
 
       // Check active loan
@@ -1820,7 +1863,7 @@ export const policyServicingRepository = {
         {
           maturityNo,
           code,
-          matDate: pol.MATURITY_DATE || new Date().toISOString().slice(0, 10),
+          matDate: (options?.maturityDate && options.maturityDate.slice(0, 10)) || pol.MATURITY_DATE || new Date().toISOString().slice(0, 10),
           sa,
           vestedBonus,
           terminalBonus,
@@ -2021,8 +2064,8 @@ export const policyServicingRepository = {
   /**
    * Check Policy Loan Eligibility
    */
-  async checkLoanEligibility(polNo: string): Promise<LoanEligibilityResult> {
-    const valuation = await this.checkSurrenderEligibility(polNo);
+  async checkLoanEligibility(polNo: string, overrideMinYears: boolean = false): Promise<LoanEligibilityResult> {
+    const valuation = await this.checkSurrenderEligibility(polNo, overrideMinYears);
     const maxPct = 80;
     const maxLoan = Math.round(valuation.grossSV * 0.80 * 100) / 100;
     const available = Math.max(0, Math.round((maxLoan - valuation.outstandingLoanPrincipal) * 100) / 100);
@@ -2056,14 +2099,15 @@ export const policyServicingRepository = {
     polNo: string,
     loanAmount: number,
     remarks?: string,
-    appUser: string = 'POLICY_ADMIN'
+    appUser: string = 'POLICY_ADMIN',
+    overrideMinYears: boolean = false
   ): Promise<{ loan: PolicyLoanRecord; voucherNo: string }> {
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
       const code = polNo.trim();
 
-      const elig = await this.checkLoanEligibility(code);
+      const elig = await this.checkLoanEligibility(code, overrideMinYears);
       if (!elig.isEligible) {
         throw new Error(elig.ineligibilityReason || 'Policy is not eligible for a loan.');
       }
@@ -3429,6 +3473,530 @@ export const policyServicingRepository = {
         batch: hdrRes.rows[0],
         items: itemsRes.rows || []
       };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  // ===========================================================================
+  // 8. MANUAL LAPSE, MANUAL MATURITY PREVIEW & PAID-UP CONVERSION
+  // ===========================================================================
+
+  /**
+   * Preview Manual Lapse details & eligibility for a specific IL Policy
+   */
+  async previewManualLapse(polNo: string): Promise<ManualLapsePreviewResult> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = polNo.trim();
+      const sql = `
+        SELECT
+          p.POL_NO,
+          p.POL_STATUS,
+          p.POL_PAY_FREQ,
+          p.POL_SUM_ASSURED,
+          NVL(p.POL_INSTALLMENT_PREM, NVL(s.PPS_INSTALLMENT_PREM, 0)) AS UNPAID_INSTALLMENT,
+          TO_CHAR(
+            NVL(p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)
+            ),
+            'YYYY-MM-DD'
+          ) AS NEXT_DUE_DATE,
+          TO_CHAR(
+            NVL(p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)
+            ) + CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 15 ELSE 30 END,
+            'YYYY-MM-DD'
+          ) AS GRACE_EXPIRY_DATE,
+          TRUNC(SYSDATE) - TRUNC(
+            NVL(p.POL_NEXT_DUE_DATE,
+              ADD_MONTHS(NVL(p.POL_INCEPTION_DATE, p.POL_DATE),
+                CASE p.POL_PAY_FREQ WHEN 'MONTHLY' THEN 1 WHEN 'QUARTERLY' THEN 3 WHEN 'SEMI_ANNUAL' THEN 6 ELSE 12 END)
+            )
+          ) AS OVERDUE_DAYS,
+          a.PAS_NAME,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME
+        FROM T_POLICY_INFO p
+        LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+        WHERE p.POL_NO = :code
+      `;
+      const res = await connection.execute<any>(sql, { code }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      if (!res.rows || res.rows.length === 0) {
+        throw new Error(`Policy '${code}' not found.`);
+      }
+      const pol = res.rows[0];
+      const isEligible = ['IN_FORCE', 'APPROVED'].includes(pol.POL_STATUS);
+      return {
+        polNo: pol.POL_NO,
+        customerName: pol.PAS_NAME || 'Assured',
+        prodName: pol.PROD_NAME || '',
+        polStatus: pol.POL_STATUS,
+        payFreq: pol.POL_PAY_FREQ,
+        nextDueDate: pol.NEXT_DUE_DATE || null,
+        graceExpiryDate: pol.GRACE_EXPIRY_DATE || null,
+        overdueDays: Math.max(0, Number(pol.OVERDUE_DAYS || 0)),
+        unpaidInstallment: Number(pol.UNPAID_INSTALLMENT || 0),
+        sumAssured: Number(pol.POL_SUM_ASSURED || 0),
+        isEligible,
+        ineligibilityReason: isEligible
+          ? undefined
+          : `Policy status is '${pol.POL_STATUS}'. Only IN_FORCE or APPROVED policies can be manually lapsed.`
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Execute Manual Lapse for a specific IL Policy and persist into T_POLICY_LAPSE
+   */
+  async processManualLapse(
+    payload: { polNo: string; effectiveDate?: string; reason?: string; remarks?: string },
+    appUser: string = 'POLICY_ADMIN'
+  ): Promise<PolicyLapseRecord> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = payload.polNo.trim();
+      const preview = await this.previewManualLapse(code);
+      if (!preview.isEligible) {
+        throw new Error(preview.ineligibilityReason || `Policy '${code}' cannot be lapsed.`);
+      }
+
+      const lapseNo = await this.generateNumber(connection, 'SEQ_LAPSE_ID', 'LPS');
+      const effDate = payload.effectiveDate ? payload.effectiveDate.slice(0, 10) : new Date().toISOString().slice(0, 10);
+
+      // 1. Insert into T_POLICY_LAPSE
+      await connection.execute(
+        `INSERT INTO T_POLICY_LAPSE (
+           LAPSE_ID, LAPSE_NO, POL_NO, LAPSE_DATE, EFFECTIVE_DATE, PREV_STATUS,
+           DUE_DATE, OVERDUE_DAYS, UNPAID_PREMIUM, LAPSE_TYPE, REASON, REMARKS,
+           REINSTATED_YN, STATUS, IS_ACTIVE, CREATED_BY, CREATED_ON
+         ) VALUES (
+           SEQ_LAPSE_ID.NEXTVAL, :lapseNo, :code, SYSDATE, TO_DATE(:effDate, 'YYYY-MM-DD'), :prevStatus,
+           TO_DATE(:dueDate, 'YYYY-MM-DD'), :overdueDays, :unpaidPrem, 'MANUAL', :reason, :remarks,
+           'N', 'LAPSED', 'Y', :appUser, SYSDATE
+         )`,
+        {
+          lapseNo,
+          code,
+          effDate,
+          prevStatus: preview.polStatus,
+          dueDate: preview.nextDueDate || effDate,
+          overdueDays: preview.overdueDays,
+          unpaidPrem: preview.unpaidInstallment,
+          reason: payload.reason || 'Non-payment of renewal premium (Manual Lapse)',
+          remarks: payload.remarks || 'Processed via Policy Servicing Console',
+          appUser: appUser.substring(0, 40)
+        },
+        { autoCommit: false }
+      );
+
+      // 2. Update Policy status to LAPSED
+      await connection.execute(
+        `UPDATE T_POLICY_INFO
+         SET POL_STATUS = 'LAPSED', MODIFIED_BY = :appUser, MODIFIED_ON = SYSDATE
+         WHERE POL_NO = :code`,
+        { appUser: appUser.substring(0, 40), code },
+        { autoCommit: false }
+      );
+
+      await connection.commit();
+      const list = await this.getAllLapses(lapseNo);
+      return list[0];
+    } catch (err) {
+      if (connection) await connection.rollback();
+      throw err;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * List all Manual & Auto Lapse records from T_POLICY_LAPSE
+   */
+  async getAllLapses(search?: string): Promise<PolicyLapseRecord[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      let sql = `
+        SELECT
+          l.LAPSE_ID,
+          l.LAPSE_NO,
+          l.POL_NO,
+          TO_CHAR(l.LAPSE_DATE, 'YYYY-MM-DD') AS LAPSE_DATE,
+          TO_CHAR(l.EFFECTIVE_DATE, 'YYYY-MM-DD') AS EFFECTIVE_DATE,
+          l.PREV_STATUS,
+          TO_CHAR(l.DUE_DATE, 'YYYY-MM-DD') AS DUE_DATE,
+          l.OVERDUE_DAYS,
+          l.UNPAID_PREMIUM,
+          l.LAPSE_TYPE,
+          l.REASON,
+          l.REMARKS,
+          l.REINSTATED_YN,
+          TO_CHAR(l.REINSTATED_ON, 'YYYY-MM-DD') AS REINSTATED_ON,
+          l.STATUS,
+          l.IS_ACTIVE,
+          l.CREATED_BY,
+          TO_CHAR(l.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON,
+          a.PAS_NAME AS CUSTOMER_NAME,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+          p.POL_SUM_ASSURED AS SUM_ASSURED
+        FROM T_POLICY_LAPSE l
+        LEFT JOIN T_POLICY_INFO p ON p.POL_NO = l.POL_NO
+        LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = l.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        WHERE l.IS_ACTIVE = 'Y'
+      `;
+      const binds: any = {};
+      if (search && search.trim()) {
+        sql += ` AND (UPPER(l.LAPSE_NO) LIKE UPPER(:search) OR UPPER(l.POL_NO) LIKE UPPER(:search) OR UPPER(a.PAS_NAME) LIKE UPPER(:search))`;
+        binds.search = `%${search.trim()}%`;
+      }
+      sql += ` ORDER BY l.LAPSE_ID DESC`;
+      const res = await connection.execute<PolicyLapseRecord>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      return res.rows || [];
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Preview Manual Maturity valuation & payout calculation for a specific IL Policy
+   */
+  async previewManualMaturity(polNo: string): Promise<MaturityPreviewResult> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = polNo.trim();
+      const sql = `
+        SELECT
+          p.POL_NO,
+          p.POL_STATUS,
+          p.POL_TERM,
+          p.POL_SUM_ASSURED,
+          p.POL_PAIDUP_SA,
+          TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
+          TO_CHAR(p.POL_MATURITY_DATE, 'YYYY-MM-DD') AS MATURITY_DATE,
+          TRUNC(p.POL_MATURITY_DATE) - TRUNC(SYSDATE) AS DAYS_TO_MATURITY,
+          a.PAS_NAME,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME
+        FROM T_POLICY_INFO p
+        LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        WHERE p.POL_NO = :code
+      `;
+      const res = await connection.execute<any>(sql, { code }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      if (!res.rows || res.rows.length === 0) {
+        throw new Error(`Policy '${code}' not found.`);
+      }
+      const pol = res.rows[0];
+      const isEligible = ['IN_FORCE', 'APPROVED', 'PAID_UP'].includes(pol.POL_STATUS);
+      const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED || 0);
+      const term = Number(pol.POL_TERM || 10);
+      const vestedBonusAmount = Math.round(sa * 0.035 * term * 100) / 100;
+      const terminalBonusAmount = Math.round(sa * 0.02 * 100) / 100;
+      const grossMaturityAmount = Math.round((sa + vestedBonusAmount + terminalBonusAmount) * 100) / 100;
+
+      const loanRes = await connection.execute<any>(
+        `SELECT NVL(SUM(OUTSTANDING_PRINCIPAL), 0) AS LOAN_PRINCIPAL, NVL(SUM(ACCRUED_INTEREST), 0) AS LOAN_INTEREST
+         FROM T_POLICY_LOAN WHERE POL_NO = :code AND STATUS = 'ACTIVE'`,
+        { code },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const loanDeduction = Number(loanRes.rows?.[0]?.LOAN_PRINCIPAL || 0);
+      const interestDeduction = Number(loanRes.rows?.[0]?.LOAN_INTEREST || 0);
+      const netMaturityPayable = Math.max(0, Math.round((grossMaturityAmount - loanDeduction - interestDeduction) * 100) / 100);
+
+      return {
+        polNo: pol.POL_NO,
+        customerName: pol.PAS_NAME || 'Assured',
+        prodName: pol.PROD_NAME || '',
+        polStatus: pol.POL_STATUS,
+        policyTerm: term,
+        inceptionDate: pol.INCEPTION_DATE || '',
+        maturityDate: pol.MATURITY_DATE || new Date().toISOString().slice(0, 10),
+        daysToMaturity: Number(pol.DAYS_TO_MATURITY || 0),
+        basicSumAssured: sa,
+        vestedBonusAmount,
+        terminalBonusAmount,
+        grossMaturityAmount,
+        loanDeduction,
+        interestDeduction,
+        netMaturityPayable,
+        isEligible,
+        ineligibilityReason: isEligible
+          ? undefined
+          : `Policy status is '${pol.POL_STATUS}'. Only IN_FORCE, APPROVED, or PAID_UP policies can be processed for maturity.`
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Calculate Paid-Up eligibility and Reduced Paid-Up Sum Assured for an IL Policy
+   */
+  async calculatePaidUp(polNo: string, overrideMinYears: boolean = false): Promise<PaidUpCalculationResult> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = polNo.trim();
+      const sql = `
+        SELECT
+          p.POL_NO,
+          p.POL_STATUS,
+          p.POL_PLAN_TYPE,
+          p.POL_TERM,
+          p.POL_PREM_PAY_TERM,
+          p.POL_PAY_FREQ,
+          p.POL_SUM_ASSURED,
+          p.POL_TOTAL_PREM_PAID,
+          p.POL_INSTALLMENT_PREM,
+          TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
+          s.PPS_NET_ANNUAL_PREM,
+          s.PPS_BASIC_PREMIUM,
+          a.PAS_NAME,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
+          (
+            SELECT COUNT(1) FROM T_POLICY_PREMIUM_RECEIPT r
+            WHERE (r.POL_NO = p.POL_NO OR r.PROP_NO = p.PROP_NO)
+              AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
+          ) AS PAID_RECEIPT_COUNT
+        FROM T_POLICY_INFO p
+        LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+        WHERE p.POL_NO = :code
+      `;
+      const res = await connection.execute<any>(sql, { code }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      if (!res.rows || res.rows.length === 0) {
+        throw new Error(`Policy '${code}' not found.`);
+      }
+      const pol = res.rows[0];
+      const originalSA = Number(pol.POL_SUM_ASSURED || 0);
+      const ppt = Math.max(1, Number(pol.POL_PREM_PAY_TERM || pol.POL_TERM || 10));
+      const annualPrem = Number(pol.PPS_NET_ANNUAL_PREM || pol.PPS_BASIC_PREMIUM || pol.POL_INSTALLMENT_PREM || 1000);
+      const totalPremiumPaid = Number(pol.POL_TOTAL_PREM_PAID || annualPrem);
+
+      const inceptionDate = pol.INCEPTION_DATE ? new Date(pol.INCEPTION_DATE) : new Date();
+      const elapsedYears = Math.max(0.5, (Date.now() - inceptionDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
+      const freqPerYear =
+        pol.POL_PAY_FREQ === 'MONTHLY' ? 12 :
+        pol.POL_PAY_FREQ === 'QUARTERLY' ? 4 :
+        pol.POL_PAY_FREQ === 'SEMI_ANNUAL' ? 2 : 1;
+      const receiptYears = Number(pol.PAID_RECEIPT_COUNT || 0) / freqPerYear;
+      const paidByAmtYears = annualPrem > 0 ? totalPremiumPaid / annualPrem : 0;
+      const paidPremiumYears = Math.min(ppt, Math.round(Math.max(elapsedYears, receiptYears, paidByAmtYears, 1) * 10) / 10);
+
+      const statusAllowed = ['IN_FORCE', 'APPROVED', 'LAPSED'].includes(pol.POL_STATUS);
+      const isEligible = statusAllowed && (paidPremiumYears >= 2 || overrideMinYears);
+      const ineligibilityReason =
+        !statusAllowed
+          ? `Policy status is '${pol.POL_STATUS}'. Only IN_FORCE, APPROVED, or LAPSED policies can be converted to Paid-Up.`
+          : paidPremiumYears < 2 && !overrideMinYears
+          ? `Policy requires at least 2 full paid premium years for standard Paid-Up conversion (currently ${paidPremiumYears} yrs). Enable Early Paid-Up Override to proceed.`
+          : undefined;
+
+      const paidUpRatio = Math.min(1, Math.round((paidPremiumYears / ppt) * 10000) / 10000);
+      const reducedPaidUpSA = Math.round(originalSA * paidUpRatio * 100) / 100;
+      const vestedBonus = Math.round(originalSA * 0.025 * paidPremiumYears * 100) / 100;
+      const totalPaidUpValue = Math.round((reducedPaidUpSA + vestedBonus) * 100) / 100;
+
+      const loanRes = await connection.execute<any>(
+        `SELECT NVL(SUM(OUTSTANDING_PRINCIPAL + ACCRUED_INTEREST), 0) AS LOAN_TOTAL
+         FROM T_POLICY_LOAN WHERE POL_NO = :code AND STATUS = 'ACTIVE'`,
+        { code },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const loanDeduction = Number(loanRes.rows?.[0]?.LOAN_TOTAL || 0);
+      const netPaidUpSA = Math.max(0, Math.round((totalPaidUpValue - loanDeduction) * 100) / 100);
+
+      return {
+        polNo: pol.POL_NO,
+        customerName: pol.PAS_NAME || 'Assured',
+        prodName: pol.PROD_NAME || '',
+        planType: pol.POL_PLAN_TYPE || 'TERM',
+        polStatus: pol.POL_STATUS,
+        originalSumAssured: originalSA,
+        paidPremiumYears,
+        premPayTerm: ppt,
+        totalPremiumPaid,
+        paidUpRatio,
+        reducedPaidUpSA,
+        vestedBonus,
+        totalPaidUpValue,
+        loanDeduction,
+        netPaidUpSA,
+        isEligible,
+        ineligibilityReason
+      };
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Process Paid-Up Conversion: persist into T_POLICY_PAIDUP, update T_POLICY_INFO to PAID_UP, and post GL reserve reclassification
+   */
+  async processPaidUpConversion(
+    payload: { polNo: string; effectiveDate?: string; reason?: string; remarks?: string; overrideMinYears?: boolean },
+    appUser: string = 'POLICY_ADMIN'
+  ): Promise<{ paidUp: PolicyPaidUpRecord; voucherNo: string }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = payload.polNo.trim();
+      const calc = await this.calculatePaidUp(code, Boolean(payload.overrideMinYears));
+      if (!calc.isEligible) {
+        throw new Error(calc.ineligibilityReason || `Policy '${code}' is not eligible for Paid-Up conversion.`);
+      }
+
+      const paidUpNo = await this.generateNumber(connection, 'SEQ_PAIDUP_ID', 'PDU');
+      const voucherNo = await this.generateNumber(connection, 'SEQ_VOUCHER_ID', 'JV');
+      const effDate = payload.effectiveDate ? payload.effectiveDate.slice(0, 10) : new Date().toISOString().slice(0, 10);
+
+      // 1. Insert into T_POLICY_PAIDUP
+      await connection.execute(
+        `INSERT INTO T_POLICY_PAIDUP (
+           PAIDUP_ID, PAIDUP_NO, POL_NO, EFFECTIVE_DATE, PREV_STATUS,
+           ORIGINAL_SUM_ASSURED, PAID_PREMIUM_YEARS, PREM_PAY_TERM, TOTAL_PREMIUM_PAID,
+           REDUCED_PAIDUP_SA, VESTED_BONUS, TOTAL_PAIDUP_VALUE, LOAN_DEDUCTION, NET_PAIDUP_SA,
+           REASON, REMARKS, GL_VOUCHER_NO, STATUS, APPROVED_BY, APPROVED_ON,
+           IS_ACTIVE, CREATED_BY, CREATED_ON
+         ) VALUES (
+           SEQ_PAIDUP_ID.NEXTVAL, :paidUpNo, :code, TO_DATE(:effDate, 'YYYY-MM-DD'), :prevStatus,
+           :origSA, :paidYrs, :ppt, :totalPaid,
+           :reducedSA, :vestedBonus, :totalVal, :loanDed, :netSA,
+           :reason, :remarks, :voucherNo, 'PROCESSED', :appUser, SYSDATE,
+           'Y', :appUser, SYSDATE
+         )`,
+        {
+          paidUpNo,
+          code,
+          effDate,
+          prevStatus: calc.polStatus,
+          origSA: calc.originalSumAssured,
+          paidYrs: calc.paidPremiumYears,
+          ppt: calc.premPayTerm,
+          totalPaid: calc.totalPremiumPaid,
+          reducedSA: calc.reducedPaidUpSA,
+          vestedBonus: calc.vestedBonus,
+          totalVal: calc.totalPaidUpValue,
+          loanDed: calc.loanDeduction,
+          netSA: calc.netPaidUpSA,
+          reason: payload.reason || 'Policyholder requested Reduced Paid-Up status',
+          remarks: payload.remarks || 'Converted to Paid-Up via Policy Servicing Console',
+          voucherNo,
+          appUser: appUser.substring(0, 40)
+        },
+        { autoCommit: false }
+      );
+
+      // 2. Post balanced GL Reserve Reclassification Entry
+      if (calc.netPaidUpSA > 0) {
+        await this.postGLJournalEntries(
+          connection,
+          voucherNo,
+          'PAID_UP',
+          paidUpNo,
+          [
+            {
+              code: '2101-POLICY-RESERVE-ACTIVE',
+              name: 'Actuarial Mathematical Reserve - Active Policies',
+              drCr: 'D',
+              amount: calc.netPaidUpSA,
+              narration: `Reserve reclassification on Paid-Up conversion of Policy ${code} (${paidUpNo})`
+            },
+            {
+              code: '2105-POLICY-RESERVE-PAIDUP',
+              name: 'Actuarial Mathematical Reserve - Reduced Paid-Up Policies',
+              drCr: 'C',
+              amount: calc.netPaidUpSA,
+              narration: `Reduced Paid-Up Liability recognized for Policy ${code} (${calc.customerName})`
+            }
+          ],
+          appUser
+        );
+      }
+
+      // 3. Update Policy to PAID_UP with reduced Paid-Up Sum Assured and 0 future installment
+      await connection.execute(
+        `UPDATE T_POLICY_INFO
+         SET POL_STATUS = 'PAID_UP',
+             POL_PAIDUP_SA = :netSA,
+             POL_INSTALLMENT_PREM = 0,
+             MODIFIED_BY = :appUser,
+             MODIFIED_ON = SYSDATE
+         WHERE POL_NO = :code`,
+        { netSA: calc.netPaidUpSA, appUser: appUser.substring(0, 40), code },
+        { autoCommit: false }
+      );
+
+      await connection.commit();
+      const list = await this.getAllPaidUps(paidUpNo);
+      return { paidUp: list[0], voucherNo };
+    } catch (err) {
+      if (connection) await connection.rollback();
+      throw err;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * List all Paid-Up conversion records from T_POLICY_PAIDUP
+   */
+  async getAllPaidUps(search?: string): Promise<PolicyPaidUpRecord[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      let sql = `
+        SELECT
+          u.PAIDUP_ID,
+          u.PAIDUP_NO,
+          u.POL_NO,
+          TO_CHAR(u.EFFECTIVE_DATE, 'YYYY-MM-DD') AS EFFECTIVE_DATE,
+          u.PREV_STATUS,
+          u.ORIGINAL_SUM_ASSURED,
+          u.PAID_PREMIUM_YEARS,
+          u.PREM_PAY_TERM,
+          u.TOTAL_PREMIUM_PAID,
+          u.REDUCED_PAIDUP_SA,
+          u.VESTED_BONUS,
+          u.TOTAL_PAIDUP_VALUE,
+          u.LOAN_DEDUCTION,
+          u.NET_PAIDUP_SA,
+          u.REASON,
+          u.REMARKS,
+          u.GL_VOUCHER_NO,
+          u.STATUS,
+          u.APPROVED_BY,
+          TO_CHAR(u.APPROVED_ON, 'YYYY-MM-DD HH24:MI:SS') AS APPROVED_ON,
+          u.IS_ACTIVE,
+          u.CREATED_BY,
+          TO_CHAR(u.CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON,
+          a.PAS_NAME AS CUSTOMER_NAME,
+          NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME
+        FROM T_POLICY_PAIDUP u
+        LEFT JOIN T_POLICY_INFO p ON p.POL_NO = u.POL_NO
+        LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = u.POL_NO
+        LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
+        WHERE u.IS_ACTIVE = 'Y'
+      `;
+      const binds: any = {};
+      if (search && search.trim()) {
+        sql += ` AND (UPPER(u.PAIDUP_NO) LIKE UPPER(:search) OR UPPER(u.POL_NO) LIKE UPPER(:search) OR UPPER(a.PAS_NAME) LIKE UPPER(:search))`;
+        binds.search = `%${search.trim()}%`;
+      }
+      sql += ` ORDER BY u.PAIDUP_ID DESC`;
+      const res = await connection.execute<PolicyPaidUpRecord>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+      return res.rows || [];
     } finally {
       if (connection) await releaseConnection(connection);
     }
