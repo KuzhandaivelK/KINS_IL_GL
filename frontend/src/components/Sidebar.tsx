@@ -29,7 +29,8 @@ import {
   Calculator,
   GitBranch,
   FileText,
-  Inbox
+  Inbox,
+  Building2
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -62,7 +63,8 @@ const iconDictionary: Record<string, React.ComponentType<{ className?: string }>
   Calculator,
   GitBranch,
   FileText,
-  Inbox
+  Inbox,
+  Building2
 };
 
 // Default fallback items in case API is loading or network is offline
@@ -185,7 +187,8 @@ const defaultFallbackMenus: MenuListItem[] = [
       { MENU_ID: 'MENU_MANAGEMENT', MENU_NAME: 'Menu Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 2, MENU_PATH: '/administration/menus', MENU_ICON: 'Menu', IS_ACTIVE: 'Y' },
       { MENU_ID: 'CUSTOMER_MANAGEMENT', MENU_NAME: 'Customers', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 3, MENU_PATH: '/administration/customers', MENU_ICON: 'Folder', IS_ACTIVE: 'Y' },
       { MENU_ID: 'RATE_FACT', MENU_NAME: 'Rating Engine', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 4, MENU_PATH: '/administration/rating', MENU_ICON: 'Layers', IS_ACTIVE: 'Y' },
-      { MENU_ID: 'WORKFLOW_CONFIG', MENU_NAME: 'Workflow Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 5, MENU_PATH: '/administration/workflow', MENU_ICON: 'GitBranch', IS_ACTIVE: 'Y' }
+      { MENU_ID: 'WORKFLOW_CONFIG', MENU_NAME: 'Workflow Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 5, MENU_PATH: '/administration/workflow', MENU_ICON: 'GitBranch', IS_ACTIVE: 'Y' },
+      { MENU_ID: 'PARTNER_ORGS', MENU_NAME: 'Partner Organizations', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 19, MENU_PATH: '/administration/partner-organizations', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' }
     ]
   }
 ];

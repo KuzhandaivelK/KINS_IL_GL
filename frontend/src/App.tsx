@@ -29,14 +29,27 @@ import { ReportsPage } from './pages/ReportsPage';
 import { AuditInfoPage } from './pages/AuditInfoPage';
 import { BulkPayrollCollectionPage } from './pages/BulkPayrollCollectionPage';
 import { IlPolicyServicingPage } from './pages/IlPolicyServicingPage';
+import { PortalGatewayPage } from './pages/portal/PortalGatewayPage';
+import { B2CLoginPage } from './pages/portal/b2c/B2CLoginPage';
+import { B2CDashboardPage } from './pages/portal/b2c/B2CDashboardPage';
+import { B2BLoginPage } from './pages/portal/b2b/B2BLoginPage';
+import { B2BDashboardPage } from './pages/portal/b2b/B2BDashboardPage';
+import { PartnerOrganizationsPage } from './pages/portal/admin/PartnerOrganizationsPage';
 
 export const App: React.FC = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Login Route */}
+          {/* Public Login & Digital Portal Gateway Routes */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/portal" element={<PortalGatewayPage />} />
+          <Route path="/b2c/login" element={<B2CLoginPage />} />
+          <Route path="/b2c/dashboard" element={<B2CDashboardPage />} />
+          <Route path="/b2c" element={<Navigate to="/b2c/login" replace />} />
+          <Route path="/b2b/login" element={<B2BLoginPage />} />
+          <Route path="/b2b/dashboard" element={<B2BDashboardPage />} />
+          <Route path="/b2b" element={<Navigate to="/b2b/login" replace />} />
 
           {/* Protected Routes wrapped in AppLayout and ProtectedRoute */}
           <Route
@@ -87,6 +100,7 @@ export const App: React.FC = () => {
             <Route path="/administration/workflow" element={<WorkflowPage />} />
             <Route path="/administration/treaty-setup" element={<TreatySetupPage />} />
             <Route path="/administration/audit-log" element={<AuditInfoPage />} />
+            <Route path="/administration/partner-organizations" element={<PartnerOrganizationsPage />} />
           </Route>
 
           {/* Root Redirect to /dashboard (which redirects to /login if unauthenticated) */}

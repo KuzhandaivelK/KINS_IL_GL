@@ -22,6 +22,7 @@ import reinsuranceRoutes from './routes/reinsuranceRoutes';
 import commissionRoutes from './routes/commissionRoutes';
 import reportRoutes from './routes/reportRoutes';
 import auditRoutes from './routes/auditRoutes';
+import portalRoutes from './routes/portalRoutes';
 import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -75,6 +76,7 @@ app.use('/api/reinsurance', reinsuranceRoutes);
 app.use('/api/commissions', commissionRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/portal', portalRoutes);
 
 // Centralized error handling
 app.use(errorHandler);

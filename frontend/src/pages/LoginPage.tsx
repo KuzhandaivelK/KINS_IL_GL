@@ -103,10 +103,32 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bottom Security Assurance */}
-          <div className="relative z-10 text-xs text-slate-400 flex items-center gap-2 pt-4">
-            <Lock className="w-3.5 h-3.5 text-teal-accent" />
-            <span>End-to-end encrypted session with Oracle MTBL_USER credentials.</span>
+          {/* Bottom Security Assurance + Digital Portals Gateway */}
+          <div className="relative z-10 space-y-3 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/portal"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 transition-colors"
+              >
+                All Portals Gateway
+              </a>
+              <a
+                href="/b2c/login"
+                className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-bold text-cyan-200 border border-cyan-400/30 transition-colors"
+              >
+                B2C Customer Portal &rarr;
+              </a>
+              <a
+                href="/b2b/login"
+                className="px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/35 text-xs font-bold text-indigo-200 border border-indigo-400/30 transition-colors"
+              >
+                B2B Partner Portal &rarr;
+              </a>
+            </div>
+            <div className="text-xs text-slate-400 flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5 text-teal-accent" />
+              <span>End-to-end encrypted session with Oracle MTBL_USER credentials.</span>
+            </div>
           </div>
         </div>
 
