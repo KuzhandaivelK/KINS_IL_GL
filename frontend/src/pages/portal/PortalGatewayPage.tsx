@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, User, Building2, ShieldCheck, ArrowRight, Globe, Lock } from 'lucide-react';
+import { Shield, User, Building2, ShieldCheck, ArrowRight, Globe, Lock, Download } from 'lucide-react';
 
 export const PortalGatewayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -57,7 +57,15 @@ export const PortalGatewayPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-blue-200">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-blue-200">
+            <a
+              href="/docs/KINSURE_B2B_B2C_Portal_User_Manual.pdf"
+              download="KINSURE_B2B_B2C_Portal_User_Manual.pdf"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold shadow-md transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>User Manual (PDF)</span>
+            </a>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15">
               <Globe className="w-3.5 h-3.5 text-cyan-300" />
               Multi-Tenant &bull; Multi-Country Ready

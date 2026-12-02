@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>KINSURE LIFE PLATFORM — B2B &amp; B2C Digital Portal User Manual</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 20mm 16mm;
+      @bottom-left {
+        content: "KINSURE LIFE PLATFORM — B2B & B2C Portal User Manual (v2.0)";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    @page :first {
+      margin: 0;
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      color: #1e293b;
+      font-size: 9.8pt;
+      line-height: 1.55;
+      background: #ffffff;
+    }
+
+    /* COVER PAGE */
+    .cover {
+      width: 210mm;
+      height: 297mm;
+      background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 52%, #312e81 100%);
+      color: #ffffff;
+      padding: 28mm 22mm 22mm 22mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover-accent {
+      position: absolute;
+      top: -60mm;
+      right: -50mm;
+      width: 150mm;
+      height: 150mm;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34,211,238,0.22) 0%, rgba(34,211,238,0) 70%);
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+      font-size: 9pt;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .cover h1 {
+      font-size: 30pt;
+      line-height: 1.15;
+      margin: 18px 0 10px 0;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .cover h2 {
+      font-size: 14.5pt;
+      font-weight: 400;
+      color: #cbd5e1;
+      margin: 0 0 26px 0;
+    }
+    .cover-channels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .cover-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .cover-card-title {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #67e8f9;
+      margin-bottom: 5px;
+    }
+    .cover-card-desc {
+      font-size: 8.3pt;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+    .cover-meta {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 28px;
+      font-size: 8.8pt;
+    }
+    .cover-meta td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .cover-meta td:first-child {
+      color: #94a3b8;
+      width: 34%;
+      font-weight: 600;
+    }
+    .cover-meta td:last-child {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .cover-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 12px;
+      font-size: 8.5pt;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* BODY TYPOGRAPHY */
+    h1.chapter {
+      font-size: 17pt;
+      color: #0f172a;
+      border-bottom: 2.5px solid #2563eb;
+      padding-bottom: 6px;
+      margin: 0 0 12px 0;
+      page-break-after: avoid;
+    }
+    h1.chapter .ch-num {
+      display: inline-block;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 10pt;
+      padding: 2px 9px;
+      border-radius: 6px;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    h1.chapter.b2b { border-bottom-color: #4f46e5; }
+    h1.chapter.b2b .ch-num { background: #4f46e5; }
+    h1.chapter.admin { border-bottom-color: #0f766e; }
+    h1.chapter.admin .ch-num { background: #0f766e; }
+
+    h2.section {
+      font-size: 12.2pt;
+      color: #1e3a8a;
+      margin: 18px 0 7px 0;
+      page-break-after: avoid;
+    }
+    h2.section.b2b { color: #3730a3; }
+    h2.section.admin { color: #115e59; }
+
+    h3.sub {
+      font-size: 10.2pt;
+      color: #334155;
+      margin: 11px 0 4px 0;
+      page-break-after: avoid;
+    }
+
+    p { margin: 5px 0 8px 0; }
+    ul, ol { margin: 5px 0 10px 0; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+
+    .page-break { page-break-before: always; }
+    .keep-together { page-break-inside: avoid; }
+
+    /* CALLOUTS */
+    .callout {
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin: 10px 0 12px 0;
+      font-size: 9.1pt;
+      page-break-inside: avoid;
+    }
+    .callout-info { background: #eff6ff; border-left: 4px solid #2563eb; color: #1e3a8a; }
+    .callout-tip  { background: #ecfdf5; border-left: 4px solid #10b981; color: #065f46; }
+    .callout-warn { background: #fffbeb; border-left: 4px solid #f59e0b; color: #92400e; }
+    .callout strong { display: inline; }
+
+    /* TABLES */
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 9px 0 14px 0;
+      font-size: 8.8pt;
+      page-break-inside: avoid;
+    }
+    table.data th {
+      background: #f1f5f9;
+      color: #0f172a;
+      text-align: left;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 7.9pt;
+      letter-spacing: 0.3px;
+    }
+    table.data td {
+      padding: 6.5px 9px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    table.data tr:nth-child(even) td { background: #f8fafc; }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.6pt;
+      background: #f1f5f9;
+      color: #1d4ed8;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 7.8pt;
+      font-weight: 700;
+    }
+    .b-blue   { background: #dbeafe; color: #1d4ed8; }
+    .b-indigo { background: #e0e7ff; color: #4338ca; }
+    .b-green  { background: #d1fae5; color: #047857; }
+    .b-amber  { background: #fef3c7; color: #b45309; }
+
+    /* TOC */
+    .toc-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .toc-title {
+      font-size: 13pt;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 10px 0;
+    }
+    .toc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 24px;
+      font-size: 9pt;
+    }
+    .toc-section { font-weight: 700; color: #1e3a8a; margin-top: 6px; }
+    .toc-sub { color: #475569; margin-left: 12px; font-size: 8.6pt; }
+
+    /* STEP BOXES */
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding-left: 0;
+      margin: 8px 0 12px 0;
+    }
+    .steps li {
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 6px;
+    }
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 8pt;
+      font-weight: 700;
+      text-align: center;
+      line-height: 20px;
+    }
+    .steps.b2b li::before { background: #4f46e5; }
+    .steps.admin li::before { background: #0f766e; }
+
+    /* DIAGRAM CONTAINER */
+    .diagram {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 0 14px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .diagram-caption {
+      font-size: 8.2pt;
+      color: #64748b;
+      margin-top: 6px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================= COVER PAGE ============================= -->
+  <div class="cover">
+    <div class="cover-accent"></div>
+    <div>
+      <span class="cover-badge">Enterprise Life Insurance Digital Core</span>
+      <h1>KINSURE LIFE PLATFORM</h1>
+      <h2>B2B Distribution &amp; B2C Customer Digital Portal — Complete User Manual</h2>
+      <p style="color:#cbd5e1; max-width:155mm; font-size:10pt;">
+        Official end-user and partner operations guide covering Direct-to-Consumer (B2C) self-service,
+        Intermediary &amp; Corporate Distribution (B2B) workflows, and Internal Portal Governance on the
+        unified Oracle 19c KINS core insurance engine.
+      </p>
+
+      <div class="cover-channels">
+        <div class="cover-card">
+          <div class="cover-card-title">B2C Customer Portal</div>
+          <div class="cover-card-desc">OTP Registration, Live PKG_TARIFF Calculator &amp; Comparison, Online Proposal, Payment Gateway, Policy Schedule PDF, ULIP Switching, Claims &amp; KYC Vault.</div>
+        </div>
+        <div class="cover-card">
+          <div class="cover-card-title">B2B Partner Portal</div>
+          <div class="cover-card-desc">8 Partner Types, Authorized Quotes &amp; Proposals, Bulk Employee Census Group Upload with Auto-EOI, Endorsements, Claims, Commissions &amp; Excel/CSV Exports.</div>
+        </div>
+        <div class="cover-card">
+          <div class="cover-card-title">Admin Governance</div>
+          <div class="cover-card-desc">Partner Organization Onboarding Approval, Per-Org Product &amp; Sum Assured Limits Matrix, and Unified B2C/B2B Service Requests Approval Queue.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <table class="cover-meta">
+        <tr><td>Document Title</td><td>KINSURE LIFE PLATFORM — B2B &amp; B2C Digital Portal User Manual</td></tr>
+        <tr><td>Version &amp; Release</td><td>Version 2.0 (Phase 1 Foundation + Phase 2 Full Transactional Release)</td></tr>
+        <tr><td>Target Audience</td><td>Policyholders (B2C), Agents / Brokers / Bancassurance / Corporates (B2B), Internal Portal Administrators</td></tr>
+        <tr><td>Platform Stack</td><td>React TypeScript &bull; Node.js / Express TypeScript &bull; Oracle Database 19c (KINS Core)</td></tr>
+        <tr><td>Portal Gateway URL</td><td>http://&lt;host&gt;/portal &nbsp;(&nbsp;Local: http://localhost:5173/portal&nbsp;)</td></tr>
+      </table>
+
+      <div class="cover-footer">
+        <span>KINSURE LIFE PLATFORM &copy; Enterprise Insurance Systems</span>
+        <span>Controlled User Documentation &bull; PDF Edition</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================= TABLE OF CONTENTS ========================= -->
+  <div class="toc-box">
+    <div class="toc-title">Table of Contents</div>
+    <div class="toc-grid">
+      <div>
+        <div class="toc-section">1. Platform Overview &amp; Portal Gateway</div>
+        <div class="toc-sub">1.1 Three-Channel Digital Architecture</div>
+        <div class="toc-sub">1.2 URLs, Demo Credentials &amp; Security Isolation</div>
+
+        <div class="toc-section">2. B2C — Direct Customer Portal</div>
+        <div class="toc-sub">2.1 Customer Registration, OTP Verification &amp; Login</div>
+        <div class="toc-sub">2.2 Customer Dashboard, Receipts &amp; Notifications</div>
+        <div class="toc-sub">2.3 My Policies, Printable Policy Doc &amp; Renewal Payment</div>
+        <div class="toc-sub">2.4 Product Catalogue, Live Calculator &amp; Comparison</div>
+        <div class="toc-sub">2.5 Apply Online (Proposal, Medical, Nominee &amp; FPR Pay)</div>
+        <div class="toc-sub">2.6 ULIP Fund Value Enquiry &amp; Live Fund Switching</div>
+        <div class="toc-sub">2.7 Online Claim Intimation (FNOL) &amp; KYC Vault</div>
+        <div class="toc-sub">2.8 Service Requests, Support Tickets &amp; Profile KYC</div>
+      </div>
+      <div>
+        <div class="toc-section">3. B2B — Distribution Partner Portal</div>
+        <div class="toc-sub">3.1 Organization Registration &amp; Partner Login</div>
+        <div class="toc-sub">3.2 Partner Dashboard &amp; Excel/CSV Report Exports</div>
+        <div class="toc-sub">3.3 Authorized Product Quotes &amp; Individual Proposals</div>
+        <div class="toc-sub">3.4 Group Life Bulk Employee Census Upload &amp; Auto-EOI</div>
+        <div class="toc-sub">3.5 Policies, Endorsements &amp; Proposals Pipeline</div>
+        <div class="toc-sub">3.6 Partner Claims Intimation &amp; Document Vault</div>
+        <div class="toc-sub">3.7 Commission Statements &amp; Reconciliation</div>
+        <div class="toc-sub">3.8 Branch Management &amp; Partner Staff Users</div>
+
+        <div class="toc-section">4. Internal Admin Portal Governance</div>
+        <div class="toc-sub">4.1 Partner Onboarding Approval / Rejection / Suspension</div>
+        <div class="toc-sub">4.2 Per-Organization Product Access &amp; SA Limits</div>
+        <div class="toc-sub">4.3 Portal Service Requests Approval Queue</div>
+
+        <div class="toc-section">5. Reference, Census Template &amp; Troubleshooting</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CHAPTER 1: PLATFORM OVERVIEW ===================== -->
+  <h1 class="chapter"><span class="ch-num">01</span> Platform Overview &amp; 3-Channel Portal Gateway</h1>
+  <p>
+    The <strong>KINSURE LIFE PLATFORM</strong> extends the core Oracle 19c Individual Life (IL) and Group Life (GL) insurance engine
+    with dedicated, tenant-isolated digital channels for direct retail customers (<strong>B2C</strong>), distribution intermediaries &amp;
+    corporate employers (<strong>B2B</strong>), and internal insurance company staff (<strong>Internal Admin</strong>).
+  </p>
+
+  <div class="diagram">
+    <svg width="100%" height="122" viewBox="0 0 680 122" xmlns="http://www.w3.org/2000/svg">
+      <!-- Gateway -->
+      <rect x="215" y="4" width="250" height="32" rx="8" fill="#0f172a"/>
+      <text x="340" y="24" text-anchor="middle" fill="#67e8f9" font-family="Segoe UI, Arial" font-size="11" font-weight="700">3-Channel Portal Gateway (/portal)</text>
+      <!-- Connectors -->
+      <line x1="265" y1="36" x2="110" y2="56" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="340" y1="36" x2="340" y2="56" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="415" y1="36" x2="570" y2="56" stroke="#64748b" stroke-width="1.5"/>
+      <!-- B2C -->
+      <rect x="10" y="56" width="200" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="110" y="75" text-anchor="middle" fill="#1e40af" font-family="Segoe UI, Arial" font-size="10.5" font-weight="700">B2C Customer Portal</text>
+      <text x="110" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial" font-size="8.5">/b2c/login &bull; /b2c/dashboard</text>
+      <text x="110" y="104" text-anchor="middle" fill="#2563eb" font-family="Segoe UI, Arial" font-size="8">Scoped strictly to Customer ID</text>
+      <!-- B2B -->
+      <rect x="240" y="56" width="200" height="58" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+      <text x="340" y="75" text-anchor="middle" fill="#3730a3" font-family="Segoe UI, Arial" font-size="10.5" font-weight="700">B2B Partner Portal</text>
+      <text x="340" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial" font-size="8.5">/b2b/login &bull; /b2b/dashboard</text>
+      <text x="340" y="104" text-anchor="middle" fill="#4f46e5" font-family="Segoe UI, Arial" font-size="8">Scoped strictly to Partner ORG_ID</text>
+      <!-- Admin -->
+      <rect x="470" y="56" width="200" height="58" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+      <text x="570" y="75" text-anchor="middle" fill="#115e59" font-family="Segoe UI, Arial" font-size="10.5" font-weight="700">Internal Admin Portal</text>
+      <text x="570" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial" font-size="8.5">/login &bull; /portal-partners</text>
+      <text x="570" y="104" text-anchor="middle" fill="#0f766e" font-family="Segoe UI, Arial" font-size="8">Full RBAC &amp; Approval Governance</text>
+    </svg>
+    <div class="diagram-caption">Figure 1.1 — KINSURE LIFE Three-Channel Portal Architecture and Tenant Isolation</div>
+  </div>
+
+  <h2 class="section">1.1 Access URLs &amp; Sample Sandbox Credentials</h2>
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width:22%">Channel</th>
+        <th style="width:24%">Portal Route</th>
+        <th style="width:28%">Sandbox / Demo Login [Sample]</th>
+        <th style="width:26%">Data Isolation Scope</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Portal Gateway</strong></td>
+        <td><code>/portal</code></td>
+        <td>Public landing page (no login)</td>
+        <td>Channel selector &amp; PDF manual</td>
+      </tr>
+      <tr>
+        <td><strong>B2C Customer Portal</strong></td>
+        <td><code>/b2c/login</code><br/><code>/b2c/dashboard</code></td>
+        <td>Email: <code>customer@kinsure.com</code><br/>Password: <code>Portal@123</code></td>
+        <td>Authenticated customer's own policies, proposals, receipts, ULIP &amp; docs</td>
+      </tr>
+      <tr>
+        <td><strong>B2B Partner Portal</strong></td>
+        <td><code>/b2b/login</code><br/><code>/b2b/dashboard</code></td>
+        <td>User ID: <code>B2B_BROKER1</code><br/>Password: <code>Portal@123</code></td>
+        <td>Approved organization (<code>ORG_ID</code>) policies, quotes, commissions &amp; staff</td>
+      </tr>
+      <tr>
+        <td><strong>Internal Admin Portal</strong></td>
+        <td><code>/login</code><br/><code>/portal-partners</code></td>
+        <td>Core staff credentials (<code>MTBL_USER</code>)</td>
+        <td>Enterprise governance across all B2C &amp; B2B accounts</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-info">
+    <strong>Strict Cross-Portal Security:</strong> Every JWT token carries a signed <code>portalType</code> claim (<code>B2C</code>, <code>B2B</code>, or internal core user).
+    Attempting to call B2B endpoints with a B2C token—or vice versa—is automatically blocked with <code>HTTP 403 Forbidden</code>.
+    All passwords are hashed with bcrypt and OTP codes expire automatically.
+  </div>
+
+  <!-- ===================== CHAPTER 2: B2C CUSTOMER PORTAL ===================== -->
+  <div class="page-break"></div>
+  <h1 class="chapter"><span class="ch-num">02</span> B2C — Direct Customer Portal User Guide</h1>
+  <p>
+    The B2C Customer Portal enables individual prospects and policyholders to explore products, compare live actuarial premiums,
+    apply online, pay First &amp; Renewal premiums, download official Policy Schedules, manage ULIP funds, file claims, and upload KYC documents.
+  </p>
+
+  <h2 class="section">2.1 Customer Self-Registration, OTP Verification &amp; Login</h2>
+  <ol class="steps">
+    <li>Open the Portal Gateway (<code>/portal</code>) and click <strong>Launch Portal</strong> on the <em>B2C — Direct Customer Portal</em> card (or go directly to <code>/b2c/login</code>).</li>
+    <li><strong>New Customers:</strong> Click <strong>Create Customer Account</strong>, enter your Full Name, Email Address, Mobile Number, National ID/Passport, Date of Birth, Gender, Residential Address, and Password (minimum 6 characters), then click <strong>Register &amp; Send OTP</strong>.</li>
+    <li><strong>OTP Verification:</strong> Enter the 6-digit One-Time Password (OTP) generated by the platform. In sandbox/dev environments, the generated OTP is displayed on-screen for testing. Click <strong>Verify OTP</strong> (or use <strong>Resend OTP</strong> if expired).</li>
+    <li><strong>Sign In:</strong> Return to the Login tab, enter your registered Email and Password, and click <strong>Sign In to Customer Portal</strong>.</li>
+  </ol>
+
+  <h2 class="section">2.2 Customer Dashboard Overview</h2>
+  <p>After signing in, the <strong>Customer Dashboard</strong> displays live KPIs pulled directly from Oracle 19c:</p>
+  <table class="data">
+    <thead>
+      <tr><th style="width:26%">Dashboard Widget</th><th>Description &amp; Live Data Source</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Active Policies</strong></td><td>Count of active policies linked to your customer account plus total aggregated Sum Assured.</td></tr>
+      <tr><td><strong>Total Premium Paid</strong></td><td>Cumulative verified receipts collected across all your policies from Oracle premium ledgers.</td></tr>
+      <tr><td><strong>Upcoming Premium Due</strong></td><td>Next installment amount due, upcoming due date, and nearest policy maturity date.</td></tr>
+      <tr><td><strong>Pending Service Requests</strong></td><td>Open servicing requests awaiting internal operations review and count of registered claims.</td></tr>
+      <tr><td><strong>Recent Premium Transactions</strong></td><td>Chronological table showing Receipt Number, Policy Number, Paid Date, and Amount Paid.</td></tr>
+      <tr><td><strong>Customer Notifications</strong></td><td>System alerts for proposals, receipts, fund switches, claims, and service request updates.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="section">2.3 My Policies &amp; Benefits (Policy Schedule PDF &amp; Renewal Payment)</h2>
+  <p>Navigate to <strong>My Policies &amp; Benefits</strong> in the left sidebar to inspect all policies owned by your account. Each policy row provides three live actions:</p>
+  <ul>
+    <li><strong>Policy Doc</strong>: Opens the <strong>Official Policy Schedule Certificate</strong> modal displaying Life Assured details, Product, Sum Assured, Inception/Maturity Dates, Installment Premium, and Attached Riders. Click <strong>Print / Save PDF</strong> to save a clean PDF certificate via your browser print dialog.</li>
+    <li><strong>Pay Renewal</strong> (available on In-Force / Active / Grace policies): Opens the <strong>KINSURE Online Payment Gateway</strong> modal. Select <em>Credit / Debit Card</em>, <em>Direct Bank Transfer (EFT)</em>, or <em>Digital Wallet</em> and click <strong>Pay Now</strong>. The platform posts a live Oracle Renewal Premium Receipt (RPR), creates balanced GL accounting entries, and advances the policy's next due date.</li>
+    <li><strong>Service</strong>: Jumps directly to the <strong>Service Requests</strong> tab with that Policy Number pre-filled.</li>
+  </ul>
+
+  <h2 class="section">2.4 Product Catalogue, Live Calculator &amp; Side-by-Side Comparison</h2>
+  <p>Open <strong>Products &amp; Compare</strong> in the left sidebar to browse live plans from Oracle <code>MTBL_PRODUCT</code>:</p>
+  <ol class="steps">
+    <li><strong>Single-Product Actuarial Calculator (PKG_TARIFF):</strong> Click <strong>Calculate Premium &rarr;</strong> on any product card (or select a plan in the right-hand calculator panel), enter Age, Policy Term, Gender, Sum Assured, and Payment Frequency (<code>ANNUAL</code>, <code>SEMI_ANNUAL</code>, <code>QUARTERLY</code>, <code>MONTHLY</code>), and click <strong>Calculate Actuarial Premium</strong>. The tariff rate, annual premium, and modal installment payable are calculated live in Oracle.</li>
+    <li><strong>Side-by-Side Product Comparison:</strong> Scroll to the <em>Side-by-Side Product Comparison</em> panel below the catalogue. Toggle up to <strong>4 products</strong>, adjust Age, Term, Gender, Sum Assured, and Frequency, and click <strong>Compare Selected</strong>.</li>
+    <li>Click <strong>Apply Now</strong> (or <strong>Proceed to Online Proposal &rarr;</strong>) on your preferred plan to open the online application form with that product pre-selected.</li>
+  </ol>
+
+  <h2 class="section">2.5 Apply Online (Proposal Submission, Tracking &amp; FPR Payment)</h2>
+  <p>Open <strong>Apply Online &amp; Track</strong> in the left sidebar to purchase a policy digitally:</p>
+  <ol class="steps">
+    <li>Select your <strong>Life Insurance Plan</strong>, enter <strong>Sum Assured</strong>, <strong>Term (Years)</strong>, <strong>Payment Frequency</strong>, <strong>Occupation</strong>, and <strong>Annual Income</strong>.</li>
+    <li>Complete the <strong>Health &amp; Medical Questionnaire</strong> (Smoker status, Height in cm, Weight in kg, and Medical History disclosure).</li>
+    <li>Enter your <strong>Primary Nominee Name</strong> and <strong>Relationship</strong> (Spouse, Child, Parent, Sibling).</li>
+    <li>Click <strong>Submit Online Proposal</strong>. The system creates a real Oracle proposal (e.g., <code>PROP-...</code>), calculates actuarial premiums via <code>PKG_TARIFF</code>, and displays it immediately in the <strong>Proposal Tracking</strong> table on the right.</li>
+    <li><strong>Pay First Premium (FPR):</strong> For any proposal showing <code>FPR: PENDING</code>, click <strong>Pay FPR</strong> to complete checkout via the Online Payment Gateway. Once paid, the status updates to <code>Paid &#10003;</code> and routes to Underwriting for policy issuance.</li>
+  </ol>
+
+  <div class="page-break"></div>
+  <h2 class="section">2.6 ULIP Fund Value Enquiry &amp; Live Unit Fund Switching</h2>
+  <p>For Unit Linked Insurance Plans (ULIP), open <strong>ULIP Funds &amp; Switch</strong> in the left sidebar:</p>
+  <ul>
+    <li><strong>Portfolio Summary:</strong> View Total ULIP Fund Value, Unrealized Gain / Loss, and Active Fund Holdings (seeded sample holdings are clearly labeled <code>[Sample]</code>).</li>
+    <li><strong>Policy Unit Holdings &amp; Live NAV Table:</strong> Inspect current units held, daily Net Asset Value (NAV), Market Value, and Allocation % across funds (e.g., <code>EQ-GROWTH</code>, <code>BAL-OPT</code>, <code>DEBT-SEC</code>, <code>LIQ-MM</code>).</li>
+    <li><strong>Execute ULIP Fund Switch:</strong> Select your Policy Number, <strong>Switch From Fund</strong>, <strong>Switch To Fund</strong>, and <strong>Switch Percentage (1%–100%)</strong>, then click <strong>Execute Fund Switch</strong>. Units are sold from the source fund and purchased in the destination fund at live NAVs inside a single atomic Oracle transaction, generating a permanent switch reference (<code>SW-...</code>).</li>
+  </ul>
+
+  <h2 class="section">2.7 Online Claim Intimation (FNOL) &amp; Secure KYC Document Vault</h2>
+  <p>Open <strong>Claims &amp; Documents</strong> in the left sidebar to register claims or manage supporting files:</p>
+  <ul>
+    <li><strong>Online Claim Intimation (FNOL):</strong> Select an owned Policy, Claim Type (<em>Death Benefit</em>, <em>Critical Illness</em>, <em>Total Permanent Disability</em>, <em>Accidental Benefit</em>), Date of Loss, Intimant Full Name, Cause of Loss, and Claimed Amount. Click <strong>Intimate Claim</strong> to generate an official Claim Number (<code>CLM-...</code>) routed directly to the core Claims Adjudication queue, and monitor status live in the <strong>Claims Tracking</strong> table.</li>
+    <li><strong>Secure KYC &amp; Document Vault:</strong> Choose a Category (<code>KYC Verification</code>, <code>Proposal</code>, <code>Claim Evidence</code>, <code>Medical / EOI</code>) and Document Type (<code>National ID</code>, <code>Passport</code>, <code>Medical Report</code>, <code>Claim Proof</code>), then click <strong>Upload File</strong> (up to 10 MB). All uploaded files appear in the vault table with a <strong>Download</strong> button strictly restricted to the owning customer.</li>
+  </ul>
+
+  <h2 class="section">2.8 Service Requests, Support Tickets &amp; Profile / KYC Verification</h2>
+  <ul>
+    <li><strong>Service Requests:</strong> Submit requests for <em>Address &amp; Contact Change</em>, <em>Nominee Update</em>, <em>Partial Withdrawal</em>, or <em>Policy Surrender</em>. Track each request's approval status (<code>SUBMITTED</code> &rarr; <code>APPROVED</code> / <code>COMPLETED</code>) in real time.</li>
+    <li><strong>Support &amp; Complaints:</strong> Raise categorized tickets (<em>Policy Query</em>, <em>Billing</em>, <em>Claims Support</em>, <em>Formal Complaint</em>) with priority (<code>NORMAL</code>, <code>HIGH</code>, <code>URGENT</code>) and monitor ticket status.</li>
+    <li><strong>Profile &amp; KYC:</strong> Update your name, mobile, National ID/Passport, and address. When your KYC badge in the top bar reads <code>KYC: PENDING</code>, click <strong>Submit for KYC Verification</strong> after uploading your ID proof.</li>
+  </ul>
+
+  <!-- ===================== CHAPTER 3: B2B PARTNER PORTAL ===================== -->
+  <div class="page-break"></div>
+  <h1 class="chapter b2b"><span class="ch-num">03</span> B2B — Distribution Partner Portal User Guide</h1>
+  <p>
+    The B2B Distribution Portal provides an organization-isolated workspace for <strong>8 intermediary &amp; corporate channels</strong>:
+    Insurance Agents, Brokers, Corporate Agents, Bancassurance Partners, Financial Advisors, Insurance Aggregators, Third-Party Administrators (TPAs),
+    and Corporate / Group Policyholders.
+  </p>
+
+  <h2 class="section b2b">3.1 Partner Organization Registration &amp; Login</h2>
+  <ol class="steps b2b">
+    <li>Open the Portal Gateway (<code>/portal</code>) and click <strong>Launch Portal</strong> on <em>B2B — Distribution Partner Portal</em> (or go to <code>/b2b/login</code>).</li>
+    <li><strong>New Partner Organizations:</strong> Switch to <strong>Register Organization</strong>, choose your <strong>Partner Type</strong>, enter Organization Name, License / Regulator Number, Tax ID, Country &amp; Currency, Primary Contact details, and desired <strong>Organization Admin User ID &amp; Password</strong>, then click <strong>Submit Organization for Approval</strong>.</li>
+    <li>Your organization enters <code>PENDING_APPROVAL</code> status until an Internal Administrator approves it in the Governance Console (Section 4.1).</li>
+    <li><strong>Approved Partner Login:</strong> Enter your Partner User ID (e.g., <code>B2B_BROKER1</code>) and Password to open your organization's isolated B2B Dashboard.</li>
+  </ol>
+
+  <h2 class="section b2b">3.2 Partner Performance Dashboard &amp; One-Click Excel / CSV Exports</h2>
+  <p>The <strong>Partner Dashboard</strong> aggregates real-time KPIs strictly scoped to your <code>ORG_ID</code>:</p>
+  <ul>
+    <li><strong>KPI Cards:</strong> Total Business Generated &amp; Policies Issued (In-Force count), Total Premium Collected &amp; Renewal Book, Commission Payable &amp; Pending Proposals/Approvals, and Claims &amp; Network Summary (Branches &amp; Staff Users).</li>
+    <li><strong>Live Oracle Report Exports:</strong> Use the top Quick Export toolbar to download:
+      <ul>
+        <li><strong>Business Report (.xlsx)</strong> or <strong>CSV</strong> — Full organization policy register including Sum Assured, Installment Premium, Total Premium Paid, Inception/Due Dates, and Status.</li>
+        <li><strong>Commission Recon (.xlsx)</strong> — Commission statement reconciliation workbook matching Commission No, Policy No, Premium Type, Policy Premium, and Earned Commission.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2 class="section b2b">3.3 Authorized Product Quotation &amp; Individual Life Proposal Submission</h2>
+  <p>Select <strong>Quote &amp; New Proposal</strong> in the left sidebar:</p>
+  <ol class="steps b2b">
+    <li><strong>Authorized Products Panel (Left):</strong> Displays only products authorized for your organization by Internal Admin, along with your maximum permitted Sum Assured (<code>Max SA</code>) and whether you have <em>Quote-Only</em> or <em>Submit Proposal</em> rights. Click a product to select it.</li>
+    <li><strong>Instant Partner Quotation (PKG_TARIFF):</strong> Fill in the client's Date of Birth, Gender, Sum Assured, Term, and Payment Frequency in the right-hand form, then click <strong>Generate Quote</strong> to view the live Oracle Tariff Rate, Net Annual Premium, and Installment Payable.</li>
+    <li><strong>Submit Individual Life Proposal:</strong> Enter Life Assured Name, National ID/Passport, Contact details, optional <strong>Payroll Code</strong> (for corporate bulk salary deduction billing), Occupation, Annual Income, Smoker flag, and Primary Nominee. Click <strong>Submit Partner Proposal</strong>.</li>
+    <li>The proposal is saved in Oracle, automatically tagged to your <code>ORG_ID</code> for commission attribution, and enforced against your organization's <code>CAN_ISSUE</code> and <code>MAX_SA_LIMIT</code> rules.</li>
+  </ol>
+
+  <h2 class="section b2b">3.4 Group Life Bulk Employee Census Upload &amp; Automatic EOI Flagging</h2>
+  <p>Select <strong>Group Bulk Upload</strong> in the left sidebar to quote Group Term Life, Group Credit Life, or Group Personal Accident schemes via Excel/CSV:</p>
+
+  <div class="diagram">
+    <svg width="100%" height="70" viewBox="0 0 680 70" xmlns="http://www.w3.org/2000/svg">
+      <rect x="6" y="14" width="136" height="42" rx="7" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+      <text x="74" y="32" text-anchor="middle" fill="#065f46" font-family="Segoe UI, Arial" font-size="9" font-weight="700">1. Download Template</text>
+      <text x="74" y="46" text-anchor="middle" fill="#047857" font-family="Segoe UI, Arial" font-size="7.8">Employee_Census.xlsx</text>
+      <text x="155" y="39" text-anchor="middle" fill="#64748b" font-size="14">&rarr;</text>
+
+      <rect x="168" y="14" width="146" height="42" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"/>
+      <text x="241" y="32" text-anchor="middle" fill="#3730a3" font-family="Segoe UI, Arial" font-size="9" font-weight="700">2. Set FCL &amp; Upload</text>
+      <text x="241" y="46" text-anchor="middle" fill="#4338ca" font-family="Segoe UI, Arial" font-size="7.8">Product, FCL &amp; Multiple</text>
+      <text x="327" y="39" text-anchor="middle" fill="#64748b" font-size="14">&rarr;</text>
+
+      <rect x="340" y="14" width="154" height="42" rx="7" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>
+      <text x="417" y="32" text-anchor="middle" fill="#92400e" font-family="Segoe UI, Arial" font-size="9" font-weight="700">3. Auto Rate &amp; EOI Check</text>
+      <text x="417" y="46" text-anchor="middle" fill="#b45309" font-family="Segoe UI, Arial" font-size="7.8">Flags SA &gt; FCL for EOI</text>
+      <text x="507" y="39" text-anchor="middle" fill="#64748b" font-size="14">&rarr;</text>
+
+      <rect x="520" y="14" width="152" height="42" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+      <text x="596" y="32" text-anchor="middle" fill="#1e40af" font-family="Segoe UI, Arial" font-size="9" font-weight="700">4. Live GL Quote Saved</text>
+      <text x="596" y="46" text-anchor="middle" fill="#2563eb" font-family="Segoe UI, Arial" font-size="7.8">GLQ-YYYYMM-XXXXX</text>
+    </svg>
+    <div class="diagram-caption">Figure 3.1 — B2B Group Life Bulk Employee Census Processing &amp; Automated EOI Detection</div>
+  </div>
+
+  <ol class="steps b2b">
+    <li>Click <strong>Template (.xlsx)</strong> to download <code>KINSURE_Group_Employee_Census_Template.xlsx</code> containing pre-formatted sample rows.</li>
+    <li>Populate your corporate client's employee census (columns defined in Section 5.1).</li>
+    <li>Enter the <strong>Corporate Client / Employer Name</strong>, select the <strong>Group Product</strong> (<code>GL_TERM_01</code>, <code>GL_CREDIT_01</code>, or <code>GL_PA_01</code>), specify the <strong>Free Cover Limit (FCL $)</strong> and <strong>Salary Multiple</strong>, attach your <code>.xlsx</code> or <code>.csv</code> file, and click <strong>Upload Census &amp; Generate Group Quote</strong>.</li>
+    <li>The quote immediately appears in the <strong>Organization Group Life Quotes</strong> table with total member count, an amber <strong>EOI badge</strong> showing how many employees require medical Evidence of Insurability (SA &gt; FCL), Total Sum Assured, and Payable Premium.</li>
+  </ol>
+
+  <h2 class="section b2b">3.5 Policies, Endorsements, Proposals Pipeline &amp; Claims / Documents</h2>
+  <ul>
+    <li><strong>Policies &amp; Endorsements:</strong> View all policies attributed to your organization and submit formal endorsement requests (<em>Sum Assured Alteration</em>, <em>Payment Frequency Change</em>, <em>Nominee Update</em>, <em>Address / Contact Change</em>) directly to Internal Operations.</li>
+    <li><strong>Proposals Pipeline:</strong> Track every individual proposal submitted by your organization from submission through underwriting and policy issuance.</li>
+    <li><strong>Claims &amp; Documents:</strong> Register First Notice of Loss (FNOL) claims on behalf of your organization's policyholders and upload supporting files (Broker/Agent Licenses, Medical EOI forms, Claim Proofs) into your organization's isolated Document Vault.</li>
+  </ul>
+
+  <h2 class="section b2b">3.6 Commission Statements, Branch Management &amp; Partner Staff Users</h2>
+  <ul>
+    <li><strong>Commission Statements:</strong> Inspect your organization's full commission ledger (Commission No, Policy No, First-Year / Renewal Type, Calculation Date, Policy Premium, Earned Commission, and Payout Status) and export to <strong>Excel (.xlsx)</strong> or <strong>CSV</strong> for finance reconciliation.</li>
+    <li><strong>Branch Management:</strong> Register regional partner branches with Branch Code (e.g., <code>BR-SLL</code>), Branch Name, City, and Branch Manager Name.</li>
+    <li><strong>Partner Staff &amp; Users:</strong> Provision logins for your team with role-based privileges:
+      <span class="badge b-indigo">PRODUCER</span>,
+      <span class="badge b-blue">BRANCH_MGR</span>,
+      <span class="badge b-green">ORG_ADMIN</span>, or
+      <span class="badge b-amber">FINANCE_VIEWER</span>.
+    </li>
+  </ul>
+
+  <!-- ===================== CHAPTER 4: ADMIN GOVERNANCE ===================== -->
+  <div class="page-break"></div>
+  <h1 class="chapter admin"><span class="ch-num">04</span> Internal Admin Portal Governance Guide</h1>
+  <p>
+    Internal insurance company administrators access B2B &amp; B2C governance from the core system navigation menu under
+    <strong>Partner Organizations</strong> (<code>/portal-partners</code>).
+  </p>
+
+  <h2 class="section admin">4.1 Partner Organization Approval Lifecycle</h2>
+  <ol class="steps admin">
+    <li>Open <strong>Partner Organizations &amp; Product Access</strong> tab. Use the search bar or status filters (<code>ALL</code>, <code>PENDING_APPROVAL</code>, <code>APPROVED</code>, <code>REJECTED</code>, <code>SUSPENDED</code>) to review applications.</li>
+    <li>Click <strong>Approve</strong> to activate a newly registered B2B partner (enabling immediate partner login), <strong>Reject</strong> to decline an incomplete registration, or <strong>Suspend</strong> to immediately revoke portal login access for an existing partner.</li>
+  </ol>
+
+  <h2 class="section admin">4.2 Per-Organization Product Access &amp; Underwriting Limits</h2>
+  <ol class="steps admin">
+    <li>Click the <strong>Products</strong> button next to any partner organization to open the <em>Product Access &amp; Underwriting Limits</em> modal.</li>
+    <li>For each product in <code>MTBL_PRODUCT</code>, toggle <strong>Can Quote</strong>, toggle <strong>Can Submit / Issue</strong>, and configure the <strong>Max Sum Assured ($)</strong> limit for that partner.</li>
+    <li>Click <strong>Save Product Permissions</strong>. Changes take effect immediately in the partner's B2B <em>Quote &amp; New Proposal</em> workspace.</li>
+  </ol>
+
+  <h2 class="section admin">4.3 Portal Service Requests Approval Queue</h2>
+  <ol class="steps admin">
+    <li>Switch to the <strong>Portal Service Requests Queue</strong> tab (badge displays count of pending requests from both B2C customers and B2B partners).</li>
+    <li>Filter by status (<code>SUBMITTED</code>, <code>APPROVED</code>, <code>COMPLETED</code>, <code>REJECTED</code>), review the channel badge (<code>B2C</code> / <code>B2B</code>), Policy Number, Request Type, and Summary.</li>
+    <li>Click <strong>Approve</strong>, <strong>Complete</strong>, or <strong>Reject</strong>. The decision and reviewer audit trail are recorded in Oracle <code>T_PORTAL_SERVICE_REQUEST</code> and immediately reflected in the requester's portal.</li>
+  </ol>
+
+  <!-- ===================== CHAPTER 5: QUICK REFERENCE ===================== -->
+  <div class="page-break"></div>
+  <h1 class="chapter"><span class="ch-num">05</span> Quick Reference, Census Schema &amp; Troubleshooting</h1>
+
+  <h2 class="section">5.1 Group Life Bulk Employee Census File Format (.xlsx / .csv)</h2>
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width:20%">Column Header</th>
+        <th style="width:14%">Required</th>
+        <th style="width:24%">Accepted Format / Example</th>
+        <th>Processing Rule</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>EMP_ID</code></td><td>Recommended</td><td><code>EMP-1001</code></td><td>Auto-generated if omitted</td></tr>
+      <tr><td><code>FULL_NAME</code></td><td>Yes</td><td><code>Khalid Al-Rashdi</code></td><td>Employee legal name (also accepts <code>MEMBER_NAME</code> / <code>NAME</code>)</td></tr>
+      <tr><td><code>DOB</code></td><td>Yes</td><td><code>YYYY-MM-DD</code> (<code>1988-04-12</code>)</td><td>Used for age-graded Group Life rating (Excel serial dates supported)</td></tr>
+      <tr><td><code>GENDER</code></td><td>Yes</td><td><code>M</code> or <code>F</code></td><td>Defaults to <code>M</code> if blank</td></tr>
+      <tr><td><code>CATEGORY</code></td><td>Optional</td><td><code>EXECUTIVE</code>, <code>STAFF</code>, <code>DIRECTOR</code></td><td>Employee benefit grade classification</td></tr>
+      <tr><td><code>ANNUAL_SALARY</code></td><td>Yes</td><td>Numeric (<code>60000</code>)</td><td>Multiplied by Salary Multiple if <code>SUM_ASSURED</code> is blank</td></tr>
+      <tr><td><code>SUM_ASSURED</code></td><td>Optional</td><td>Numeric (<code>180000</code>)</td><td>Overrides multiple; if <code>&gt; FCL</code>, automatically flagged for <strong>EOI</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="section">5.2 Supported File Upload &amp; Export Limits</h2>
+  <table class="data">
+    <thead>
+      <tr><th style="width:30%">Feature</th><th style="width:32%">Supported Formats</th><th>Limit &amp; Storage Security</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>KYC &amp; Portal Document Vault</td><td>PDF, JPG, PNG, DOCX, XLSX</td><td>Up to 10 MB per file; ownership-verified download via JWT</td></tr>
+      <tr><td>Group Life Employee Census</td><td>Excel (<code>.xlsx</code>, <code>.xls</code>), CSV (<code>.csv</code>)</td><td>Up to 10 MB; parsed in-memory and committed atomically to Oracle</td></tr>
+      <tr><td>B2B Business &amp; Commission Reports</td><td>Excel (<code>.xlsx</code>) and CSV (<code>.csv</code>)</td><td>Generated live from organization-scoped Oracle views</td></tr>
+      <tr><td>B2C Policy Schedule Certificate</td><td>Print / Save as PDF</td><td>Browser vector PDF export from ownership-verified policy schedule</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="section">5.3 Frequently Asked Questions &amp; Troubleshooting</h2>
+  <table class="data">
+    <thead>
+      <tr><th style="width:32%">Symptom / Message</th><th>Resolution</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>"Organization is pending approval"</strong> on B2B Login</td>
+        <td>An Internal Administrator must approve your partner registration under <em>Partner Organizations</em> (<code>/portal-partners</code>) before B2B users can sign in.</td>
+      </tr>
+      <tr>
+        <td><strong>"No active tariff rate table configured"</strong> during quote</td>
+        <td>The selected product does not yet have an active rate table in the core Rating Engine for the chosen age/term. Choose an active rated product (e.g., <code>KMAN001</code>) or configure its tariff in Internal Admin.</td>
+      </tr>
+      <tr>
+        <td><strong>"Sum Assured exceeds authorized partner limit"</strong></td>
+        <td>Your requested Sum Assured exceeds your organization's <code>MAX_SA_LIMIT</code> for that product. Request a limit increase from Internal Admin under <em>Partner Organizations &rarr; Products</em>.</td>
+      </tr>
+      <tr>
+        <td><strong>"Access denied (HTTP 403)"</strong> when navigating between portals</td>
+        <td>B2C and B2B sessions are strictly isolated. Use <strong>Switch Portal Channel</strong> in the sidebar to sign into the appropriate portal with that channel's credentials.</td>
+      </tr>
+      <tr>
+        <td><strong>OTP code expired during B2C Registration</strong></td>
+        <td>Click <strong>Resend OTP</strong> on the OTP verification screen to generate a fresh 6-digit verification code.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-tip keep-together">
+    <strong>Need Assistance?</strong> B2C policyholders can log a ticket directly from <strong>Support &amp; Complaints</strong> in their dashboard.
+    B2B partners can raise endorsement or servicing requests from <strong>Policies &amp; Endorsements</strong> or contact their assigned Relationship Manager.
+  </div>
+
+</body>
+</html>

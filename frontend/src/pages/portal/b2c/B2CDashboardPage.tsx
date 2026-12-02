@@ -22,7 +22,8 @@ import {
   TrendingUp,
   HeartHandshake,
   CreditCard,
-  Printer
+  Printer,
+  Download
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import {
@@ -277,6 +278,14 @@ export const B2CDashboardPage: React.FC = () => {
         </div>
 
         <div className="p-4 border-t border-white/10 space-y-2">
+          <a
+            href="/docs/KINSURE_B2B_B2C_Portal_User_Manual.pdf"
+            download="KINSURE_B2B_B2C_Portal_User_Manual.pdf"
+            className="w-full py-2 px-3 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-2"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>User Manual (PDF)</span>
+          </a>
           <button
             type="button"
             onClick={() => navigate('/portal')}
