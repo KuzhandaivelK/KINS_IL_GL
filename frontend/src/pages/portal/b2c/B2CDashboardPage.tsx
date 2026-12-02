@@ -17,11 +17,24 @@ import {
   Calendar,
   ShieldCheck,
   Clock,
-  Send
+  Send,
+  FilePlus2,
+  TrendingUp,
+  HeartHandshake,
+  CreditCard,
+  Printer
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
+import {
+  B2CProductComparePanel,
+  B2COnlineProposalPanel,
+  B2CUlipPanel,
+  PortalClaimsAndDocsPanel,
+  B2CPaymentCheckoutModal,
+  B2CPolicyScheduleModal
+} from '../../../components/portal/B2CPhase2Panels';
 
-type B2CTab = 'dashboard' | 'policies' | 'catalogue' | 'requests' | 'support' | 'profile';
+type B2CTab = 'dashboard' | 'policies' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
 
 export const B2CDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -60,6 +73,12 @@ export const B2CDashboardPage: React.FC = () => {
   const [profMobile, setProfMobile] = useState('');
   const [profNationalId, setProfNationalId] = useState('');
   const [profAddress, setProfAddress] = useState('');
+
+  // Phase 2 modal & deep-link states
+  const [preselectedProd, setPreselectedProd] = useState<string>('');
+  const [checkoutTarget, setCheckoutTarget] = useState<{ purpose: 'FPR' | 'RPR'; propNo?: string; polNo?: string; amount: number } | null>(null);
+  const [policyDetail, setPolicyDetail] = useState<any | null>(null);
+  const [loadingPolicyNo, setLoadingPolicyNo] = useState<string | null>(null);
 
   const loadAll = async () => {
     if (!portalSession.getB2CToken()) {
@@ -190,6 +209,19 @@ export const B2CDashboardPage: React.FC = () => {
     }
   };
 
+  const handleOpenPolicyDoc = async (polNo: string) => {
+    setLoadingPolicyNo(polNo);
+    setError(null);
+    try {
+      const detail = await portalService.b2cGetPolicyDetail(polNo);
+      setPolicyDetail(detail);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load policy schedule document');
+    } finally {
+      setLoadingPolicyNo(null);
+    }
+  };
+
   const handleLogout = () => {
     portalSession.clearB2CToken();
     navigate('/b2c/login');
@@ -198,7 +230,10 @@ export const B2CDashboardPage: React.FC = () => {
   const navItems: Array<{ id: B2CTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Customer Dashboard', icon: LayoutDashboard },
     { id: 'policies', label: 'My Policies & Benefits', icon: FileText },
-    { id: 'catalogue', label: 'Products & Calculator', icon: Calculator },
+    { id: 'catalogue', label: 'Products & Compare', icon: Calculator },
+    { id: 'proposals', label: 'Apply Online & Track', icon: FilePlus2 },
+    { id: 'ulip', label: 'ULIP Funds & Switch', icon: TrendingUp },
+    { id: 'claims', label: 'Claims & Documents', icon: HeartHandshake },
     { id: 'requests', label: 'Service Requests', icon: Sliders },
     { id: 'support', label: 'Support & Complaints', icon: LifeBuoy },
     { id: 'profile', label: 'Profile & KYC', icon: User }
@@ -467,13 +502,35 @@ export const B2CDashboardPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={() => { setSrPolNo(p.POL_NO); setActiveTab('requests'); }}
-                              className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-bold"
-                            >
-                              Service Request
-                            </button>
+                            <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                              <button
+                                type="button"
+                                disabled={loadingPolicyNo === p.POL_NO}
+                                onClick={() => handleOpenPolicyDoc(p.POL_NO)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-800 hover:bg-slate-200 rounded text-[11px] font-bold"
+                                title="View / Print Official Policy Schedule"
+                              >
+                                <Printer className="w-3 h-3" />
+                                <span>{loadingPolicyNo === p.POL_NO ? '...' : 'Policy Doc'}</span>
+                              </button>
+                              {Number(p.INSTALLMENT_PREM || 0) > 0 && ['IN_FORCE', 'ACTIVE', 'GRACE'].includes(String(p.POL_STATUS || '').toUpperCase()) && (
+                                <button
+                                  type="button"
+                                  onClick={() => setCheckoutTarget({ purpose: 'RPR', polNo: p.POL_NO, amount: Number(p.INSTALLMENT_PREM || 0) })}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 text-white hover:bg-emerald-700 rounded text-[11px] font-bold"
+                                >
+                                  <CreditCard className="w-3 h-3" />
+                                  <span>Pay Renewal</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => { setSrPolNo(p.POL_NO); setActiveTab('requests'); }}
+                                className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-bold"
+                              >
+                                Service
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -484,91 +541,151 @@ export const B2CDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 3: PRODUCT CATALOGUE & LIVE PKG_TARIFF CALCULATOR */}
+          {/* TAB 3: PRODUCT CATALOGUE, SIDE-BY-SIDE COMPARISON & LIVE PKG_TARIFF CALCULATOR */}
           {activeTab === 'catalogue' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-4">
-                <h2 className="text-sm font-bold text-gray-900">Life Insurance Product Catalogue (Live from Oracle MTBL_PRODUCT)</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {products.map(pr => (
-                    <div key={pr.PROD_CODE} className="p-4 rounded-xl border border-gray-200 hover:border-blue-400 transition-colors space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-blue-700">{pr.PROD_CODE}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold">{pr.PROD_TYPE || 'LIFE'}</span>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-4">
+                  <h2 className="text-sm font-bold text-gray-900">Life Insurance Product Catalogue (Live from Oracle MTBL_PRODUCT)</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {products.map(pr => (
+                      <div key={pr.PROD_CODE} className="p-4 rounded-xl border border-gray-200 hover:border-blue-400 transition-colors space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-bold text-blue-700">{pr.PROD_CODE}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold">{pr.PROD_TYPE || 'LIFE'}</span>
+                        </div>
+                        <div className="font-bold text-sm text-gray-900">{pr.PROD_NAME}</div>
+                        <div className="flex items-center gap-4 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setCalcProd(pr.PROD_CODE)}
+                            className="text-xs font-bold text-blue-600 hover:underline"
+                          >
+                            Calculate Premium &rarr;
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setPreselectedProd(pr.PROD_CODE); setActiveTab('proposals'); }}
+                            className="text-xs font-bold text-emerald-700 hover:underline"
+                          >
+                            Apply Online &rarr;
+                          </button>
+                        </div>
                       </div>
-                      <div className="font-bold text-sm text-gray-900">{pr.PROD_NAME}</div>
+                    ))}
+                  </div>
+                </div>
+
+                <form onSubmit={handleCalculatePremium} className="bg-white p-5 rounded-xl border border-blue-200 shadow-xs space-y-3 text-xs">
+                  <h3 className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                    <Calculator className="w-4 h-4 text-blue-600" />
+                    Live Actuarial Calculator (PKG_TARIFF)
+                  </h3>
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Product</label>
+                    <select value={calcProd} onChange={e => setCalcProd(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                      {products.map(pr => (
+                        <option key={pr.PROD_CODE} value={pr.PROD_CODE}>{pr.PROD_NAME} ({pr.PROD_CODE})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block font-bold text-gray-700 mb-1">Age</label>
+                      <input type="number" min={18} max={70} value={calcAge} onChange={e => setCalcAge(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-gray-700 mb-1">Term (Yrs)</label>
+                      <input type="number" min={5} max={40} value={calcTerm} onChange={e => setCalcTerm(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-gray-700 mb-1">Gender</label>
+                      <select value={calcGender} onChange={e => setCalcGender(e.target.value as any)} className="w-full px-2 py-2 border border-gray-300 rounded-lg">
+                        <option value="M">M</option>
+                        <option value="F">F</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
+                      <input type="number" min={10000} step={10000} value={calcSA} onChange={e => setCalcSA(Number(e.target.value))} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-gray-700 mb-1">Frequency</label>
+                      <select value={calcFreq} onChange={e => setCalcFreq(e.target.value)} className="w-full px-2 py-2 border border-gray-300 rounded-lg">
+                        <option value="ANNUAL">ANNUAL</option>
+                        <option value="SEMI_ANNUAL">SEMI ANNUAL</option>
+                        <option value="QUARTERLY">QUARTERLY</option>
+                        <option value="MONTHLY">MONTHLY</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button type="submit" disabled={calcLoading} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold">
+                    {calcLoading ? 'Calculating via Oracle...' : 'Calculate Actuarial Premium'}
+                  </button>
+                  {calcResult && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5">
+                      <div className="flex justify-between"><span>Tariff Rate:</span><strong className="font-mono">{calcResult.tariffRate ?? calcResult.baseRate} / {calcResult.ratePer || 1000}</strong></div>
+                      <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">${Number(calcResult.netAnnualPremium || 0).toLocaleString()}</strong></div>
+                      <div className="flex justify-between text-sm pt-1 border-t border-emerald-200">
+                        <span className="font-bold text-emerald-900">Installment Payable:</span>
+                        <strong className="font-mono text-emerald-700">${Number(calcResult.totalPayable || 0).toLocaleString()}</strong>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setCalcProd(pr.PROD_CODE)}
-                        className="text-xs font-bold text-blue-600 hover:underline"
+                        onClick={() => { setPreselectedProd(calcProd); setActiveTab('proposals'); }}
+                        className="w-full mt-2 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs"
                       >
-                        Calculate Premium &rarr;
+                        Proceed to Online Proposal &rarr;
                       </button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </form>
               </div>
 
-              <form onSubmit={handleCalculatePremium} className="bg-white p-5 rounded-xl border border-blue-200 shadow-xs space-y-3 text-xs">
-                <h3 className="text-sm font-bold text-blue-950 flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-blue-600" />
-                  Live Actuarial Calculator (PKG_TARIFF)
-                </h3>
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Product</label>
-                  <select value={calcProd} onChange={e => setCalcProd(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                    {products.map(pr => (
-                      <option key={pr.PROD_CODE} value={pr.PROD_CODE}>{pr.PROD_NAME} ({pr.PROD_CODE})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Age</label>
-                    <input type="number" min={18} max={70} value={calcAge} onChange={e => setCalcAge(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg" />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Term (Yrs)</label>
-                    <input type="number" min={5} max={40} value={calcTerm} onChange={e => setCalcTerm(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg" />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Gender</label>
-                    <select value={calcGender} onChange={e => setCalcGender(e.target.value as any)} className="w-full px-2 py-2 border border-gray-300 rounded-lg">
-                      <option value="M">M</option>
-                      <option value="F">F</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
-                    <input type="number" min={10000} step={10000} value={calcSA} onChange={e => setCalcSA(Number(e.target.value))} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Frequency</label>
-                    <select value={calcFreq} onChange={e => setCalcFreq(e.target.value)} className="w-full px-2 py-2 border border-gray-300 rounded-lg">
-                      <option value="ANNUAL">ANNUAL</option>
-                      <option value="SEMI_ANNUAL">SEMI ANNUAL</option>
-                      <option value="QUARTERLY">QUARTERLY</option>
-                      <option value="MONTHLY">MONTHLY</option>
-                    </select>
-                  </div>
-                </div>
-                <button type="submit" disabled={calcLoading} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold">
-                  {calcLoading ? 'Calculating via Oracle...' : 'Calculate Actuarial Premium'}
-                </button>
-                {calcResult && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
-                    <div className="flex justify-between"><span>Tariff Rate:</span><strong className="font-mono">{calcResult.baseRate} / 1k</strong></div>
-                    <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">${Number(calcResult.netAnnualPremium || 0).toLocaleString()}</strong></div>
-                    <div className="flex justify-between text-sm pt-1 border-t border-emerald-200">
-                      <span className="font-bold text-emerald-900">Installment Payable:</span>
-                      <strong className="font-mono text-emerald-700">${Number(calcResult.totalPayable || 0).toLocaleString()}</strong>
-                    </div>
-                  </div>
-                )}
-              </form>
+              <B2CProductComparePanel
+                products={products}
+                onError={setError}
+                onSelectForProposal={code => {
+                  setPreselectedProd(code);
+                  setActiveTab('proposals');
+                }}
+              />
             </div>
+          )}
+
+          {/* TAB 3B: ONLINE PROPOSAL SUBMISSION, TRACKING & FPR CHECKOUT */}
+          {activeTab === 'proposals' && (
+            <B2COnlineProposalPanel
+              products={products}
+              profile={data?.profile}
+              preselectedProd={preselectedProd}
+              onSuccess={msg => { setSuccess(msg); loadAll(); }}
+              onError={setError}
+              onOpenCheckout={target => setCheckoutTarget(target)}
+            />
+          )}
+
+          {/* TAB 3C: ULIP FUND VALUE ENQUIRY & LIVE FUND SWITCHING */}
+          {activeTab === 'ulip' && (
+            <B2CUlipPanel
+              onSuccess={msg => { setSuccess(msg); loadAll(); }}
+              onError={setError}
+            />
+          )}
+
+          {/* TAB 3D: ONLINE CLAIMS INTIMATION & SECURE DOCUMENT VAULT */}
+          {activeTab === 'claims' && (
+            <PortalClaimsAndDocsPanel
+              portal="B2C"
+              policies={data?.policies || []}
+              claims={data?.claims || []}
+              defaultIntimant={data?.profile?.FULL_NAME || ''}
+              onSuccess={setSuccess}
+              onError={setError}
+              onRefresh={loadAll}
+            />
           )}
 
           {/* TAB 4: SERVICE REQUESTS */}
@@ -716,6 +833,26 @@ export const B2CDashboardPage: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* Phase 2 Modals: Online Payment Gateway & Printable Policy Schedule */}
+      {checkoutTarget && (
+        <B2CPaymentCheckoutModal
+          target={checkoutTarget}
+          onClose={() => setCheckoutTarget(null)}
+          onSuccess={msg => {
+            setSuccess(msg);
+            loadAll();
+          }}
+          onError={setError}
+        />
+      )}
+
+      {policyDetail && (
+        <B2CPolicyScheduleModal
+          detail={policyDetail}
+          onClose={() => setPolicyDetail(null)}
+        />
+      )}
     </div>
   );
 };

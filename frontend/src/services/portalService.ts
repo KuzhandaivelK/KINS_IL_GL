@@ -267,5 +267,276 @@ export const portalService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to update organization status');
     return data;
+  },
+
+  // =========================================================================
+  // PHASE 2: B2C SELF-SERVICE (COMPARE, PROPOSAL, CHECKOUT, ULIP, CLAIMS, DOCS)
+  // =========================================================================
+
+  async b2cCompareProducts(payload: { prodCodes: string[]; age: number; term: number; gender: 'M' | 'F' | 'O'; sumAssured: number; payFreq: string }) {
+    const res = await fetch(`${API_BASE}/b2c/compare-products`, {
+      method: 'POST',
+      headers: authHeaders('B2C'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Comparison failed');
+    return data.data || [];
+  },
+
+  async b2cGetProposals() {
+    const res = await fetch(`${API_BASE}/b2c/proposals`, { headers: authHeaders('B2C') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load proposals');
+    return data.data || [];
+  },
+
+  async b2cSubmitProposal(payload: any) {
+    const res = await fetch(`${API_BASE}/b2c/proposals`, {
+      method: 'POST',
+      headers: authHeaders('B2C'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to submit online proposal');
+    return data;
+  },
+
+  async b2cGetPolicyDetail(polNo: string) {
+    const res = await fetch(`${API_BASE}/b2c/policies/${encodeURIComponent(polNo)}`, { headers: authHeaders('B2C') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load policy details');
+    return data.data;
+  },
+
+  async b2cPaymentCheckout(payload: { purpose: 'FPR' | 'RPR'; propNo?: string; polNo?: string; paymentMethod: 'CARD' | 'BANK_TRANSFER' | 'WALLET'; cardLast4?: string }) {
+    const res = await fetch(`${API_BASE}/b2c/payments/checkout`, {
+      method: 'POST',
+      headers: authHeaders('B2C'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Payment checkout failed');
+    return data;
+  },
+
+  async b2cGetPayments() {
+    const res = await fetch(`${API_BASE}/b2c/payments`, { headers: authHeaders('B2C') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load payments');
+    return data.data || [];
+  },
+
+  async b2cGetUlipFunds() {
+    const res = await fetch(`${API_BASE}/b2c/ulip/funds`, { headers: authHeaders('B2C') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load ULIP fund data');
+    return data.data;
+  },
+
+  async b2cSwitchUlipFund(payload: { polNo: string; fromFundCode: string; toFundCode: string; switchPct: number }) {
+    const res = await fetch(`${API_BASE}/b2c/ulip/switch`, {
+      method: 'POST',
+      headers: authHeaders('B2C'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'ULIP Fund Switch failed');
+    return data;
+  },
+
+  async portalIntimateClaim(portal: 'B2C' | 'B2B', payload: any) {
+    const res = await fetch(`${API_BASE}/${portal.toLowerCase()}/claims/intimate`, {
+      method: 'POST',
+      headers: authHeaders(portal),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Claim intimation failed');
+    return data;
+  },
+
+  async portalGetDocuments(portal: 'B2C' | 'B2B') {
+    const res = await fetch(`${API_BASE}/${portal.toLowerCase()}/documents`, { headers: authHeaders(portal) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load documents');
+    return data.data || [];
+  },
+
+  async portalUploadDocument(portal: 'B2C' | 'B2B', file: File, meta: { refType: string; refNo?: string; docType: string; remarks?: string }) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('refType', meta.refType);
+    if (meta.refNo) fd.append('refNo', meta.refNo);
+    fd.append('docType', meta.docType);
+    if (meta.remarks) fd.append('remarks', meta.remarks);
+
+    const token = portal === 'B2C' ? portalSession.getB2CToken() : portalSession.getB2BToken();
+    const res = await fetch(`${API_BASE}/${portal.toLowerCase()}/documents/upload`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Document upload failed');
+    return data;
+  },
+
+  async portalDownloadDocument(portal: 'B2C' | 'B2B', docId: number, fileName: string) {
+    const token = portal === 'B2C' ? portalSession.getB2CToken() : portalSession.getB2BToken();
+    const res = await fetch(`${API_BASE}/documents/${docId}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error('Document download failed');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  // =========================================================================
+  // PHASE 2: B2B DISTRIBUTION (PRODUCTS, PROPOSALS, GROUP UPLOAD, REPORTS)
+  // =========================================================================
+
+  async b2bGetProducts() {
+    const res = await fetch(`${API_BASE}/b2b/products`, { headers: authHeaders('B2B') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load partner products');
+    return data.data || [];
+  },
+
+  async b2bCalculatePremium(payload: any) {
+    const res = await fetch(`${API_BASE}/b2b/calculate-premium`, {
+      method: 'POST',
+      headers: authHeaders('B2B'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Quotation calculation failed');
+    return data.data;
+  },
+
+  async b2bSubmitProposal(payload: any) {
+    const res = await fetch(`${API_BASE}/b2b/proposals`, {
+      method: 'POST',
+      headers: authHeaders('B2B'),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Partner proposal submission failed');
+    return data;
+  },
+
+  async b2bGetGroupQuotes() {
+    const res = await fetch(`${API_BASE}/b2b/group-quotes`, { headers: authHeaders('B2B') });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load group quotes');
+    return data.data || [];
+  },
+
+  async b2bDownloadGroupTemplate() {
+    const token = portalSession.getB2BToken();
+    const res = await fetch(`${API_BASE}/b2b/group-quotes/template`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error('Failed to download group census template');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'KINSURE_Group_Employee_Census_Template.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async b2bUploadGroupCensus(file: File, meta: { corpName: string; prodCode: string; freeCoverLimit: number; salaryMultiple: number }) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('corpName', meta.corpName);
+    fd.append('prodCode', meta.prodCode);
+    fd.append('freeCoverLimit', String(meta.freeCoverLimit));
+    fd.append('salaryMultiple', String(meta.salaryMultiple));
+    const token = portalSession.getB2BToken();
+    const res = await fetch(`${API_BASE}/b2b/group-quotes/upload`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Group employee census upload failed');
+    return data;
+  },
+
+  async b2bExportReport(type: 'business' | 'commissions', format: 'xlsx' | 'csv' = 'xlsx') {
+    const token = portalSession.getB2BToken();
+    const res = await fetch(`${API_BASE}/b2b/reports/export?type=${type}&format=${format}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error('Failed to export report');
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `KINSURE_B2B_${type}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  // =========================================================================
+  // PHASE 2: ADMIN ORG PRODUCT ACCESS & PORTAL SERVICE REQUEST QUEUE
+  // =========================================================================
+
+  async adminGetOrgProducts(orgId: number) {
+    const res = await fetch(`${API_BASE}/admin/organizations/${orgId}/products`, {
+      headers: authHeaders('ADMIN'),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load organization products');
+    return data.data || [];
+  },
+
+  async adminSaveOrgProducts(orgId: number, products: Array<{ prodCode: string; canQuote: boolean; canIssue: boolean; maxSaLimit?: number }>) {
+    const res = await fetch(`${API_BASE}/admin/organizations/${orgId}/products`, {
+      method: 'PUT',
+      headers: authHeaders('ADMIN'),
+      credentials: 'include',
+      body: JSON.stringify({ products })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to save product permissions');
+    return data;
+  },
+
+  async adminGetServiceRequests(status?: string) {
+    const q = status && status !== 'ALL' ? `?status=${status}` : '';
+    const res = await fetch(`${API_BASE}/admin/service-requests${q}`, {
+      headers: authHeaders('ADMIN'),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load portal service requests');
+    return data.data || [];
+  },
+
+  async adminDecideServiceRequest(srNo: string, decision: 'APPROVED' | 'REJECTED' | 'COMPLETED', remarks?: string) {
+    const res = await fetch(`${API_BASE}/admin/service-requests/${encodeURIComponent(srNo)}/decision`, {
+      method: 'POST',
+      headers: authHeaders('ADMIN'),
+      credentials: 'include',
+      body: JSON.stringify({ decision, remarks })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to update service request');
+    return data;
   }
 };

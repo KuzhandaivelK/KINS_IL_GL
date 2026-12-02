@@ -15,11 +15,17 @@ import {
   DollarSign,
   ShieldAlert,
   TrendingUp,
-  Plus
+  Plus,
+  FilePlus2,
+  Upload,
+  HeartHandshake,
+  Download
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
+import { B2BQuoteProposalPanel, B2BGroupUploadPanel } from '../../../components/portal/B2BPhase2Panels';
+import { PortalClaimsAndDocsPanel } from '../../../components/portal/B2CPhase2Panels';
 
-type B2BTab = 'dashboard' | 'policies' | 'proposals' | 'commissions' | 'branches' | 'users';
+type B2BTab = 'dashboard' | 'quote_proposal' | 'group_upload' | 'policies' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
 
 export const B2BDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -141,6 +147,16 @@ export const B2BDashboardPage: React.FC = () => {
     }
   };
 
+  const handleExport = async (type: 'business' | 'commissions', format: 'xlsx' | 'csv') => {
+    setError(null);
+    try {
+      await portalService.b2bExportReport(type, format);
+      setSuccess(`Exported ${type === 'business' ? 'Business Portfolio' : 'Commission Reconciliation'} report (${format.toUpperCase()}).`);
+    } catch (err: any) {
+      setError(err.message || 'Report export failed');
+    }
+  };
+
   const handleLogout = () => {
     portalSession.clearB2BToken();
     navigate('/b2b/login');
@@ -148,8 +164,11 @@ export const B2BDashboardPage: React.FC = () => {
 
   const navItems: Array<{ id: B2BTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Partner Dashboard', icon: LayoutDashboard },
+    { id: 'quote_proposal', label: 'Quote & New Proposal', icon: FilePlus2 },
+    { id: 'group_upload', label: 'Group Bulk Upload', icon: Upload },
     { id: 'policies', label: 'Policies & Endorsements', icon: Briefcase },
     { id: 'proposals', label: 'Proposals Pipeline', icon: FileText },
+    { id: 'claims_docs', label: 'Claims & Documents', icon: HeartHandshake },
     { id: 'commissions', label: 'Commission Statements', icon: Percent },
     { id: 'branches', label: 'Branch Management', icon: GitBranch },
     { id: 'users', label: 'Partner Staff & Users', icon: Users }
@@ -233,6 +252,22 @@ export const B2BDashboardPage: React.FC = () => {
           </div>
         </header>
 
+        {/* Mobile Tab Bar */}
+        <div className="md:hidden flex overflow-x-auto gap-1.5 bg-white border-b border-gray-200 px-4 py-2">
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
+                activeTab === item.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
           {error && (
             <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2">
@@ -250,6 +285,37 @@ export const B2BDashboardPage: React.FC = () => {
           {/* TAB 1: PARTNER PERFORMANCE DASHBOARD */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-xs">
+                <div className="text-xs font-semibold text-gray-700">
+                  Quick Business &amp; Reconciliation Reports (Live Oracle Export)
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleExport('business', 'xlsx')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Business Report (.xlsx)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExport('business', 'csv')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg font-bold"
+                  >
+                    CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExport('commissions', 'xlsx')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Commission Recon (.xlsx)</span>
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                   <div className="flex justify-between text-xs text-gray-500">
@@ -347,6 +413,24 @@ export const B2BDashboardPage: React.FC = () => {
             </div>
           )}
 
+          {/* TAB 1B: AUTHORIZED QUOTE & INDIVIDUAL PROPOSAL SUBMISSION */}
+          {activeTab === 'quote_proposal' && (
+            <B2BQuoteProposalPanel
+              onSuccess={setSuccess}
+              onError={setError}
+              onRefresh={loadAll}
+            />
+          )}
+
+          {/* TAB 1C: GROUP LIFE BULK EMPLOYEE CENSUS UPLOAD & EOI */}
+          {activeTab === 'group_upload' && (
+            <B2BGroupUploadPanel
+              defaultCorpName={org?.ORG_NAME || ''}
+              onSuccess={setSuccess}
+              onError={setError}
+            />
+          )}
+
           {/* TAB 2: POLICIES & ENDORSEMENT REQUESTS */}
           {activeTab === 'policies' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -422,10 +506,43 @@ export const B2BDashboardPage: React.FC = () => {
             </div>
           )}
 
+          {/* TAB 3B: PARTNER CLAIMS INTIMATION & DOCUMENT VAULT */}
+          {activeTab === 'claims_docs' && (
+            <PortalClaimsAndDocsPanel
+              portal="B2B"
+              policies={data?.policies || []}
+              claims={data?.claims || []}
+              defaultIntimant={org?.CONTACT_NAME || org?.ORG_NAME || ''}
+              onSuccess={setSuccess}
+              onError={setError}
+              onRefresh={loadAll}
+            />
+          )}
+
           {/* TAB 4: COMMISSIONS */}
           {activeTab === 'commissions' && (
             <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-gray-100 font-bold text-sm">Commission Statement Ledger ({(data?.commissions || []).length})</div>
+              <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-sm">Commission Statement Ledger ({(data?.commissions || []).length})</span>
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleExport('commissions', 'xlsx')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Excel (.xlsx)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExport('commissions', 'csv')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
               <table className="w-full text-xs text-left">
                 <thead className="bg-gray-50 text-gray-600 uppercase font-semibold">
                   <tr>
