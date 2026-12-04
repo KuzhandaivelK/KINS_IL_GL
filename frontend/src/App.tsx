@@ -23,8 +23,7 @@ import { WorkbasketPage } from './pages/WorkbasketPage';
 import { ClaimsPage } from './pages/ClaimsPage';
 import { ReinsurancePage } from './pages/ReinsurancePage';
 import { TreatySetupPage } from './pages/TreatySetupPage';
-import { CommissionDefinitionPage } from './pages/CommissionDefinitionPage';
-import { PolicyCommissionPage } from './pages/PolicyCommissionPage';
+import { AgencySetupPage } from './pages/AgencySetupPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { AuditInfoPage } from './pages/AuditInfoPage';
 import { BulkPayrollCollectionPage } from './pages/BulkPayrollCollectionPage';
@@ -78,9 +77,7 @@ export const App: React.FC = () => {
             <Route path="/premium-collection" element={<PolicyServicingPage />} />
             <Route path="/policy-servicing" element={<PolicyServicingPage />} />
             <Route path="/claims-management" element={<ClaimsPage />} />
-            <Route path="/commission-management" element={<Navigate to="/commission-management/policy-commission" replace />} />
-            <Route path="/commission-management/definition" element={<CommissionDefinitionPage />} />
-            <Route path="/commission-management/policy-commission" element={<PolicyCommissionPage />} />
+            <Route path="/agency-setup" element={<AgencySetupPage />} />
             <Route path="/reinsurance" element={<ReinsurancePage />} />
             <Route path="/reports" element={<Navigate to="/reports/management-dashboard" replace />} />
             <Route path="/reports/proposal-register" element={<ReportsPage reportType="proposal-register" />} />
@@ -90,7 +87,8 @@ export const App: React.FC = () => {
             <Route path="/reports/actuarial-valuation" element={<ReportsPage reportType="actuarial-valuation" />} />
             <Route path="/reports/lapse-analysis" element={<ReportsPage reportType="lapse-analysis" />} />
             <Route path="/reports/management-dashboard" element={<ReportsPage reportType="management-dashboard" />} />
-            <Route path="/reports/commission-statement" element={<ReportsPage reportType="commission-statement" />} />
+            <Route path="/reports/agent-commission-statement" element={<ReportsPage reportType="agent-commission-statement" />} />
+            <Route path="/reports/policy-commission-statement" element={<ReportsPage reportType="policy-commission-statement" />} />
             <Route path="/reports/premium-statement" element={<ReportsPage reportType="premium-statement" />} />
             <Route path="/administration" element={<PlaceholderModulePage />} />
             <Route path="/administration/users" element={<UsersPage />} />

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { reportRepository, ReportFilter } from '../repositories/reportRepository';
+import { agencyRepository } from '../repositories/agencyRepository';
 import { auditRepository } from '../repositories/auditRepository';
 
 function parseFilters(req: Request): ReportFilter {
@@ -112,11 +113,27 @@ export const reportController = {
       reportRepository.getManagementDashboard()
     ),
 
-  commissionStatement: (req: Request, res: Response, next: NextFunction) =>
-    runWithReportAudit(req, res, next, 'COMMISSION_STATEMENT', 'Commission Statement', (f) =>
-      reportRepository.getCommissionStatement({
-        ...f,
-        channelCode: (req.query.channelCode as string | undefined) || 'ALL'
+  agentCommissionStatement: (req: Request, res: Response, next: NextFunction) =>
+    runWithReportAudit(req, res, next, 'AGENT_COMMISSION_STATEMENT', 'Agent Commission Statement', (f) =>
+      agencyRepository.getAgentCommissionStatement({
+        fromDate: f.fromDate,
+        toDate: f.toDate,
+        channelType: (req.query.channelType as string | undefined) || (req.query.channelCode as string | undefined) || 'ALL',
+        agencyId: req.query.agencyId ? Number(req.query.agencyId) : undefined,
+        premType: (req.query.premType as string | undefined) || 'ALL',
+        status: f.status || 'ALL'
+      })
+    ),
+
+  policyCommissionStatement: (req: Request, res: Response, next: NextFunction) =>
+    runWithReportAudit(req, res, next, 'POLICY_COMMISSION_STATEMENT', 'Policy Commission Statement', (f) =>
+      agencyRepository.getPolicyCommissionStatement({
+        fromDate: f.fromDate,
+        toDate: f.toDate,
+        channelType: (req.query.channelType as string | undefined) || (req.query.channelCode as string | undefined) || 'ALL',
+        polNo: req.query.polNo as string | undefined,
+        premType: (req.query.premType as string | undefined) || 'ALL',
+        status: f.status || 'ALL'
       })
     ),
 

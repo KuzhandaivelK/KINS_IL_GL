@@ -688,6 +688,24 @@ export const policyRepository = {
         amt: s?.PPS_TOTAL_PAYABLE || 0
       });
 
+      // 11b. Copy Proposal Agent/Broker & Hierarchy Commission into Policy tables via PKG_AGENCY_COMMISSION
+      await connection.execute(
+        `BEGIN
+           PKG_AGENCY_COMMISSION.COPY_PROP_TO_POLICY_COMM(
+             P_PROP_NO     => :propNo,
+             P_POL_NO      => :polNo,
+             P_USER        => :userBy,
+             P_OUT_COMM_NO => :outCommNo
+           );
+         END;`,
+        {
+          propNo: code,
+          polNo,
+          userBy: username.substring(0, 26),
+          outCommNo: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 40 }
+        }
+      );
+
       await connection.commit();
 
       const createdPolicy = await this.findByPolicyNo(polNo);

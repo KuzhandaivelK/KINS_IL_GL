@@ -36,12 +36,14 @@ import {
   ArrowUpRight,
   FileSpreadsheet,
   Receipt,
-  Eye
+  Eye,
+  Building2
 } from 'lucide-react';
 import { proposalService } from '../services/proposalService';
 import { policyService } from '../services/policyService';
 import { productService } from '../services/productService';
 import { coverService } from '../services/coverService';
+import { agencyService } from '../services/agencyService';
 import {
   ProposalInfoItem,
   ProposalDetail,
@@ -58,6 +60,7 @@ import {
 import { ProductItem } from '../types/product';
 import { CoverListItem } from '../types/cover';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
+import { AgencyCommissionStep, PendingProposalCommissionSelection } from '../components/AgencyCommissionStep';
 
 const STATUS_BADGES: Record<ProposalStatus, { bg: string; text: string; border: string }> = {
   DRAFT: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200' },
@@ -78,7 +81,8 @@ const STEPS = [
   { id: 6, title: 'Beneficiaries', subtitle: 'Nominees & Shares', icon: Users },
   { id: 7, title: 'Exclusions', subtitle: 'Policy Clauses', icon: ShieldAlert },
   { id: 8, title: 'Premium Summary', subtitle: 'PKG_TARIFF Calculation', icon: Calculator },
-  { id: 9, title: 'Workflow & UW', subtitle: 'Approvals & Audit', icon: FileCheck2 }
+  { id: 9, title: 'Agency & Commission', subtitle: 'Agent / Broker & Hierarchy', icon: Building2 },
+  { id: 10, title: 'Workflow & UW', subtitle: 'Approvals & Audit', icon: FileCheck2 }
 ];
 
 const emptyFormData: ProposalFormData = {
@@ -183,6 +187,7 @@ export const ProposalPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDetailLoading, setIsDetailLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [pendingComm, setPendingComm] = useState<PendingProposalCommissionSelection | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
   const [isConverting, setIsConverting] = useState<boolean>(false);
   const [convertedPolicyNo, setConvertedPolicyNo] = useState<string | null>(null);
@@ -550,14 +555,43 @@ export const ProposalPage: React.FC = () => {
 
       if (!editingPropNo) {
         const res = await proposalService.createProposal(cleanedPayload);
+        const createdNo = res.proposal.info.PROP_NO;
+        if (pendingComm && pendingComm.agencyId) {
+          try {
+            await agencyService.saveProposalCommission(createdNo, {
+              agencyId: pendingComm.agencyId,
+              prodCode: cleanedPayload.info.PROP_PROD_CODE,
+              basePremium: pendingComm.basePremium || Number(res.proposal.premiumSummary?.PPS_NET_ANNUAL_PREM || 0),
+              premType: pendingComm.premType,
+              remarks: pendingComm.remarks,
+              customRates: pendingComm.customRates
+            });
+          } catch (commErr) {
+            console.warn('Commission save after create:', commErr);
+          }
+        }
         setFeedback({
           type: 'success',
-          message: `Draft Proposal '${res.proposal.info.PROP_NO}' saved successfully!`
+          message: `Draft Proposal '${createdNo}' saved successfully!`
         });
-        setEditingPropNo(res.proposal.info.PROP_NO);
+        setEditingPropNo(createdNo);
         setProposalDetail(res.proposal);
       } else {
         const res = await proposalService.updateProposal(editingPropNo, cleanedPayload);
+        if (pendingComm && pendingComm.agencyId) {
+          try {
+            await agencyService.saveProposalCommission(editingPropNo, {
+              agencyId: pendingComm.agencyId,
+              prodCode: cleanedPayload.info.PROP_PROD_CODE,
+              basePremium: pendingComm.basePremium || Number(res.proposal.premiumSummary?.PPS_NET_ANNUAL_PREM || 0),
+              premType: pendingComm.premType,
+              remarks: pendingComm.remarks,
+              customRates: pendingComm.customRates
+            });
+          } catch (commErr) {
+            console.warn('Commission save after update:', commErr);
+          }
+        }
         setFeedback({
           type: 'success',
           message: `Proposal '${editingPropNo}' saved successfully!`
@@ -2129,16 +2163,35 @@ export const ProposalPage: React.FC = () => {
             </fieldset>
 
             {/* ------------------------------------------------------------- */}
-            {/* STEP 9: Underwriting Assessment & Workflow Integration */}
+            {/* STEP 9: Agency / Broker & Hierarchy Commission (PKG_AGENCY_COMMISSION) */}
             {/* ------------------------------------------------------------- */}
             {currentStep === 9 && (
+              <AgencyCommissionStep
+                mode="proposal"
+                refNo={editingPropNo}
+                prodCode={formData.info.PROP_PROD_CODE}
+                defaultBasePremium={Number(
+                  formData.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+                  formData.premiumSummary?.PPS_TOTAL_PAYABLE ||
+                  0
+                )}
+                readOnly={isReadOnly}
+                onPendingChange={setPendingComm}
+                onSaved={msg => setFeedback({ type: 'success', message: msg })}
+              />
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 10: Underwriting Assessment & Workflow Integration */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 10 && (
               <div className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
                   <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                     <FileCheck2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900">Step 9: Underwriting & Multi-Tier Workflow</h2>
+                    <h2 className="text-lg font-bold text-gray-900">Step 10: Underwriting & Multi-Tier Workflow</h2>
                     <p className="text-xs text-gray-500">
                       Sequential approval gates (Maker &rarr; Supervisor Review &rarr; Junior Underwriter &rarr; Board Committee)
                     </p>
@@ -2485,10 +2538,10 @@ export const ProposalPage: React.FC = () => {
                 </button>
               )}
 
-              {currentStep < 9 ? (
+              {currentStep < 10 ? (
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(prev => Math.min(9, prev + 1))}
+                  onClick={() => setCurrentStep(prev => Math.min(10, prev + 1))}
                   className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-sm shadow-sm transition-colors"
                 >
                   <span>Next Step</span>

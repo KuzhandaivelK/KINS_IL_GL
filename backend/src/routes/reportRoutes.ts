@@ -13,7 +13,8 @@ router.get('/regulatory-returns', reportController.regulatoryReturns);
 router.get('/actuarial-valuation', reportController.actuarialValuation);
 router.get('/lapse-analysis', reportController.lapseAnalysis);
 router.get('/management-dashboard', reportController.managementDashboard);
-router.get('/commission-statement', reportController.commissionStatement);
+router.get('/agent-commission-statement', reportController.agentCommissionStatement);
+router.get('/policy-commission-statement', reportController.policyCommissionStatement);
 router.get('/premium-statement', reportController.premiumStatement);
 
 export default router;

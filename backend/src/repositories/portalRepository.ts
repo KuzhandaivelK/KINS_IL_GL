@@ -740,21 +740,18 @@ export const portalRepository = {
       );
       const proposals = propRes.rows || [];
 
-      // Commissions linked to org's intermediary OR org's policies
+      // Commissions linked to org's policies from T_POLICY_AGENCY_COMM
       const commRes = await connection.execute<any>(
         `SELECT c.COMM_NO, c.POL_NO, c.PREM_TYPE, c.COMM_STATUS AS STATUS,
-                NVL(c.POLICY_PREMIUM, 0) AS PREMIUM_AMOUNT,
+                NVL(c.BASE_PREMIUM, 0) AS PREMIUM_AMOUNT,
                 NVL(c.TOTAL_COMM_AMOUNT, 0) AS TOTAL_COMM_AMOUNT,
                 TO_CHAR(c.CREATED_ON, 'YYYY-MM-DD') AS CALC_DATE
-           FROM T_POLICY_COMMISSION c
+           FROM T_POLICY_AGENCY_COMM c
           WHERE c.IS_ACTIVE = 'Y'
-            AND (
-              (:intermId IS NOT NULL AND c.INTERMEDIARY_ID = :intermId)
-              OR c.POL_NO IN (SELECT POL_NO FROM T_POLICY_INFO WHERE ORG_ID = :orgId)
-            )
-          ORDER BY c.COMM_ID DESC
+            AND c.POL_NO IN (SELECT POL_NO FROM T_POLICY_INFO WHERE ORG_ID = :orgId)
+          ORDER BY c.POL_COMM_ID DESC
           FETCH FIRST 20 ROWS ONLY`,
-        { intermId: org.INTERMEDIARY_ID || null, orgId },
+        { orgId },
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
       const commissions = commRes.rows || [];

@@ -1,6 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
-import { commissionRepository } from './commissionRepository';
+import { agencyRepository } from './agencyRepository';
 import {
   PremiumReceiptRecord,
   GLJournalEntryRecord,
@@ -531,29 +531,24 @@ export const policyServicingRepository = {
         console.error(`[RPR Schedule Sync] Warning for ${polNo}:`, schedErr?.message);
       }
 
-      // 5. Auto-calculate & Post Renewal Commission (RN) with separate per-hierarchy GL entries
+      // 5. Auto-calculate & Post Renewal Commission (RN) via PKG_AGENCY_COMMISSION using policy's assigned agent/hierarchy
       let autoCommission: any = null;
       try {
-        const intermRes = await connection.execute<{ INTERMEDIARY_ID: number }>(
-          `SELECT INTERMEDIARY_ID FROM (
-             SELECT INTERMEDIARY_ID, 1 AS PRI FROM T_POLICY_COMMISSION WHERE POL_NO = :polNo AND IS_ACTIVE = 'Y'
-             UNION ALL
-             SELECT INTERMEDIARY_ID, 2 AS PRI FROM T_COMM_INTERMEDIARY WHERE CHANNEL_CODE = 'AGENT' AND HIERARCHY_LEVEL = 'WRITING_AGENT' AND STATUS = 'ACTIVE' AND IS_ACTIVE = 'Y'
-             ORDER BY PRI, INTERMEDIARY_ID
+        const agyRes = await connection.execute<{ AGENCY_ID: number }>(
+          `SELECT AGENCY_ID FROM (
+             SELECT AGENCY_ID FROM T_POLICY_AGENCY_COMM WHERE POL_NO = :polNo AND IS_ACTIVE = 'Y' ORDER BY POL_COMM_ID DESC
            ) WHERE ROWNUM = 1`,
           { polNo },
           { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
-        const intermediaryId = intermRes.rows?.[0]?.INTERMEDIARY_ID;
-        if (intermediaryId) {
-          const commRes = await commissionRepository.calculatePolicyCommission(
-            { polNo, lobType: 'IL', intermediaryId, premType: 'RN' },
+        const agencyId = agyRes.rows?.[0]?.AGENCY_ID;
+        if (agencyId) {
+          autoCommission = await agencyRepository.savePolicyCommission(
+            { polNo, agencyId, premType: 'RN', remarks: `Auto Renewal Commission on Receipt ${receiptNo}` },
             appUser
           );
-          autoCommission = await commissionRepository.getPolicyCommissionDetail(commRes.commNo);
         }
       } catch (commErr: any) {
-        // Non-blocking if policy product has no RN commission structure or RN commission already posted
         console.log(`[RPR Auto-Commission] Skipped for ${polNo}:`, commErr?.message);
       }
 

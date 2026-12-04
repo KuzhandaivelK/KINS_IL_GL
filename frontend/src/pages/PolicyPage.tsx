@@ -48,6 +48,7 @@ import {
 } from '../types/endorsement';
 import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
+import { AgencyCommissionStep } from '../components/AgencyCommissionStep';
 
 const POLICY_STEPS = [
   { id: 1, title: 'Plan & Product', subtitle: 'Terms, SA & Inception', icon: Layers },
@@ -58,7 +59,8 @@ const POLICY_STEPS = [
   { id: 6, title: 'Beneficiaries', subtitle: 'Nominees & Shares', icon: Users },
   { id: 7, title: 'Exclusions', subtitle: 'Policy Clauses', icon: ShieldAlert },
   { id: 8, title: 'Premium Summary', subtitle: 'Rating Parameters & Ledger', icon: Calculator },
-  { id: 9, title: 'Policy Administration', subtitle: 'Status, Approvals & Endorsements', icon: FileCheck2 }
+  { id: 9, title: 'Agency & Commission', subtitle: 'Agent / Broker & Hierarchy', icon: Building },
+  { id: 10, title: 'Policy Administration', subtitle: 'Status, Approvals & Endorsements', icon: FileCheck2 }
 ];
 
 const STATUS_BADGES: Record<PolicyStatus, { bg: string; text: string; border: string }> = {
@@ -1720,16 +1722,35 @@ export const PolicyPage: React.FC = () => {
             )}
 
             {/* ------------------------------------------------------------- */}
-            {/* STEP 9: Policy Administration, Authorization & Endorsements */}
+            {/* STEP 9: Agency / Broker & Hierarchy Commission */}
             {/* ------------------------------------------------------------- */}
             {currentStep === 9 && (
+              <AgencyCommissionStep
+                mode="policy"
+                refNo={policyDetail.info.POL_NO}
+                prodCode={policyDetail.info.POL_PROD_CODE}
+                defaultBasePremium={Number(
+                  policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+                  policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE ||
+                  policyDetail.info.TOTAL_PAYABLE ||
+                  0
+                )}
+                readOnly={false}
+                onSaved={msg => setFeedback({ type: 'success', message: msg })}
+              />
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* STEP 10: Policy Administration, Authorization & Endorsements */}
+            {/* ------------------------------------------------------------- */}
+            {currentStep === 10 && (
               <div className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
                   <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                     <FileCheck2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900">Step 9: Policy Administration, Authorization & Endorsements</h2>
+                    <h2 className="text-lg font-bold text-gray-900">Step 10: Policy Administration, Authorization & Endorsements</h2>
                     <p className="text-xs text-gray-500">Statutory clearance gate, official schedule generator, alterations history, and audit ledger</p>
                   </div>
                 </div>
