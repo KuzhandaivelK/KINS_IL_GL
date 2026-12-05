@@ -189,6 +189,7 @@ export const ProposalPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [pendingComm, setPendingComm] = useState<PendingProposalCommissionSelection | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  const [tariffRatePer, setTariffRatePer] = useState<number>(1000);
   const [isConverting, setIsConverting] = useState<boolean>(false);
   const [convertedPolicyNo, setConvertedPolicyNo] = useState<string | null>(null);
 
@@ -495,6 +496,7 @@ export const ProposalPage: React.FC = () => {
 
       if (res.success && res.calculation) {
         const c = res.calculation;
+        setTariffRatePer(Number(c.ratePer || 1000));
         const riderMap = new Map((c.riders || []).map(r => [r.riderCode.toUpperCase(), r]));
         setFormData(prev => ({
           ...prev,
@@ -519,7 +521,10 @@ export const ProposalPage: React.FC = () => {
         }));
         setFeedback({
           type: 'success',
-          message: `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
+          message:
+            Number(c.ratePer) === 1
+              ? `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Fixed Premium: ${Number(c.tariffRate).toLocaleString()} (Rate Basis: Per 1 Unit).`
+              : `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
         });
       }
     } catch (err: any) {
@@ -2082,7 +2087,15 @@ export const ProposalPage: React.FC = () => {
                         Oracle Database Actuarial Engine: PKG_TARIFF ({formData.premiumSummary.PPS_MTH_CODE || 'MORT_TERM_01'})
                       </div>
                       <div className="text-xs text-indigo-700 mt-0.5">
-                        Fetched Mortality Rate: <strong>${formData.premiumSummary.PPS_BASE_RATE || 2.10}</strong> per $1,000 Sum Assured
+                        {tariffRatePer === 1 ? (
+                          <>
+                            Fetched Fixed Premium Rate: <strong>${Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()}</strong> (Per 1 Unit &mdash; Rate / RatePer = {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()} / 1)
+                          </>
+                        ) : (
+                          <>
+                            Fetched Mortality Rate: <strong>${formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per ${tariffRatePer.toLocaleString()} Sum Assured
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

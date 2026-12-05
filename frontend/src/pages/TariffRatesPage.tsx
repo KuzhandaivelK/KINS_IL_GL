@@ -1123,7 +1123,7 @@ export const TariffRatesPage: React.FC = () => {
                   >
                     <option value="1000">1000 (Per 1,000 Sum Assured - Standard Life)</option>
                     <option value="100">100 (Percentage % of Sum Assured)</option>
-                    <option value="1">1 (Per 1 Unit)</option>
+                    <option value="1">1 (Per 1 Unit — Fixed Premium)</option>
                   </select>
                 </div>
                 <div>
@@ -1294,7 +1294,7 @@ export const TariffRatesPage: React.FC = () => {
                   >
                     <option value="1000">1000 (Per 1,000 Sum Assured - Standard Life)</option>
                     <option value="100">100 (Percentage % of Sum Assured)</option>
-                    <option value="1">1 (Per 1 Unit)</option>
+                    <option value="1">1 (Per 1 Unit — Fixed Premium)</option>
                   </select>
                 </div>
                 <div>

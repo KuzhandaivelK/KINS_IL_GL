@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { quoteRepository } from '../repositories/quoteRepository';
+import { proposalRepository } from '../repositories/proposalRepository';
 import { PremiumCalculationRequest, PremiumCalculationResponse } from '../types/quote';
 
 const riderInputSchema = z.object({
@@ -257,10 +258,52 @@ export const quoteController = {
         return;
       }
 
-      const { PROS_AGE, PROS_TERM, PROS_SUM_ASSURED, riders } = parseResult.data;
+      const { PROS_PLAN, PROS_AGE, PROS_GENDER, PROS_TERM, PROS_SUM_ASSURED, riders } = parseResult.data;
 
-      // Base actuarial rate calculation (e.g., per 1,000 Sum Assured)
-      // Rate factor increases with age and term
+      // Try live Oracle PKG_PROPOSAL_TARIFF first if a product plan is selected
+      if (PROS_PLAN && PROS_PLAN.trim()) {
+        try {
+          const calc = await proposalRepository.calculateTariff({
+            prodCode: PROS_PLAN.trim(),
+            age: PROS_AGE,
+            term: PROS_TERM,
+            gender: (PROS_GENDER || 'M') as 'M' | 'F' | 'O',
+            sumAssured: PROS_SUM_ASSURED,
+            payFreq: 'ANNUAL',
+            riders: (riders || []).map((r) => ({
+              riderCode: r.PRIDER_CODE,
+              sumAssured: r.PRIDER_SUM_ASSURED
+            }))
+          });
+
+          const totalAnnual = calc.netAnnualPremium;
+          const calculationResult: PremiumCalculationResponse = {
+            basicPremium: calc.basicPremium,
+            riderPremiums: (calc.riders || []).map((r) => ({
+              riderCode: r.riderCode,
+              premium: r.premium
+            })),
+            totalPremium: totalAnnual,
+            modalPremiums: {
+              annual: totalAnnual,
+              semiAnnual: Math.round(totalAnnual * 0.52 * 100) / 100,
+              quarterly: Math.round(totalAnnual * 0.265 * 100) / 100,
+              monthly: Math.round(totalAnnual * 0.088 * 100) / 100
+            },
+            note:
+              calc.ratePer === 1
+                ? `Calculated via Oracle PKG_PROPOSAL_TARIFF [${calc.mthCode}]: Fixed Premium ${calc.tariffRate} (Per 1 Unit).`
+                : `Calculated via Oracle PKG_PROPOSAL_TARIFF [${calc.mthCode}]: Rate ${calc.tariffRate} per ${calc.ratePer} SA.`
+          };
+
+          res.json({ success: true, calculation: calculationResult });
+          return;
+        } catch (tariffErr: any) {
+          console.log(`[QuickQuote] Falling back to indicative calculation for ${PROS_PLAN}:`, tariffErr?.message);
+        }
+      }
+
+      // Fallback indicative actuarial rate calculation (per 1,000 Sum Assured)
       const baseRatePerThousand = Math.max(1.5, (PROS_AGE * 0.12) + (PROS_TERM * 0.05));
       const basicPremium = Math.round(((PROS_SUM_ASSURED / 1000) * baseRatePerThousand) * 100) / 100;
 

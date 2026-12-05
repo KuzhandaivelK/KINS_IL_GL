@@ -406,15 +406,17 @@ export const proposalRepository = {
       const plsql = `
         BEGIN
           PKG_PROPOSAL_TARIFF.GET_PROPOSAL_RATE(
-            P_MTH_CODE => :mthCode,
-            P_MTH_TYPE => :mthType,
-            P_AGE => :age,
-            P_TERM => :term,
-            P_GENDER => :gender,
-            P_EFF_DT => SYSDATE,
-            P_RATE => :rate,
-            P_RATE_PER => :ratePer
+            P_MTH_CODE    => :mthCode,
+            P_MTH_TYPE    => :mthType,
+            P_AGE         => :age,
+            P_TERM        => :term,
+            P_GENDER      => :gender,
+            P_EFF_DT      => SYSDATE,
+            P_RATE        => :rate,
+            P_RATE_PER    => :ratePer,
+            P_SUM_ASSURED => :sumAssured
           );
+          :premium := PKG_PROPOSAL_TARIFF.CALC_PREMIUM(:sumAssured, :rate, :ratePer);
         END;
       `;
 
@@ -424,18 +426,21 @@ export const proposalRepository = {
         return new Error(m ? m[1].trim() : msg);
       };
 
-      // 1. Basic Cover Tariff Rate Lookup (throws error if not configured)
+      // 1. Basic Cover Tariff Rate Lookup & Premium Calculation via Oracle PKG_PROPOSAL_TARIFF
       let tariffRate: number;
       let ratePer: number;
+      let basicPremium: number;
       try {
-        const result = await connection.execute<{ rate: number; ratePer: number }>(plsql, {
+        const result = await connection.execute<{ rate: number; ratePer: number; premium: number }>(plsql, {
           mthCode,
           mthType: 'BASE',
           age,
           term,
           gender,
+          sumAssured,
           rate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-          ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+          ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          premium: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
         });
         tariffRate = Number(result.outBinds?.rate || 0);
         ratePer = Number(result.outBinds?.ratePer || 1000);
@@ -444,25 +449,31 @@ export const proposalRepository = {
             `No tariff rate defined for Basic Cover [${mthCode}] (Age=${age}, Term=${term}, Gender=${gender}). Please configure the tariff rate in Rating Engine.`
           );
         }
+        // Per 1 Unit (Fixed Premium) = Rate / RatePer; SA-based (1000 / 100) = (SA / RatePer) * Rate
+        basicPremium =
+          result.outBinds?.premium !== undefined && result.outBinds?.premium !== null
+            ? Number(result.outBinds.premium)
+            : ratePer === 1
+            ? Math.round((tariffRate / ratePer) * 100) / 100
+            : Math.round(((sumAssured / ratePer) * tariffRate) * 100) / 100;
       } catch (err: any) {
         throw extractOraErr(err);
       }
-
-      // Basic life premium
-      const basicPremium = Math.round(((sumAssured / ratePer) * tariffRate) * 100) / 100;
 
       // 2. Rider Cover Tariff Rate Lookup from Oracle PKG_PROPOSAL_TARIFF (throws error if missing)
       const calculatedRiders: Array<{ riderCode: string; rate: number; premium: number }> = [];
       for (const r of params.riders || []) {
         try {
-          const rRes = await connection.execute<{ rate: number; ratePer: number }>(plsql, {
+          const rRes = await connection.execute<{ rate: number; ratePer: number; premium: number }>(plsql, {
             mthCode: r.riderCode,
             mthType: 'RIDER',
             age,
             term,
             gender,
+            sumAssured: r.sumAssured,
             rate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-            ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
+            ratePer: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+            premium: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
           });
           const rRate = Number(rRes.outBinds?.rate || 0);
           const rRatePer = Number(rRes.outBinds?.ratePer || 1000);
@@ -471,7 +482,12 @@ export const proposalRepository = {
               `No tariff rate defined for Rider Cover [${r.riderCode}] (Age=${age}, Term=${term}, Gender=${gender}). Please configure the tariff rate in Rating Engine.`
             );
           }
-          const rPrem = Math.round(((r.sumAssured / rRatePer) * rRate) * 100) / 100;
+          const rPrem =
+            rRes.outBinds?.premium !== undefined && rRes.outBinds?.premium !== null
+              ? Number(rRes.outBinds.premium)
+              : rRatePer === 1
+              ? Math.round((rRate / rRatePer) * 100) / 100
+              : Math.round(((r.sumAssured / rRatePer) * rRate) * 100) / 100;
           calculatedRiders.push({
             riderCode: r.riderCode,
             rate: rRate,

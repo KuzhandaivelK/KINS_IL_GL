@@ -1545,10 +1545,12 @@ export const PolicyPage: React.FC = () => {
                     <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
                       <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Tariff Rate Base Unit</span>
                       <span className="font-bold text-gray-900 text-sm mt-0.5 block font-mono">
-                        Per ${Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000).toLocaleString()} SA
+                        {Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000) === 1
+                          ? 'Per 1 Unit (Fixed)'
+                          : `Per $${Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000).toLocaleString()} SA`}
                       </span>
                       <span className="text-[10px] text-gray-500 block mt-0.5">
-                        Tariff Denominator Factor
+                        {Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000) === 1 ? 'Fixed Premium Basis' : 'Tariff Denominator Factor'}
                       </span>
                     </div>
 
@@ -1592,12 +1594,25 @@ export const PolicyPage: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] font-mono">
                     <div className="p-2.5 bg-white rounded border border-gray-200">
                       <span className="text-gray-500 block">1. Basic Life Cover Premium:</span>
-                      <span className="text-gray-800 font-semibold block mt-0.5">
-                        (Sum Assured / Rate Per) &times; Base Rate
-                      </span>
-                      <span className="text-blue-700 block mt-0.5">
-                        (${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()} / ${policyDetail.premiumSummary?.PPS_RATE_PER || 1000}) &times; ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)} = <strong>${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
-                      </span>
+                      {Number(policyDetail.premiumSummary?.PPS_RATE_PER || 1000) === 1 ? (
+                        <>
+                          <span className="text-gray-800 font-semibold block mt-0.5">
+                            Fixed Premium = Base Rate / Rate Per (1 Unit)
+                          </span>
+                          <span className="text-blue-700 block mt-0.5">
+                            ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toLocaleString()} / 1 = <strong>${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-gray-800 font-semibold block mt-0.5">
+                            (Sum Assured / Rate Per) &times; Base Rate
+                          </span>
+                          <span className="text-blue-700 block mt-0.5">
+                            (${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()} / ${policyDetail.premiumSummary?.PPS_RATE_PER || 1000}) &times; ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)} = <strong>${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <div className="p-2.5 bg-white rounded border border-gray-200">
