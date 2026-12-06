@@ -171,7 +171,6 @@ const defaultFallbackMenus: MenuListItem[] = [
   { MENU_ID: 'UNDERWRITING', MENU_NAME: 'Underwriting', MENU_PARENT_ID: null, MENU_SEQ_NO: 6, MENU_PATH: '/underwriting', MENU_ICON: 'FileCheck', IS_ACTIVE: 'Y' },
   { MENU_ID: 'PREMIUM_COLLECTION', MENU_NAME: 'Premium Collection', MENU_PARENT_ID: null, MENU_SEQ_NO: 7, MENU_PATH: '/premium-collection', MENU_ICON: 'CreditCard', IS_ACTIVE: 'Y' },
   { MENU_ID: 'CLAIMS_MGMT', MENU_NAME: 'Claims Management', MENU_PARENT_ID: null, MENU_SEQ_NO: 8, MENU_PATH: '/claims-management', MENU_ICON: 'ShieldAlert', IS_ACTIVE: 'Y' },
-  { MENU_ID: 'AGENCY_SETUP', MENU_NAME: 'Agency Setup', MENU_PARENT_ID: null, MENU_SEQ_NO: 9, MENU_PATH: '/agency-setup', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REINSURANCE', MENU_NAME: 'Reinsurance', MENU_PARENT_ID: null, MENU_SEQ_NO: 10, MENU_PATH: '/reinsurance', MENU_ICON: 'Coins', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REPORTS', MENU_NAME: 'Reports', MENU_PARENT_ID: null, MENU_SEQ_NO: 11, MENU_PATH: '/reports', MENU_ICON: 'BarChart3', IS_ACTIVE: 'Y' },
   {
@@ -188,7 +187,8 @@ const defaultFallbackMenus: MenuListItem[] = [
       { MENU_ID: 'CUSTOMER_MANAGEMENT', MENU_NAME: 'Customers', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 3, MENU_PATH: '/administration/customers', MENU_ICON: 'Folder', IS_ACTIVE: 'Y' },
       { MENU_ID: 'RATE_FACT', MENU_NAME: 'Rating Engine', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 4, MENU_PATH: '/administration/rating', MENU_ICON: 'Layers', IS_ACTIVE: 'Y' },
       { MENU_ID: 'WORKFLOW_CONFIG', MENU_NAME: 'Workflow Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 5, MENU_PATH: '/administration/workflow', MENU_ICON: 'GitBranch', IS_ACTIVE: 'Y' },
-      { MENU_ID: 'PARTNER_ORGS', MENU_NAME: 'Partner Organizations', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 19, MENU_PATH: '/administration/partner-organizations', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' }
+      { MENU_ID: 'PARTNER_ORGS', MENU_NAME: 'Partner Organizations', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 19, MENU_PATH: '/administration/partner-organizations', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' },
+      { MENU_ID: 'AGENCY_SETUP', MENU_NAME: 'Agency Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 20, MENU_PATH: '/administration/agency-setup', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' }
     ]
   }
 ];

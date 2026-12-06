@@ -389,8 +389,8 @@ BEGIN
   -- Add Separate Top-Level Menu: Agency Setup
   MERGE INTO MTBL_MENU tgt
   USING (
-    SELECT 'AGENCY_SETUP' AS MENU_ID, 'Agency Setup' AS MENU_NAME, CAST(NULL AS VARCHAR2(50)) AS MENU_PARENT_ID,
-           '/agency-setup' AS MENU_PATH, 9 AS MENU_SEQ_NO FROM DUAL
+    SELECT 'AGENCY_SETUP' AS MENU_ID, 'Agency Setup' AS MENU_NAME, 'ADMINISTRATION' AS MENU_PARENT_ID,
+           '/administration/agency-setup' AS MENU_PATH, 20 AS MENU_SEQ_NO FROM DUAL
   ) src
   ON (tgt.MENU_ID = src.MENU_ID)
   WHEN MATCHED THEN
