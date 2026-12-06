@@ -2,6 +2,10 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { quoteRepository } from '../repositories/quoteRepository';
 import { proposalRepository } from '../repositories/proposalRepository';
+import {
+  buildEndowmentBenefitIllustration,
+  generateEndowmentIllustrationPdf
+} from '../services/benefitIllustrationService';
 import { PremiumCalculationRequest, PremiumCalculationResponse } from '../types/quote';
 
 const riderInputSchema = z.object({
@@ -348,6 +352,83 @@ export const quoteController = {
         success: false,
         message: 'Error calculating premium',
         error: error.message
+      });
+    }
+  },
+
+  /**
+   * POST /api/quotes/benefit-illustration
+   * Builds year-by-year Endowment Policy Benefit Illustration via SP_BUILD_ENDOWMENT_BI
+   */
+  async getBenefitIllustration(req: Request, res: Response): Promise<void> {
+    try {
+      const { PROS_FULL_NAME, PROS_PLAN, PROS_AGE, PROS_GENDER, PROS_TERM, PROS_SUM_ASSURED, PROS_PREMIUM } = req.body;
+      if (!PROS_PLAN || !PROS_TERM || !PROS_SUM_ASSURED) {
+        res.status(400).json({
+          success: false,
+          message: 'Plan, Policy Term, and Sum Assured are required to generate Benefit Illustration.'
+        });
+        return;
+      }
+
+      const illustration = await buildEndowmentBenefitIllustration({
+        prospectName: PROS_FULL_NAME || 'Valued Prospect',
+        prodCode: String(PROS_PLAN),
+        age: Number(PROS_AGE || 30),
+        gender: String(PROS_GENDER || 'M'),
+        term: Number(PROS_TERM),
+        sumAssured: Number(PROS_SUM_ASSURED),
+        annualPremium: PROS_PREMIUM ? Number(PROS_PREMIUM) : undefined,
+        surrenderFactor: 0.65
+      });
+
+      res.json({ success: true, illustration });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to build Endowment Benefit Illustration'
+      });
+    }
+  },
+
+  /**
+   * POST /api/quotes/benefit-illustration/pdf
+   * Builds Endowment Benefit Illustration and streams downloadable PDF file
+   */
+  async downloadBenefitIllustrationPdf(req: Request, res: Response): Promise<void> {
+    try {
+      const { PROS_FULL_NAME, PROS_PLAN, PROS_AGE, PROS_GENDER, PROS_TERM, PROS_SUM_ASSURED, PROS_PREMIUM } = req.body;
+      if (!PROS_PLAN || !PROS_TERM || !PROS_SUM_ASSURED) {
+        res.status(400).json({
+          success: false,
+          message: 'Plan, Policy Term, and Sum Assured are required to download Benefit Illustration PDF.'
+        });
+        return;
+      }
+
+      const illustration = await buildEndowmentBenefitIllustration({
+        prospectName: PROS_FULL_NAME || 'Valued Prospect',
+        prodCode: String(PROS_PLAN),
+        age: Number(PROS_AGE || 30),
+        gender: String(PROS_GENDER || 'M'),
+        term: Number(PROS_TERM),
+        sumAssured: Number(PROS_SUM_ASSURED),
+        annualPremium: PROS_PREMIUM ? Number(PROS_PREMIUM) : undefined,
+        surrenderFactor: 0.65
+      });
+
+      const pdfBuffer = await generateEndowmentIllustrationPdf(illustration);
+      const safePlan = illustration.prodCode.replace(/[^A-Z0-9_-]/gi, '');
+      const fileName = `Endowment_Benefit_Illustration_${safePlan}_${illustration.policyTerm}Yr.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      res.status(200).send(pdfBuffer);
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to generate Benefit Illustration PDF'
       });
     }
   }

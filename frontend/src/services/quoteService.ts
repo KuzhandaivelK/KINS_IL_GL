@@ -3,6 +3,7 @@ import {
   ProspectDetail,
   ProspectFormData,
   PremiumCalcResult,
+  EndowmentBenefitIllustration,
   QuoteApiResponse
 } from '../types/quote';
 
@@ -148,5 +149,67 @@ export const quoteService = {
     });
 
     return await res.json();
+  },
+
+  /**
+   * Build Endowment Policy Benefit Illustration (on-screen tabular data)
+   */
+  async getBenefitIllustration(params: {
+    PROS_FULL_NAME?: string;
+    PROS_PLAN: string;
+    PROS_AGE: number;
+    PROS_GENDER?: string;
+    PROS_TERM: number;
+    PROS_SUM_ASSURED: number;
+    PROS_PREMIUM?: number;
+  }): Promise<{ success: boolean; illustration?: EndowmentBenefitIllustration; message?: string }> {
+    const res = await fetch(`${API_BASE_URL}/benefit-illustration`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(params)
+    });
+    return await res.json();
+  },
+
+  /**
+   * Download Endowment Policy Benefit Illustration as a PDF file
+   */
+  async downloadBenefitIllustrationPdf(params: {
+    PROS_FULL_NAME?: string;
+    PROS_PLAN: string;
+    PROS_AGE: number;
+    PROS_GENDER?: string;
+    PROS_TERM: number;
+    PROS_SUM_ASSURED: number;
+    PROS_PREMIUM?: number;
+  }): Promise<void> {
+    const token = localStorage.getItem('kins_auth_token');
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}/benefit-illustration/pdf`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify(params)
+    });
+    if (!res.ok) {
+      let errMsg = 'Failed to download Benefit Illustration PDF';
+      try {
+        const j = await res.json();
+        if (j?.message) errMsg = j.message;
+      } catch { /* ignore */ }
+      throw new Error(errMsg);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Endowment_Benefit_Illustration_${params.PROS_PLAN}_${params.PROS_TERM}Yr.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   }
 };

@@ -21,8 +21,11 @@ import {
   Layers,
   Sparkles,
   TrendingUp,
-  FileText
+  FileText,
+  FileSpreadsheet,
+  X
 } from 'lucide-react';
+import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
 import { quoteService } from '../services/quoteService';
 import { productService } from '../services/productService';
 import { coverService } from '../services/coverService';
@@ -72,6 +75,17 @@ export const QuickQuotePage: React.FC = () => {
 
   // Calculation breakdown state
   const [calcResult, setCalcResult] = useState<PremiumCalcResult | null>(null);
+  const [biRefreshKey, setBiRefreshKey] = useState<number>(0);
+  const [modalQuoteForBI, setModalQuoteForBI] = useState<ProspectItem | null>(null);
+
+  const isEndowmentPlan = (planCode: string | null | undefined): boolean => {
+    if (!planCode) return false;
+    const match = availableProducts.find(
+      (p) => String(p.PROD_CODE || '').toUpperCase() === String(planCode).toUpperCase()
+    );
+    const pType = String(match?.PROD_TYPE || '').trim().toUpperCase();
+    return pType === 'E' || pType === 'ENDOWMENT';
+  };
 
   // In-page feedback banner
   const [notification, setNotification] = useState<{
@@ -353,6 +367,7 @@ export const QuickQuotePage: React.FC = () => {
           PROS_PREMIUM: res.calculation.basicPremium,
           riders: updatedRiders
         });
+        setBiRefreshKey((k) => k + 1);
       }
     } catch (err: any) {
       console.error('Calculation error:', err);
@@ -822,6 +837,16 @@ export const QuickQuotePage: React.FC = () => {
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end space-x-2">
+                            {isEndowmentPlan(q.PROS_PLAN) && (
+                              <button
+                                onClick={() => setModalQuoteForBI(q)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold cursor-pointer"
+                                title="View Endowment Benefit Illustration & Download PDF"
+                              >
+                                <FileSpreadsheet className="w-3.5 h-3.5" />
+                                <span>Illustration</span>
+                              </button>
+                            )}
                             <button
                               onClick={() => handleStartEdit(q)}
                               className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-navy hover:text-navy-light cursor-pointer"
@@ -1341,11 +1366,28 @@ export const QuickQuotePage: React.FC = () => {
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-navy flex items-center gap-2">
                 <Info className="w-4 h-4 text-teal-accent flex-shrink-0" />
                 <span>
-                  <strong>Calculation Hook Ready:</strong> {calcResult.note || 'Calculated using configured tariff rate parameters.'}
+                  <strong>Calculation Summary:</strong> {calcResult.note || 'Calculated using configured tariff rate parameters.'}
                 </span>
               </div>
             )}
           </div>
+
+          {/* Section 5: Endowment Policy Benefit Illustration (On-Screen Table + Downloadable PDF) */}
+          {isEndowmentPlan(formData.PROS_PLAN) && (
+            <EndowmentBenefitIllustrationPanel
+              prospectName={formData.PROS_FULL_NAME || 'Valued Prospect'}
+              prodCode={formData.PROS_PLAN}
+              age={formData.PROS_AGE === '' ? 30 : Number(formData.PROS_AGE)}
+              gender={formData.PROS_GENDER || 'M'}
+              term={formData.PROS_TERM === '' ? 10 : Number(formData.PROS_TERM)}
+              sumAssured={Number(formData.PROS_SUM_ASSURED || 0)}
+              annualPremium={
+                (Number(formData.PROS_PREMIUM) || 0) +
+                formData.riders.reduce((s, r) => s + (Number(r.PRIDER_PREMIUM) || 0), 0)
+              }
+              autoRefreshKey={biRefreshKey}
+            />
+          )}
 
           {/* Bottom Action Footer */}
           <div className="flex items-center justify-between pt-2">
@@ -1376,6 +1418,40 @@ export const QuickQuotePage: React.FC = () => {
             </button>
           </div>
         </form>
+      )}
+
+      {/* Modal: Endowment Benefit Illustration from Quotes List */}
+      {modalQuoteForBI && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
+            <div className="bg-indigo-950 text-white px-5 py-3.5 flex items-center justify-between">
+              <div className="text-sm font-bold flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-cyan-300" />
+                <span>
+                  Endowment Benefit Illustration — Quote #{modalQuoteForBI.PROS_UID} ({modalQuoteForBI.PROS_FULL_NAME})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalQuoteForBI(null)}
+                className="p-1 text-indigo-200 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto">
+              <EndowmentBenefitIllustrationPanel
+                prospectName={modalQuoteForBI.PROS_FULL_NAME}
+                prodCode={modalQuoteForBI.PROS_PLAN}
+                age={Number(modalQuoteForBI.PROS_AGE || 30)}
+                gender={modalQuoteForBI.PROS_GENDER || 'M'}
+                term={Number(modalQuoteForBI.PROS_TERM || 10)}
+                sumAssured={Number(modalQuoteForBI.PROS_SUM_ASSURED || 0)}
+                annualPremium={Number(modalQuoteForBI.TOTAL_PREMIUM || modalQuoteForBI.PROS_PREMIUM || 0)}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

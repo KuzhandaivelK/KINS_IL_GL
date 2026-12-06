@@ -60,6 +60,39 @@ export interface PremiumCalcResult {
   note?: string;
 }
 
+export interface BenefitIllustrationRow {
+  policyYear: number;
+  attainedAge: number;
+  yearlyPremium: number;
+  cumulativePaidPremium: number;
+  deathBenefit: number;
+  surrenderValue: number;
+  maturityValue: number;
+}
+
+export interface EndowmentBenefitIllustration {
+  prospectName: string;
+  prodCode: string;
+  prodName: string;
+  prodType: string;
+  entryAge: number;
+  gender: string;
+  policyTerm: number;
+  sumAssured: number;
+  annualPremium: number;
+  surrenderFactor: number;
+  surrenderMinYears: number;
+  generatedAt: string;
+  summary: {
+    yearlyPremium: number;
+    totalPaidPremium: number;
+    peakDeathBenefit: number;
+    finalSurrenderValue: number;
+    maturityValue: number;
+  };
+  rows: BenefitIllustrationRow[];
+}
+
 export interface QuoteApiResponse<T> {
   success: boolean;
   message?: string;
