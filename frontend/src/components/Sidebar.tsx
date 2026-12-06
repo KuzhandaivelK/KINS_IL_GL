@@ -337,6 +337,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={(e) => {
                       if (hasChildren && !collapsed) {
                         toggleSubmenu(item.MENU_ID, e);
+                      } else if (hasChildren && collapsed) {
+                        // Collapsed rail: expand sidebar and open this group's submenu
+                        e.preventDefault();
+                        setCollapsed(false);
+                        setOpenSubmenus((prev) => ({ ...prev, [item.MENU_ID]: true }));
                       } else {
                         setMobileOpen(false);
                       }
