@@ -165,11 +165,19 @@ const defaultFallbackMenus: MenuListItem[] = [
         MENU_PATH: '/policy-administration/servicing',
         MENU_ICON: 'Sliders',
         IS_ACTIVE: 'Y'
+      },
+      {
+        MENU_ID: 'PREMIUM_COLLECTION',
+        MENU_NAME: 'Premium Collection',
+        MENU_PARENT_ID: 'POLICY_ADMIN',
+        MENU_SEQ_NO: 3,
+        MENU_PATH: '/policy-administration/premium-collection',
+        MENU_ICON: 'CreditCard',
+        IS_ACTIVE: 'Y'
       }
     ]
   },
   { MENU_ID: 'UNDERWRITING', MENU_NAME: 'Underwriting', MENU_PARENT_ID: null, MENU_SEQ_NO: 6, MENU_PATH: '/underwriting', MENU_ICON: 'FileCheck', IS_ACTIVE: 'Y' },
-  { MENU_ID: 'PREMIUM_COLLECTION', MENU_NAME: 'Premium Collection', MENU_PARENT_ID: null, MENU_SEQ_NO: 7, MENU_PATH: '/premium-collection', MENU_ICON: 'CreditCard', IS_ACTIVE: 'Y' },
   { MENU_ID: 'CLAIMS_MGMT', MENU_NAME: 'Claims Management', MENU_PARENT_ID: null, MENU_SEQ_NO: 8, MENU_PATH: '/claims-management', MENU_ICON: 'ShieldAlert', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REINSURANCE', MENU_NAME: 'Reinsurance', MENU_PARENT_ID: null, MENU_SEQ_NO: 10, MENU_PATH: '/reinsurance', MENU_ICON: 'Coins', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REPORTS', MENU_NAME: 'Reports', MENU_PARENT_ID: null, MENU_SEQ_NO: 11, MENU_PATH: '/reports', MENU_ICON: 'BarChart3', IS_ACTIVE: 'Y' },

@@ -59,7 +59,7 @@ INSERT INTO KINS.MTBL_MENU (MENU_ID, MENU_NAME, MENU_PARENT_ID, MENU_SEQ_NO, MEN
 VALUES ('UNDERWRITING', 'Underwriting', NULL, 6, '/underwriting', 'FileCheck', 'Y', 'SYSTEM');
 
 INSERT INTO KINS.MTBL_MENU (MENU_ID, MENU_NAME, MENU_PARENT_ID, MENU_SEQ_NO, MENU_PATH, MENU_ICON, IS_ACTIVE, CREATED_BY)
-VALUES ('PREMIUM_COLLECTION', 'Premium Collection', NULL, 7, '/premium-collection', 'CreditCard', 'Y', 'SYSTEM');
+VALUES ('PREMIUM_COLLECTION', 'Premium Collection', 'POLICY_ADMIN', 3, '/policy-administration/premium-collection', 'CreditCard', 'Y', 'SYSTEM');
 
 INSERT INTO KINS.MTBL_MENU (MENU_ID, MENU_NAME, MENU_PARENT_ID, MENU_SEQ_NO, MENU_PATH, MENU_ICON, IS_ACTIVE, CREATED_BY)
 VALUES ('CLAIMS_MGMT', 'Claims Management', NULL, 8, '/claims-management', 'ShieldAlert', 'Y', 'SYSTEM');

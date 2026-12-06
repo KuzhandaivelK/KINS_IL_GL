@@ -74,7 +74,8 @@ export const App: React.FC = () => {
             <Route path="/policy-administration" element={<PolicyPage />} />
             <Route path="/policy-administration/servicing" element={<IlPolicyServicingPage />} />
             <Route path="/underwriting" element={<PlaceholderModulePage />} />
-            <Route path="/premium-collection" element={<PolicyServicingPage />} />
+            <Route path="/premium-collection" element={<Navigate to="/policy-administration/premium-collection" replace />} />
+            <Route path="/policy-administration/premium-collection" element={<PolicyServicingPage />} />
             <Route path="/policy-servicing" element={<PolicyServicingPage />} />
             <Route path="/claims-management" element={<ClaimsPage />} />
             <Route path="/agency-setup" element={<Navigate to="/administration/agency-setup" replace />} />
