@@ -326,7 +326,7 @@ export const B2CDashboardPage: React.FC = () => {
               type="button"
               onClick={loadAll}
               className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
-              title="Refresh from Oracle"
+              title="Refresh"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -390,7 +390,7 @@ export const B2CDashboardPage: React.FC = () => {
                   <div className="text-2xl font-extrabold text-emerald-700 font-mono mt-1">
                     ${Number(kpis.totalPremiumPaid || 0).toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-gray-500">Live from Oracle receipts</div>
+                  <div className="text-[11px] text-gray-500">Live from premium receipts</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                   <div className="flex justify-between text-xs text-gray-500">
@@ -555,7 +555,7 @@ export const B2CDashboardPage: React.FC = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-4">
-                  <h2 className="text-sm font-bold text-gray-900">Life Insurance Product Catalogue (Live from Oracle MTBL_PRODUCT)</h2>
+                  <h2 className="text-sm font-bold text-gray-900">Life Insurance Product Catalogue</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {products.map(pr => (
                       <div key={pr.PROD_CODE} className="p-4 rounded-xl border border-gray-200 hover:border-blue-400 transition-colors space-y-2">
@@ -631,7 +631,7 @@ export const B2CDashboardPage: React.FC = () => {
                     </div>
                   </div>
                   <button type="submit" disabled={calcLoading} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold">
-                    {calcLoading ? 'Calculating via Oracle...' : 'Calculate Actuarial Premium'}
+                    {calcLoading ? 'Calculating...' : 'Calculate Actuarial Premium'}
                   </button>
                   {calcResult && (
                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5">

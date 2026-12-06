@@ -1341,7 +1341,7 @@ export const QuickQuotePage: React.FC = () => {
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-navy flex items-center gap-2">
                 <Info className="w-4 h-4 text-teal-accent flex-shrink-0" />
                 <span>
-                  <strong>Calculation Hook Ready:</strong> {calcResult.note || 'Calculated using base rate parameters. Oracle DB package will be invoked seamlessly.'}
+                  <strong>Calculation Hook Ready:</strong> {calcResult.note || 'Calculated using configured tariff rate parameters.'}
                 </span>
               </div>
             )}

@@ -68,7 +68,7 @@ const moduleDescriptions: Record<string, ModuleMeta> = {
     title: 'System Administration',
     description: 'User access control, role-based permissions, MTBL_USER maintenance, system audit logs, and security controls.',
     plannedPhase: 'Phase 2',
-    highlights: ['Role-based access control (RBAC)', 'Audit trail lookup', 'Oracle connection pooling params', 'Password policy setup']
+    highlights: ['Role-based access control (RBAC)', 'Audit trail lookup', 'System connection parameters', 'Password policy setup']
   }
 };
 
@@ -82,7 +82,7 @@ export const PlaceholderModulePage: React.FC = () => {
     title: key.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
     description: 'Enterprise Life Insurance administrative sub-system.',
     plannedPhase: 'Future Phase',
-    highlights: ['Standard operating workflows', 'Transactional audit trails', 'Data synchronization with Oracle']
+    highlights: ['Standard operating workflows', 'Transactional audit trails', 'Core data synchronization']
   };
 
   return (

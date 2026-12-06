@@ -292,8 +292,8 @@ export const quoteController = {
             },
             note:
               calc.ratePer === 1
-                ? `Calculated via Oracle PKG_PROPOSAL_TARIFF [${calc.mthCode}]: Fixed Premium ${calc.tariffRate} (Per 1 Unit).`
-                : `Calculated via Oracle PKG_PROPOSAL_TARIFF [${calc.mthCode}]: Rate ${calc.tariffRate} per ${calc.ratePer} SA.`
+                ? `Calculated via Tariff Engine [${calc.mthCode}]: Fixed Premium ${calc.tariffRate} (Per 1 Unit).`
+                : `Calculated via Tariff Engine [${calc.mthCode}]: Rate ${calc.tariffRate} per ${calc.ratePer} SA.`
           };
 
           res.json({ success: true, calculation: calculationResult });
@@ -335,7 +335,7 @@ export const quoteController = {
           quarterly: Math.round(totalAnnual * 0.265 * 100) / 100,
           monthly: Math.round(totalAnnual * 0.088 * 100) / 100
         },
-        note: 'Indicative actuarial calculation. Oracle DB package procedure hook ready for integration.'
+        note: 'Indicative actuarial calculation.'
       };
 
       res.json({

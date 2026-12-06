@@ -31,7 +31,7 @@ export const AgentCommissionStatementView: React.FC<{ data: any }> = ({ data }) 
         <div className="bg-indigo-950 text-white p-4 rounded-xl shadow-2xs lg:col-span-2">
           <div className="text-[11px] font-semibold text-indigo-300">Grand Total Agent Commission Statement</div>
           <div className="text-2xl font-extrabold font-mono text-cyan-300 mt-1">${fmt(summary.grandTotalCommission)}</div>
-          <div className="text-[11px] text-indigo-200">Source: Oracle PKG_AGENCY_COMMISSION.GET_AGENT_COMM_STATEMENT</div>
+          <div className="text-[11px] text-indigo-200">Source: Agency Commission Ledger</div>
         </div>
       </div>
 

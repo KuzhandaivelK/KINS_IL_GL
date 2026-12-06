@@ -523,8 +523,8 @@ export const ProposalPage: React.FC = () => {
           type: 'success',
           message:
             Number(c.ratePer) === 1
-              ? `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Fixed Premium: ${Number(c.tariffRate).toLocaleString()} (Rate Basis: Per 1 Unit).`
-              : `Oracle DB PKG_TARIFF calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
+              ? `Premium calculated successfully for Cover [${c.mthCode}]! Fixed Premium: ${Number(c.tariffRate).toLocaleString()} (Rate Basis: Per 1 Unit).`
+              : `Premium calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
         });
       }
     } catch (err: any) {
@@ -2061,7 +2061,7 @@ export const ProposalPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Database PKG_TARIFF Engine</h2>
-                      <p className="text-xs text-gray-500">Calculate actuarial mortality rates dynamically via Oracle Package PKG_TARIFF</p>
+                      <p className="text-xs text-gray-500">Calculate actuarial mortality rates dynamically via the Rating Engine</p>
                     </div>
                   </div>
 
@@ -2072,7 +2072,7 @@ export const ProposalPage: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all disabled:opacity-50"
                   >
                     <RefreshCw className={`w-4 h-4 ${isCalculating ? 'animate-spin' : ''}`} />
-                    <span>Recalculate with Oracle PKG_TARIFF</span>
+                    <span>Recalculate Premium</span>
                   </button>
                 </div>
 
@@ -2084,7 +2084,7 @@ export const ProposalPage: React.FC = () => {
                     </div>
                     <div>
                       <div className="text-xs font-bold text-indigo-900">
-                        Oracle Database Actuarial Engine: PKG_TARIFF ({formData.premiumSummary.PPS_MTH_CODE || 'MORT_TERM_01'})
+                        Actuarial Rating Engine: ({formData.premiumSummary.PPS_MTH_CODE || 'MORT_TERM_01'})
                       </div>
                       <div className="text-xs text-indigo-700 mt-0.5">
                         {tariffRatePer === 1 ? (
@@ -2100,7 +2100,7 @@ export const ProposalPage: React.FC = () => {
                     </div>
                   </div>
                   <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full border border-emerald-200">
-                    Active in Oracle 19c
+                    Active
                   </span>
                 </div>
 

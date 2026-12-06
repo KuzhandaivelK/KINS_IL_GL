@@ -225,7 +225,7 @@ export const B2BQuoteProposalPanel: React.FC<{
             </div>
           ) : (
             <p className="text-[11px] text-indigo-300">
-              Click "Generate Quote" to calculate live Oracle actuarial premium before submitting the client proposal.
+              Click "Generate Quote" to calculate live actuarial premium before submitting the client proposal.
             </p>
           )}
         </div>
@@ -239,7 +239,7 @@ export const B2BQuoteProposalPanel: React.FC<{
             Submit Individual Life Proposal (Tagged to Organization)
           </h2>
           <p className="text-[11px] text-gray-500">
-            Creates a live Oracle proposal linked to your B2B partner organization for commission attribution &amp; underwriting.
+            Creates a live proposal linked to your B2B partner organization for commission attribution &amp; underwriting.
           </p>
         </div>
 
@@ -334,7 +334,7 @@ export const B2BQuoteProposalPanel: React.FC<{
           className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center justify-center gap-2"
         >
           {submitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-          <span>{submitting ? 'Submitting Proposal to Oracle...' : 'Submit Partner Proposal'}</span>
+          <span>{submitting ? 'Submitting Proposal...' : 'Submit Partner Proposal'}</span>
         </button>
       </form>
     </div>

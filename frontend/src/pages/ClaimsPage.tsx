@@ -303,7 +303,7 @@ export const ClaimsPage: React.FC = () => {
       setSelectedClaim(detail);
       syncFormsFromDetail(detail);
       setSuccessMsg(
-        `Claim Assessed via Oracle PKG_CLAIMS.SP_ASSESS_CLAIM! Net Payable: OMR ${Number(
+        `Claim Assessed successfully! Net Payable: OMR ${Number(
           detail.assessment?.NET_PAYABLE_AMOUNT || 0
         ).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
       );
@@ -1056,7 +1056,7 @@ export const ClaimsPage: React.FC = () => {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <h3 className="text-base font-extrabold text-navy">Stage 2: Claim Assessment &amp; Benefit Valuation</h3>
-                  <p className="text-slate-500">Evaluates admissibility and computes Net Payable via Oracle PL/SQL <code className="font-mono">PKG_CLAIMS.SP_ASSESS_CLAIM</code>.</p>
+                  <p className="text-slate-500">Evaluates admissibility and computes Net Payable via the Claims Assessment Engine.</p>
                 </div>
               </div>
 

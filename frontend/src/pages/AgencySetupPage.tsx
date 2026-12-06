@@ -346,7 +346,7 @@ export const AgencySetupPage: React.FC = () => {
             Agency &amp; Distribution Channel Setup
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Configure Tied Agency Hierarchies, Brokers, Strategic Partners, Other Distribution Channels, and Oracle Commission Rate Rules
+            Configure Tied Agency Hierarchies, Brokers, Strategic Partners, Other Distribution Channels, and Commission Rate Rules
           </p>
         </div>
 
@@ -355,7 +355,7 @@ export const AgencySetupPage: React.FC = () => {
             type="button"
             onClick={loadAll}
             className="p-2.5 border border-gray-200 bg-white rounded-xl hover:bg-gray-50 text-gray-600"
-            title="Refresh from Oracle"
+            title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -552,7 +552,7 @@ export const AgencySetupPage: React.FC = () => {
               Add Product / Channel Commission Override Rule
             </h3>
             <p className="text-[11px] text-gray-500">
-              Oracle <code>PKG_AGENCY_COMMISSION.RESOLVE_RATE</code> checks product-specific rules here first, then falls back to each entity&apos;s default rates.
+              The rating engine (<code>PKG_AGENCY_COMMISSION</code>) checks product-specific rules here first, then falls back to each entity&apos;s default rates.
             </p>
             <div>
               <label className="block font-bold text-gray-700 mb-1">Distribution Channel</label>
@@ -638,7 +638,7 @@ export const AgencySetupPage: React.FC = () => {
                 {rates.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-gray-400">
-                      No custom product rate overrides configured. Oracle uses each entity&apos;s default FY/RN and Override percentages.
+                      No custom product rate overrides configured. The system uses each entity&apos;s default FY/RN and Override percentages.
                     </td>
                   </tr>
                 ) : (
@@ -848,7 +848,7 @@ export const AgencySetupPage: React.FC = () => {
               </button>
               <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold">
                 <Save className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving to Oracle...' : 'Save Entity'}</span>
+                <span>{saving ? 'Saving...' : 'Save Entity'}</span>
               </button>
             </div>
           </form>

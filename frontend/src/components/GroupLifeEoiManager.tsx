@@ -797,7 +797,7 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
               <span className="text-[11px] text-slate-500">
                 {docsForModalMember.length > 0 && docModalMember.eoiFlag !== 'Y'
                   ? 'Documents collected! You can now set EOI Flag = Yes to enable Full Sum Assured.'
-                  : 'Documents are persisted in Oracle (T_GL_EOI_DOCUMENT).'}
+                  : 'Documents are securely persisted in the system.'}
               </span>
               <button
                 type="button"

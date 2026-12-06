@@ -171,7 +171,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
       setBasePremium(prem);
       setLines(preview.hierarchyLines || []);
     } catch (err: any) {
-      setFeedback({ type: 'error', msg: err.message || 'Oracle PKG_AGENCY_COMMISSION preview failed' });
+      setFeedback({ type: 'error', msg: err.message || 'Commission calculation preview failed' });
     } finally {
       setCalculating(false);
     }
@@ -193,7 +193,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
     if (!refNo) {
       setFeedback({
         type: 'success',
-        msg: 'Agent & Hierarchy Commission staged! Click "Save Proposal" to persist both the Proposal and Commission into Oracle.'
+        msg: 'Agent & Hierarchy Commission staged! Click "Save Proposal" to persist both the Proposal and Commission.'
       });
       return;
     }
@@ -265,7 +265,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
             Step 9: Agency / Broker &amp; Hierarchy Commission
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Assign the writing Agent, Broker, Partner, or Other Channel and calculate full multi-tier hierarchy commission via Oracle{' '}
+            Assign the writing Agent, Broker, Partner, or Other Channel and calculate full multi-tier hierarchy commission via{' '}
             <code>PKG_AGENCY_COMMISSION</code>.
           </p>
         </div>

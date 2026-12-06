@@ -65,7 +65,7 @@ export const B2CProductComparePanel: React.FC<{
         <div>
           <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
             <GitCompare className="w-4 h-4 text-cyan-600" />
-            Side-by-Side Product Comparison (Oracle PKG_TARIFF)
+            Side-by-Side Product Comparison
           </h2>
           <p className="text-xs text-gray-500">Pick up to 4 products and compare live actuarial premiums side by side</p>
         </div>
@@ -314,7 +314,7 @@ export const B2COnlineProposalPanel: React.FC<{
           </div>
         </div>
         <button type="submit" disabled={submitting} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold">
-          {submitting ? 'Submitting to Oracle Core...' : 'Submit Online Proposal'}
+          {submitting ? 'Submitting Proposal...' : 'Submit Online Proposal'}
         </button>
       </form>
 
@@ -773,7 +773,7 @@ export const B2CPaymentCheckoutModal: React.FC<{
           )}
           <div className="flex items-center gap-2 text-[11px] text-gray-500">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Posts real Oracle receipt, GL accounting voucher, and advances policy due schedule.</span>
+            <span>Posts receipt, GL accounting voucher, and advances policy due schedule.</span>
           </div>
           <button type="submit" disabled={processing} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2">
             {processing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}

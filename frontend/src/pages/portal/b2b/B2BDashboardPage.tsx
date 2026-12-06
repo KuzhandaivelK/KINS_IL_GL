@@ -295,7 +295,7 @@ export const B2BDashboardPage: React.FC = () => {
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl border border-gray-200 shadow-xs">
                 <div className="text-xs font-semibold text-gray-700">
-                  Quick Business &amp; Reconciliation Reports (Live Oracle Export)
+                  Quick Business &amp; Reconciliation Reports (Live Export)
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <button

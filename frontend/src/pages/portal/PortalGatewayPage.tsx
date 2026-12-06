@@ -72,7 +72,7 @@ export const PortalGatewayPage: React.FC = () => {
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15">
               <Lock className="w-3.5 h-3.5 text-emerald-300" />
-              Oracle 19c &bull; RBAC Isolated
+              RBAC Isolated
             </span>
           </div>
         </div>
@@ -83,7 +83,7 @@ export const PortalGatewayPage: React.FC = () => {
             Select Your Distribution Channel or Administration Console
           </h2>
           <p className="text-sm text-blue-200/80 mt-2">
-            All three digital channels operate on a single unified Oracle 19c core insurance engine with strict customer and organization-level data isolation.
+            All three digital channels operate on a single unified core insurance engine with strict customer and organization-level data isolation.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export const PortalGatewayPage: React.FC = () => {
       </div>
 
       <div className="max-w-6xl mx-auto w-full pt-10 text-center text-xs text-blue-300/60">
-        KINSURE LIFE PLATFORM &bull; Enterprise B2B &amp; B2C Life Insurance Digital Core &bull; Powered by Oracle 19c, Node.js &amp; React TypeScript
+        KINSURE LIFE PLATFORM &bull; Enterprise B2B &amp; B2C Life Insurance Digital Core
       </div>
     </div>
   );

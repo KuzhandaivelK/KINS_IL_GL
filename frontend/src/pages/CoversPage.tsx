@@ -1037,7 +1037,7 @@ export const CoversPage: React.FC = () => {
             <div className="px-6 py-4 bg-navy text-white flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm tracking-wide">Cover Details: {selectedCover.coverCode}</h3>
-                <span className="text-[11px] text-slate-300">Detailed overview from Oracle MTBL_COVER</span>
+                <span className="text-[11px] text-slate-300">Detailed cover configuration overview</span>
               </div>
               <button
                 type="button"

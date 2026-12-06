@@ -52,7 +52,7 @@ export const LoginForm: React.FC = () => {
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-teal-light text-teal-accent text-xs font-semibold rounded-full mb-3">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Oracle 19c Enterprise Authentication</span>
+          <span>Enterprise Authentication</span>
         </div>
         <h2 className="text-2xl font-bold text-text-main tracking-tight">
           Welcome Back
@@ -183,7 +183,7 @@ export const LoginForm: React.FC = () => {
           {isSubmitting ? (
             <>
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <span>Authenticating against Oracle...</span>
+              <span>Authenticating...</span>
             </>
           ) : (
             <>

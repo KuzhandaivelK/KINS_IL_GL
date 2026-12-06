@@ -138,7 +138,7 @@ export const AuditInfoPage: React.FC = () => {
             Audit Information & Compliance Trail
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Tracks Report Executions (who ran, when, which report) and Full System Activity in Oracle 19c, controlled by{' '}
+            Tracks Report Executions (who ran, when, which report) and Full System Activity, controlled by{' '}
             <code className="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-mono font-semibold">
               STBL_SYS_PARAM.AUDIT_LOG_ENABLED
             </code>
@@ -220,7 +220,7 @@ export const AuditInfoPage: React.FC = () => {
           <p className="text-sm text-slate-600 max-w-xl mx-auto">
             System parameter <code className="px-1.5 py-0.5 bg-slate-100 rounded font-mono font-bold">STBL_SYS_PARAM.AUDIT_LOG_ENABLED</code> is currently set to{' '}
             <strong className="text-rose-700">NO ({config.rawValue})</strong>.
-            The system has stopped storing new Report & System Audit records in Oracle and audit history display is suppressed.
+            The system has stopped storing new Report & System Audit records and audit history display is suppressed.
           </p>
           <div className="pt-2">
             <button

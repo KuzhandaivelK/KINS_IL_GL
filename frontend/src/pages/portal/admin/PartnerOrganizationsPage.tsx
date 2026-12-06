@@ -501,7 +501,7 @@ export const PartnerOrganizationsPage: React.FC = () => {
               {prodLoading ? (
                 <div className="py-10 text-center text-xs text-gray-500">
                   <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-600" />
-                  Loading Oracle product permissions...
+                  Loading product permissions...
                 </div>
               ) : (
                 <table className="w-full text-xs text-left">
@@ -580,7 +580,7 @@ export const PartnerOrganizationsPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold"
               >
                 {prodSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                <span>{prodSaving ? 'Saving to Oracle...' : 'Save Product Permissions'}</span>
+                <span>{prodSaving ? 'Saving...' : 'Save Product Permissions'}</span>
               </button>
             </div>
           </div>

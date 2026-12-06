@@ -101,7 +101,7 @@ export class UserController {
 
       res.status(201).json({
         success: true,
-        message: 'User created successfully in Oracle MTBL_USER.',
+        message: 'User created successfully.',
         data: { user: createdUser }
       });
     } catch (err) {

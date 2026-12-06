@@ -62,7 +62,7 @@ export const UsersPage: React.FC = () => {
       if (res.success) {
         setUsers(res.users);
       } else {
-        setErrorMsg(res.message || 'Failed to retrieve users from Oracle MTBL_USER.');
+        setErrorMsg(res.message || 'Failed to retrieve users.');
       }
     } catch {
       setErrorMsg('Failed to connect to backend server.');
@@ -140,7 +140,7 @@ export const UsersPage: React.FC = () => {
 
       const res = await userService.createUser(payload);
       if (res.success) {
-        setSuccessMsg(`User '${formData.userId}' created successfully in Oracle MTBL_USER.`);
+        setSuccessMsg(`User '${formData.userId}' created successfully.`);
         setIsCreateModalOpen(false);
         fetchUsers();
         setTimeout(() => setSuccessMsg(null), 4000);
@@ -199,7 +199,7 @@ export const UsersPage: React.FC = () => {
     try {
       const res = await userService.deleteUser(selectedUser.userId);
       if (res.success) {
-        setSuccessMsg(`User '${selectedUser.userId}' deleted from Oracle MTBL_USER.`);
+        setSuccessMsg(`User '${selectedUser.userId}' deleted successfully.`);
         setIsDeleteModalOpen(false);
         fetchUsers();
         setTimeout(() => setSuccessMsg(null), 4000);
@@ -235,7 +235,7 @@ export const UsersPage: React.FC = () => {
               User Management
             </h1>
             <span className="text-[10px] font-bold text-teal-accent bg-teal-light px-2 py-0.5 rounded-full border border-teal-accent/20">
-              Oracle MTBL_USER
+              User Master
             </span>
           </div>
           <p className="text-xs text-text-secondary">
@@ -365,7 +365,7 @@ export const UsersPage: React.FC = () => {
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-slate-400">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto text-navy mb-2" />
-                    <span>Loading users from Oracle Database...</span>
+                    <span>Loading users...</span>
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
@@ -514,7 +514,7 @@ export const UsersPage: React.FC = () => {
                 {/* USER_GROUP field */}
                 <div className="col-span-2">
                   <label className="block text-xs font-semibold text-text-main mb-1">
-                    User Group (Oracle USER_GROUP)
+                    User Group
                   </label>
                   <div className="relative">
                     <UserIcon className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
@@ -607,7 +607,7 @@ export const UsersPage: React.FC = () => {
                   className="px-5 py-2 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  <span>Save User to Oracle</span>
+                  <span>Save User</span>
                 </button>
               </div>
             </form>
@@ -681,7 +681,7 @@ export const UsersPage: React.FC = () => {
                 {/* USER_GROUP field */}
                 <div className="mt-3">
                   <label className="block text-xs font-semibold text-text-main mb-1">
-                    User Group (Oracle USER_GROUP)
+                    User Group
                   </label>
                   <div className="relative">
                     <UserIcon className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
@@ -783,7 +783,7 @@ export const UsersPage: React.FC = () => {
             </h3>
 
             <p className="mt-2 text-xs text-center text-slate-500 leading-relaxed">
-              Are you sure you want to permanently delete user <strong className="font-mono text-navy">{selectedUser.userId}</strong> ({selectedUser.userName}) from the Oracle database?
+              Are you sure you want to permanently delete user <strong className="font-mono text-navy">{selectedUser.userId}</strong> ({selectedUser.userName}) from the system?
             </p>
 
             {errorMsg && (

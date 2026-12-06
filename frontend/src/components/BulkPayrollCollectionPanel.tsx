@@ -1021,7 +1021,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
               {isParsingUpload ? (
                 <div className="space-y-2">
                   <RefreshCw className="w-8 h-8 animate-spin text-blue-600 mx-auto" />
-                  <p className="text-sm font-bold text-blue-900">Parsing & Validating Payroll File against Oracle...</p>
+                  <p className="text-sm font-bold text-blue-900">Parsing & Validating Payroll File...</p>
                 </div>
               ) : (
                 <div className="space-y-2">

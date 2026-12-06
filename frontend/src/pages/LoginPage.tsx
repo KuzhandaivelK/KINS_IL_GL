@@ -46,7 +46,7 @@ export const LoginPage: React.FC = () => {
           <div className="relative z-10 my-12 lg:my-auto max-w-lg">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-teal-accent text-xs font-semibold backdrop-blur-sm mb-6 border border-white/15">
               <Lock className="w-3.5 h-3.5" />
-              <span>Enterprise Oracle 19c Protected Portal</span>
+              <span>Enterprise Protected Portal</span>
             </div>
 
             <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
@@ -127,7 +127,7 @@ export const LoginPage: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 text-teal-accent" />
-              <span>End-to-end encrypted session with Oracle MTBL_USER credentials.</span>
+              <span>End-to-end encrypted enterprise session.</span>
             </div>
           </div>
         </div>

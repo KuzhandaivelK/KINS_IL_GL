@@ -207,10 +207,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onLogout }) 
                 {user?.description && (
                   <p className="text-[11px] text-slate-500 mt-0.5">{user.description}</p>
                 )}
-                <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-200">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  <span>Oracle Session Active</span>
-                </div>
               </div>
 
               <div className="px-2 py-1">

@@ -108,7 +108,7 @@ export class MenuController {
 
       res.status(201).json({
         success: true,
-        message: 'Menu entry created successfully in Oracle MTBL_MENU.',
+        message: 'Menu entry created successfully.',
         data: { menu: createdMenu }
       });
     } catch (err) {

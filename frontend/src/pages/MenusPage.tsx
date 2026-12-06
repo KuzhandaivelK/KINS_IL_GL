@@ -93,7 +93,7 @@ export const MenusPage: React.FC = () => {
       if (res.success) {
         setMenus(res.menus);
       } else {
-        setErrorMsg(res.message || 'Failed to retrieve menus from Oracle MTBL_MENU.');
+        setErrorMsg(res.message || 'Failed to retrieve menus.');
       }
     } catch {
       setErrorMsg('Failed to connect to backend server.');
@@ -183,7 +183,7 @@ export const MenusPage: React.FC = () => {
 
       const res = await menuService.createMenu(payload);
       if (res.success) {
-        setSuccessMsg(`Menu '${payload.menuId}' created successfully in Oracle MTBL_MENU.`);
+        setSuccessMsg(`Menu '${payload.menuId}' created successfully.`);
         setIsCreateModalOpen(false);
         fetchMenus();
         notifySidebarUpdate();
@@ -242,7 +242,7 @@ export const MenusPage: React.FC = () => {
     try {
       const res = await menuService.deleteMenu(selectedMenu.MENU_ID);
       if (res.success) {
-        setSuccessMsg(`Menu '${selectedMenu.MENU_ID}' deleted from Oracle MTBL_MENU.`);
+        setSuccessMsg(`Menu '${selectedMenu.MENU_ID}' deleted successfully.`);
         setIsDeleteModalOpen(false);
         fetchMenus();
         notifySidebarUpdate();
@@ -285,7 +285,7 @@ export const MenusPage: React.FC = () => {
               Menu Setup & Hierarchy
             </h1>
             <span className="text-[10px] font-bold text-teal-accent bg-teal-light px-2 py-0.5 rounded-full border border-teal-accent/20">
-              Oracle MTBL_MENU
+              Menu Master
             </span>
           </div>
           <p className="text-xs text-text-secondary">
@@ -383,7 +383,7 @@ export const MenusPage: React.FC = () => {
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-slate-400">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto text-navy mb-2" />
-                    <span>Loading menus from Oracle MTBL_MENU...</span>
+                    <span>Loading menus from Menu Master...</span>
                   </td>
                 </tr>
               ) : filteredMenus.length === 0 ? (
@@ -640,7 +640,7 @@ export const MenusPage: React.FC = () => {
                   className="px-5 py-2 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  <span>Save Menu to Oracle</span>
+                  <span>Save Menu</span>
                 </button>
               </div>
             </form>
@@ -831,7 +831,7 @@ export const MenusPage: React.FC = () => {
             </h3>
 
             <p className="mt-2 text-xs text-center text-slate-500 leading-relaxed">
-              Are you sure you want to permanently delete menu entry <strong className="font-mono text-navy">{selectedMenu.MENU_ID}</strong> ({selectedMenu.MENU_NAME}) from Oracle MTBL_MENU?
+              Are you sure you want to permanently delete menu entry <strong className="font-mono text-navy">{selectedMenu.MENU_ID}</strong> ({selectedMenu.MENU_NAME}) from Menu Master?
             </p>
 
             {errorMsg && (

@@ -202,7 +202,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
             {activeMeta.label}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            KINS Enterprise Life Insurance Core Reporting Suite · Live Oracle 19c Data · Generated {new Date().toLocaleDateString()}
+            KINS Enterprise Life Insurance Core Reporting Suite · Live Data · Generated {new Date().toLocaleDateString()}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -400,7 +400,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       {loading && !data && (
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center text-slate-500 text-sm">
           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-600" />
-          Generating live report from Oracle...
+          Generating live report...
         </div>
       )}
 
@@ -742,14 +742,14 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       )}
 
       {/* ================================================================= */}
-      {/* 8. AGENT COMMISSION STATEMENT (Oracle PKG_AGENCY_COMMISSION)      */}
+      {/* 8. AGENT COMMISSION STATEMENT (Agency Commission Engine)      */}
       {/* ================================================================= */}
       {reportType === 'agent-commission-statement' && data && (
         <AgentCommissionStatementView data={data} />
       )}
 
       {/* ================================================================= */}
-      {/* 9. POLICY COMMISSION STATEMENT (Oracle PKG_AGENCY_COMMISSION)     */}
+      {/* 9. POLICY COMMISSION STATEMENT (Agency Commission Engine)     */}
       {/* ================================================================= */}
       {reportType === 'policy-commission-statement' && data && (
         <PolicyCommissionStatementView data={data} />

@@ -1455,7 +1455,7 @@ export const PolicyPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Actuarial Rating Engine Parameters</h2>
-                      <p className="text-xs text-gray-500">Comprehensive rating parameters, tariff tables, and actuarial calculation formulas from Oracle database tables</p>
+                      <p className="text-xs text-gray-500">Comprehensive rating parameters, tariff tables, and actuarial calculation formulas from rating tables</p>
                     </div>
                   </div>
                   <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1.5 rounded-full border border-emerald-200 self-start sm:self-auto">
@@ -1471,7 +1471,7 @@ export const PolicyPage: React.FC = () => {
                     </div>
                     <div>
                       <div className="text-sm font-bold text-indigo-950 flex items-center gap-2">
-                        <span>Oracle Actuarial Rating Engine: PKG_TARIFF</span>
+                        <span>Actuarial Rating Engine</span>
                         <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded">
                           {policyDetail.premiumSummary?.PPS_MTH_CODE || 'MORT_TERM_01'}
                         </span>
@@ -2760,7 +2760,7 @@ export const PolicyPage: React.FC = () => {
                     />
                   </div>
 
-                  {/* Impact preview from Oracle DB Package */}
+                  {/* Impact preview from rating engine */}
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs space-y-1.5">
                     <div className="flex items-center justify-between font-semibold">
                       <span className="text-amber-900 flex items-center gap-1.5">
@@ -2794,7 +2794,7 @@ export const PolicyPage: React.FC = () => {
                       </div>
                     )}
                     <p className="text-[10px] text-amber-700 italic pt-0.5">
-                      ⚡ Calculated dynamically by Oracle DB (PKG_POLICY_ENDORSEMENT)
+                      ⚡ Calculated dynamically by Endorsement Rating Engine
                     </p>
                   </div>
                 </div>
@@ -2825,7 +2825,7 @@ export const PolicyPage: React.FC = () => {
                       <option value="MONTHLY">Monthly (Factor 0.088)</option>
                     </select>
                     
-                    {/* Live impact preview for Frequency change from Oracle DB */}
+                    {/* Live impact preview for Frequency change */}
                     <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs space-y-1.5">
                       <div className="flex items-center justify-between font-semibold">
                         <span className="text-blue-900 flex items-center gap-1.5">
@@ -2859,7 +2859,7 @@ export const PolicyPage: React.FC = () => {
                         </div>
                       )}
                       <p className="text-[10px] text-blue-700 italic pt-0.5">
-                        ⚡ Modal factor ({dbCalculation?.newModalFactor || '...'}) and tax computed dynamically by Oracle DB (PKG_POLICY_ENDORSEMENT).
+                        ⚡ Modal factor ({dbCalculation?.newModalFactor || '...'}) and tax computed dynamically by Endorsement Rating Engine.
                       </p>
                     </div>
                   </div>

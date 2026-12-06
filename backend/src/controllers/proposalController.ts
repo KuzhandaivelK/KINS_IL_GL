@@ -331,7 +331,7 @@ export const proposalController = {
       }
 
       console.error('Error in calculateTariff:', error);
-      const rawMsg = String(error?.message || 'Failed to calculate tariff with Oracle database package');
+      const rawMsg = String(error?.message || 'Failed to calculate tariff rate');
       const oraMatch = rawMsg.match(/ORA-206\d\d:\s*([^\n]+)/);
       const cleanMsg = oraMatch ? oraMatch[1].trim() : rawMsg;
       const isTariffNotFound = Boolean(oraMatch) || /tariff rate|cover/i.test(cleanMsg);

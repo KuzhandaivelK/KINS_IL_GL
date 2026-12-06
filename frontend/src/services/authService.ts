@@ -25,7 +25,7 @@ export const authService = {
     } catch (error: any) {
       return {
         success: false,
-        message: 'Network error or backend service unavailable. Please check Oracle connectivity.'
+        message: 'Network error or backend service unavailable. Please check server connectivity.'
       };
     }
   },
