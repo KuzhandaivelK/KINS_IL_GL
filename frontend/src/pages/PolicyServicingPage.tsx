@@ -73,6 +73,8 @@ export const PolicyServicingPage: React.FC = () => {
   // Search & Filters
   const [receiptSearch, setReceiptSearch] = useState<string>('');
   const [selectedReceipt, setSelectedReceipt] = useState<PremiumReceiptRecord | null>(null);
+  const [reverseModalReceipt, setReverseModalReceipt] = useState<PremiumReceiptRecord | null>(null);
+  const [reversalReason, setReversalReason] = useState<string>('');
 
   // Collections Sub-View
   const [collectionsSubTab, setCollectionsSubTab] = useState<'fpr' | 'rpr' | 'payroll' | 'register'>('fpr');
@@ -177,7 +179,9 @@ export const PolicyServicingPage: React.FC = () => {
 
   // Aggregate Metrics
   const metrics = useMemo(() => {
-    const totalCollected = receipts.reduce((sum, r) => sum + Number(r.TOTAL_PAID || 0), 0);
+    const totalCollected = receipts
+      .filter((r) => r.STATUS !== 'REVERSED')
+      .reduce((sum, r) => sum + Number(r.TOTAL_PAID || 0), 0);
     const lapsedCount = lapsedPolicies.length;
     const activeLoans = loans.filter((l) => l.STATUS === 'ACTIVE');
     const totalLoanOutstanding = activeLoans.reduce((sum, l) => sum + Number(l.OUTSTANDING_PRINCIPAL || 0), 0);
@@ -211,6 +215,36 @@ export const PolicyServicingPage: React.FC = () => {
       await loadData();
     } catch (err: any) {
       setError(err.message || 'FPR Collection failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Handle Receipt Reversal (Strictly Latest Active Receipt — LIFO)
+  const handleReverseReceipt = async () => {
+    if (!reverseModalReceipt) return;
+    if (!reversalReason.trim() || reversalReason.trim().length < 3) {
+      setError('Please enter a valid reversal reason (minimum 3 characters).');
+      return;
+    }
+    const targetReceiptNo = reverseModalReceipt.RECEIPT_NO;
+    const targetPolNo = reverseModalReceipt.POL_NO;
+    setActionLoading(true);
+    setError(null);
+    try {
+      const res = await policyServicingService.reverseReceipt(targetReceiptNo, reversalReason.trim());
+      setSuccessMsg(res.message);
+      setReverseModalReceipt(null);
+      setReversalReason('');
+      if (selectedReceipt?.RECEIPT_NO === targetReceiptNo) {
+        setSelectedReceipt(res.data.receipt);
+      }
+      await loadData();
+      if (targetPolNo && (schedulePolFilter === targetPolNo || policySchedule?.policy.polNo === targetPolNo)) {
+        await loadPolicySchedule(targetPolNo);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Receipt reversal failed');
     } finally {
       setActionLoading(false);
     }
@@ -1059,47 +1093,98 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Pay Mode</th>
                       <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
                       <th className="py-2.5 px-3 text-center">GL Voucher</th>
-                      <th className="py-2.5 px-3 text-right">View</th>
+                      <th className="py-2.5 px-3 text-center">Status</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {receipts
-                      .filter((r) => !receiptSearch || r.RECEIPT_NO.toLowerCase().includes(receiptSearch.toLowerCase()) || (r.POL_NO && r.POL_NO.toLowerCase().includes(receiptSearch.toLowerCase())))
-                      .map((r) => (
-                        <tr key={r.RECEIPT_ID} className="hover:bg-slate-50/60">
-                          <td className="py-2.5 px-3 font-mono font-bold text-navy">{r.RECEIPT_NO}</td>
-                          <td className="py-2.5 px-3">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              r.RECEIPT_TYPE === 'FPR'
-                                ? 'bg-teal-100 text-teal-800'
-                                : r.RECEIPT_TYPE === 'REINSTATE'
-                                ? 'bg-purple-100 text-purple-800'
-                                : 'bg-blue-100 text-blue-800'
-                            }`}>
-                              {r.RECEIPT_TYPE}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-700">{r.POL_NO || r.PROP_NO}</td>
-                          <td className="py-2.5 px-3 font-mono text-slate-600">{r.DUE_DATE ? r.DUE_DATE.slice(0, 10) : '—'}</td>
-                          <td className="py-2.5 px-3 font-mono font-semibold text-teal-700">{r.RECEIPT_DATE ? r.RECEIPT_DATE.slice(0, 10) : '—'}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-600">{r.PAY_MODE}</td>
-                          <td className="py-2.5 px-3 text-right font-black text-teal-700">
-                            {Number(r.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-2.5 px-3 text-center font-mono text-[11px] text-slate-500">
-                            {r.GL_VOUCHER_NO}
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedReceipt(r)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-navy hover:bg-slate-100"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      .filter((r) => {
+                        if (!receiptSearch) return true;
+                        const q = receiptSearch.toLowerCase();
+                        return (
+                          r.RECEIPT_NO.toLowerCase().includes(q) ||
+                          (r.POL_NO && r.POL_NO.toLowerCase().includes(q)) ||
+                          (r.PROP_NO && r.PROP_NO.toLowerCase().includes(q)) ||
+                          (r.CUSTOMER_NAME && r.CUSTOMER_NAME.toLowerCase().includes(q))
+                        );
+                      })
+                      .map((r) => {
+                        const isReversed = r.STATUS === 'REVERSED';
+                        const canReverse = r.STATUS === 'ACTIVE' && r.IS_LATEST_RECEIPT === 'Y';
+                        return (
+                          <tr key={r.RECEIPT_ID} className={isReversed ? 'bg-red-50/40 hover:bg-red-50/60' : 'hover:bg-slate-50/60'}>
+                            <td className="py-2.5 px-3 font-mono font-bold text-navy">{r.RECEIPT_NO}</td>
+                            <td className="py-2.5 px-3">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                r.RECEIPT_TYPE === 'FPR'
+                                  ? 'bg-teal-100 text-teal-800'
+                                  : r.RECEIPT_TYPE === 'REINSTATE'
+                                  ? 'bg-purple-100 text-purple-800'
+                                  : 'bg-blue-100 text-blue-800'
+                              }`}>
+                                {r.RECEIPT_TYPE}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-slate-700">{r.POL_NO || r.PROP_NO}</td>
+                            <td className="py-2.5 px-3 font-mono text-slate-600">{r.DUE_DATE ? r.DUE_DATE.slice(0, 10) : '—'}</td>
+                            <td className="py-2.5 px-3 font-mono font-semibold text-teal-700">{r.RECEIPT_DATE ? r.RECEIPT_DATE.slice(0, 10) : '—'}</td>
+                            <td className="py-2.5 px-3 font-bold text-slate-600">{r.PAY_MODE}</td>
+                            <td className={`py-2.5 px-3 text-right font-black ${isReversed ? 'text-red-500 line-through' : 'text-teal-700'}`}>
+                              {Number(r.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-mono text-[11px] text-slate-500">
+                              <div>{r.GL_VOUCHER_NO}</div>
+                              {r.REVERSAL_VOUCHER_NO && (
+                                <div className="text-[10px] font-bold text-red-600" title="Contra Reversal Voucher">
+                                  {r.REVERSAL_VOUCHER_NO}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              {isReversed ? (
+                                <span
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700"
+                                  title={r.REVERSAL_REASON || 'Reversed'}
+                                >
+                                  REVERSED
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                  ACTIVE
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedReceipt(r)}
+                                  title="View Receipt"
+                                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-navy hover:bg-slate-100"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+                                {canReverse && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReverseModalReceipt(r);
+                                      setReversalReason('');
+                                      setError(null);
+                                    }}
+                                    title="Reverse Latest Receipt"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-bold transition-colors"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                    <span>Reverse</span>
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -2102,12 +2187,38 @@ export const PolicyServicingPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 bg-teal-50 rounded-xl border border-teal-200 flex justify-between items-center text-sm">
-              <span className="font-bold text-teal-900">Total Premium Received:</span>
-              <span className="text-2xl font-black text-teal-800 font-mono">
+            <div className={`p-4 rounded-xl border flex justify-between items-center text-sm ${
+              selectedReceipt.STATUS === 'REVERSED'
+                ? 'bg-red-50 border-red-200'
+                : 'bg-teal-50 border-teal-200'
+            }`}>
+              <span className={`font-bold ${selectedReceipt.STATUS === 'REVERSED' ? 'text-red-900' : 'text-teal-900'}`}>
+                {selectedReceipt.STATUS === 'REVERSED' ? 'Reversed Receipt Amount:' : 'Total Premium Received:'}
+              </span>
+              <span className={`text-2xl font-black font-mono ${
+                selectedReceipt.STATUS === 'REVERSED' ? 'text-red-700 line-through' : 'text-teal-800'
+              }`}>
                 OMR {Number(selectedReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </span>
             </div>
+
+            {selectedReceipt.STATUS === 'REVERSED' && (
+              <div className="p-4 bg-red-50/80 rounded-xl border border-red-200 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-red-800 uppercase tracking-wide">Receipt Reversed</span>
+                  <span className="font-mono font-bold text-red-700">
+                    Contra Voucher: {selectedReceipt.REVERSAL_VOUCHER_NO || '—'}
+                  </span>
+                </div>
+                <div className="text-red-900">
+                  <span className="font-bold">Reason:</span> {selectedReceipt.REVERSAL_REASON || '—'}
+                </div>
+                <div className="text-red-700/90 text-[11px]">
+                  Reversed by <strong>{selectedReceipt.REVERSED_BY || 'ADMIN'}</strong>
+                  {selectedReceipt.REVERSED_ON ? ` on ${selectedReceipt.REVERSED_ON}` : ''}
+                </div>
+              </div>
+            )}
 
             {/* Auto-Calculated & Posted Commission + Per-Hierarchy GL Entries */}
             {autoCommissionInfo?.commission && (
@@ -2152,6 +2263,20 @@ export const PolicyServicingPage: React.FC = () => {
             <div className="flex items-center justify-between pt-4 border-t border-slate-200 text-xs">
               <span className="text-slate-400 font-semibold">Cashier: {selectedReceipt.COLLECTED_BY}</span>
               <div className="flex items-center gap-2">
+                {selectedReceipt.STATUS === 'ACTIVE' && selectedReceipt.IS_LATEST_RECEIPT === 'Y' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReverseModalReceipt(selectedReceipt);
+                      setReversalReason('');
+                      setError(null);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 font-bold hover:bg-red-100"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reverse Receipt</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2168,6 +2293,101 @@ export const PolicyServicingPage: React.FC = () => {
                   Close
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: RECEIPT REVERSAL (STRICTLY LATEST ACTIVE RECEIPT — LIFO) */}
+      {/* ========================================================================= */}
+      {reverseModalReceipt && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-red-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-red-100 text-red-700">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-red-800 uppercase">Reverse Latest Receipt</h3>
+                  <span className="text-xs text-slate-500 font-mono font-semibold">{reverseModalReceipt.RECEIPT_NO}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setReverseModalReceipt(null);
+                  setReversalReason('');
+                }}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-red-50/70 rounded-xl border border-red-200 text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-600 font-semibold">Reference:</span>
+                <span className="font-mono font-bold text-navy">{reverseModalReceipt.POL_NO || reverseModalReceipt.PROP_NO}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600 font-semibold">Receipt Type:</span>
+                <span className="font-bold text-slate-800">{reverseModalReceipt.RECEIPT_TYPE}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600 font-semibold">Amount to Reverse:</span>
+                <span className="font-mono font-black text-red-700">
+                  OMR {Number(reverseModalReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600 font-semibold">Original GL Voucher:</span>
+                <span className="font-mono font-bold text-slate-700">{reverseModalReceipt.GL_VOUCHER_NO || '—'}</span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                This action will post balanced contra GL entries, mark this receipt as <strong>REVERSED</strong>, and restore the Proposal/Policy due status. Only the latest active receipt can be reversed.
+              </span>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <label className="block font-bold text-slate-700">
+                Reversal Reason <span className="text-red-600">*</span>
+              </label>
+              <textarea
+                rows={3}
+                value={reversalReason}
+                onChange={(e) => setReversalReason(e.target.value)}
+                placeholder="e.g., Cheque bounced / Incorrect payment mode / Duplicate entry..."
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setReverseModalReceipt(null);
+                  setReversalReason('');
+                }}
+                disabled={actionLoading}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleReverseReceipt}
+                disabled={actionLoading || reversalReason.trim().length < 3}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50 shadow-xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{actionLoading ? 'Reversing...' : 'Confirm Reversal'}</span>
+              </button>
             </div>
           </div>
         </div>

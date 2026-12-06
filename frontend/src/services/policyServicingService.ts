@@ -149,6 +149,30 @@ export const policyServicingService = {
     return data.data;
   },
 
+  async reverseReceipt(
+    receiptNo: string,
+    reason: string
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      receipt: PremiumReceiptRecord;
+      reversalVoucherNo: string;
+      reversedAmount: number;
+      contraEntriesCount: number;
+    };
+  }> {
+    const res = await fetch(`${API_BASE_URL}/receipts/${encodeURIComponent(receiptNo)}/reverse`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ reason })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to reverse receipt');
+    return data;
+  },
+
   // 2. Auto-Lapse & Reinstatement
   async runAutoLapseScan(): Promise<AutoLapseScanResult> {
     const res = await fetch(`${API_BASE_URL}/lapse/scan`, {

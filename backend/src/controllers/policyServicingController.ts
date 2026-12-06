@@ -142,6 +142,34 @@ export const policyServicingController = {
     }
   },
 
+  async reverseReceipt(req: Request, res: Response) {
+    try {
+      const { receiptNo } = req.params;
+      const { reason } = req.body || {};
+      const user = (req as any).user?.username || 'ADMIN';
+
+      if (!reason || !String(reason).trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Reversal reason is required'
+        });
+      }
+
+      const result = await policyServicingRepository.reverseReceipt(receiptNo, String(reason), user);
+      return res.status(200).json({
+        success: true,
+        message: `Receipt ${receiptNo} reversed successfully. Contra GL Voucher ${result.reversalVoucherNo} posted.`,
+        data: result
+      });
+    } catch (err: any) {
+      console.error('Reverse receipt error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Failed to reverse receipt'
+      });
+    }
+  },
+
   // 2. Auto-Lapse & Reinstatement
   async runAutoLapseScan(req: Request, res: Response) {
     try {

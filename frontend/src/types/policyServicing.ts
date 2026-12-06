@@ -10,7 +10,8 @@ export type TxnSource =
   | 'LOAN_DISBURSE'
   | 'LOAN_REPAY'
   | 'PAID_UP'
-  | 'COMMISSION';
+  | 'COMMISSION'
+  | 'RECEIPT_REVERSAL';
 
 export interface PremiumReceiptRecord {
   RECEIPT_ID: number;
@@ -38,6 +39,11 @@ export interface PremiumReceiptRecord {
   PROD_NAME?: string | null;
   PAYROLL_CODE?: string | null;
   BULK_BATCH_NO?: string | null;
+  REVERSED_BY?: string | null;
+  REVERSED_ON?: string | null;
+  REVERSAL_REASON?: string | null;
+  REVERSAL_VOUCHER_NO?: string | null;
+  IS_LATEST_RECEIPT?: 'Y' | 'N';
 }
 
 export interface GLJournalEntryRecord {
@@ -107,6 +113,11 @@ export interface PolicyMaturityRecord {
   PROD_NAME?: string | null;
   PAYROLL_CODE?: string | null;
   BULK_BATCH_NO?: string | null;
+  REVERSED_BY?: string | null;
+  REVERSED_ON?: string | null;
+  REVERSAL_REASON?: string | null;
+  REVERSAL_VOUCHER_NO?: string | null;
+  IS_LATEST_RECEIPT?: 'Y' | 'N';
 }
 
 export interface PolicyLoanRecord {
@@ -131,6 +142,11 @@ export interface PolicyLoanRecord {
   PROD_NAME?: string | null;
   PAYROLL_CODE?: string | null;
   BULK_BATCH_NO?: string | null;
+  REVERSED_BY?: string | null;
+  REVERSED_ON?: string | null;
+  REVERSAL_REASON?: string | null;
+  REVERSAL_VOUCHER_NO?: string | null;
+  IS_LATEST_RECEIPT?: 'Y' | 'N';
 }
 
 export interface PolicyLoanRepaymentRecord {

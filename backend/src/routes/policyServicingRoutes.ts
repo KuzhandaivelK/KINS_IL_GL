@@ -18,6 +18,7 @@ router.post('/collections/renewal-premium', policyServicingController.recordRene
 router.get('/collections/schedule/:polNo', policyServicingController.getPolicyPremiumSchedule);
 router.get('/receipts', policyServicingController.getReceipts);
 router.get('/receipts/:receiptNo', policyServicingController.getReceiptByNo);
+router.post('/receipts/:receiptNo/reverse', policyServicingController.reverseReceipt);
 
 // 2. Auto-Lapse, Manual Lapse & Reinstatement
 router.post('/lapse/scan', policyServicingController.runAutoLapseScan);

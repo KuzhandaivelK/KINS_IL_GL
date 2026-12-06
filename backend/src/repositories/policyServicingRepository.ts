@@ -889,6 +889,25 @@ export const policyServicingRepository = {
           r.GL_VOUCHER_NO,
           r.GL_POSTED_YN,
           r.STATUS,
+          r.REVERSED_BY,
+          TO_CHAR(r.REVERSED_ON, 'YYYY-MM-DD HH24:MI:SS') AS REVERSED_ON,
+          r.REVERSAL_REASON,
+          r.REVERSAL_VOUCHER_NO,
+          CASE
+            WHEN r.STATUS = 'ACTIVE'
+             AND r.RECEIPT_ID = (
+               SELECT MAX(r2.RECEIPT_ID)
+               FROM T_POLICY_PREMIUM_RECEIPT r2
+               WHERE r2.IS_ACTIVE = 'Y'
+                 AND r2.STATUS = 'ACTIVE'
+                 AND (
+                   (r.POL_NO IS NOT NULL AND r2.POL_NO = r.POL_NO)
+                   OR (r.POL_NO IS NULL AND r.PROP_NO IS NOT NULL AND r2.POL_NO IS NULL AND r2.PROP_NO = r.PROP_NO)
+                 )
+             )
+            THEN 'Y'
+            ELSE 'N'
+          END AS IS_LATEST_RECEIPT,
           r.PAYROLL_CODE,
           r.BULK_BATCH_NO,
           r.REMARKS,
@@ -939,6 +958,25 @@ export const policyServicingRepository = {
           r.GL_VOUCHER_NO,
           r.GL_POSTED_YN,
           r.STATUS,
+          r.REVERSED_BY,
+          TO_CHAR(r.REVERSED_ON, 'YYYY-MM-DD HH24:MI:SS') AS REVERSED_ON,
+          r.REVERSAL_REASON,
+          r.REVERSAL_VOUCHER_NO,
+          CASE
+            WHEN r.STATUS = 'ACTIVE'
+             AND r.RECEIPT_ID = (
+               SELECT MAX(r2.RECEIPT_ID)
+               FROM T_POLICY_PREMIUM_RECEIPT r2
+               WHERE r2.IS_ACTIVE = 'Y'
+                 AND r2.STATUS = 'ACTIVE'
+                 AND (
+                   (r.POL_NO IS NOT NULL AND r2.POL_NO = r.POL_NO)
+                   OR (r.POL_NO IS NULL AND r.PROP_NO IS NOT NULL AND r2.POL_NO IS NULL AND r2.PROP_NO = r.PROP_NO)
+                 )
+             )
+            THEN 'Y'
+            ELSE 'N'
+          END AS IS_LATEST_RECEIPT,
           r.PAYROLL_CODE,
           r.BULK_BATCH_NO,
           r.REMARKS,
@@ -979,6 +1017,368 @@ export const policyServicingRepository = {
 
       const res = await connection.execute<PremiumReceiptRecord>(sql, binds);
       return res.rows || [];
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Reverse a Premium Receipt (Strictly LIFO — only the latest active receipt of a Proposal or Policy)
+   */
+  async reverseReceipt(
+    receiptNoInput: string,
+    reasonInput: string,
+    appUser: string = 'ADMIN'
+  ): Promise<{
+    receipt: PremiumReceiptRecord;
+    reversalVoucherNo: string;
+    reversedAmount: number;
+    contraEntriesCount: number;
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const receiptNo = String(receiptNoInput || '').trim();
+      const reason = String(reasonInput || '').trim();
+
+      if (!receiptNo) {
+        throw new Error('Receipt Number is required.');
+      }
+      if (!reason || reason.length < 3) {
+        throw new Error('A valid Reversal Reason (minimum 3 characters) is required.');
+      }
+
+      // 1. Load target receipt
+      const recRes = await connection.execute<any>(
+        `SELECT
+           RECEIPT_ID,
+           RECEIPT_NO,
+           RECEIPT_TYPE,
+           PROP_NO,
+           POL_NO,
+           TO_CHAR(RECEIPT_DATE, 'YYYY-MM-DD') AS RECEIPT_DATE,
+           TO_CHAR(DUE_DATE, 'YYYY-MM-DD') AS DUE_DATE,
+           PREMIUM_AMOUNT,
+           TAX_AMOUNT,
+           INTEREST_AMOUNT,
+           TOTAL_PAID,
+           GL_VOUCHER_NO,
+           STATUS,
+           IS_ACTIVE
+         FROM T_POLICY_PREMIUM_RECEIPT
+         WHERE RECEIPT_NO = :receiptNo`,
+        { receiptNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      if (!recRes.rows || recRes.rows.length === 0) {
+        throw new Error(`Receipt '${receiptNo}' not found.`);
+      }
+
+      const rec = recRes.rows[0];
+      if (rec.IS_ACTIVE !== 'Y') {
+        throw new Error(`Receipt '${receiptNo}' is inactive and cannot be reversed.`);
+      }
+      if (rec.STATUS === 'REVERSED') {
+        throw new Error(`Receipt '${receiptNo}' has already been reversed.`);
+      }
+      if (rec.STATUS !== 'ACTIVE') {
+        throw new Error(`Receipt '${receiptNo}' is in '${rec.STATUS}' status and cannot be reversed.`);
+      }
+
+      const polNo: string | null = rec.POL_NO ? String(rec.POL_NO).trim() : null;
+      const propNo: string | null = rec.PROP_NO ? String(rec.PROP_NO).trim() : null;
+
+      // 2. Enforce strict LIFO: only the latest ACTIVE receipt for this Policy or Proposal can be reversed
+      let latestSql = '';
+      const latestBinds: Record<string, any> = {};
+      let entityLabel = '';
+
+      if (polNo) {
+        entityLabel = `Policy '${polNo}'`;
+        latestSql = `
+          SELECT RECEIPT_ID, RECEIPT_NO
+          FROM (
+            SELECT RECEIPT_ID, RECEIPT_NO
+            FROM T_POLICY_PREMIUM_RECEIPT
+            WHERE POL_NO = :polNo
+              AND IS_ACTIVE = 'Y'
+              AND STATUS = 'ACTIVE'
+            ORDER BY RECEIPT_ID DESC
+          )
+          WHERE ROWNUM = 1
+        `;
+        latestBinds.polNo = polNo;
+      } else if (propNo) {
+        entityLabel = `Proposal '${propNo}'`;
+        latestSql = `
+          SELECT RECEIPT_ID, RECEIPT_NO
+          FROM (
+            SELECT RECEIPT_ID, RECEIPT_NO
+            FROM T_POLICY_PREMIUM_RECEIPT
+            WHERE PROP_NO = :propNo
+              AND POL_NO IS NULL
+              AND IS_ACTIVE = 'Y'
+              AND STATUS = 'ACTIVE'
+            ORDER BY RECEIPT_ID DESC
+          )
+          WHERE ROWNUM = 1
+        `;
+        latestBinds.propNo = propNo;
+      } else {
+        throw new Error(`Receipt '${receiptNo}' is not linked to a Policy or Proposal.`);
+      }
+
+      const latestRes = await connection.execute<{ RECEIPT_ID: number; RECEIPT_NO: string }>(
+        latestSql,
+        latestBinds,
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const latest = latestRes.rows?.[0];
+      if (!latest || Number(latest.RECEIPT_ID) !== Number(rec.RECEIPT_ID)) {
+        throw new Error(
+          `Only the latest active receipt can be reversed. Receipt '${receiptNo}' is not the latest receipt for ${entityLabel}; please reverse '${latest?.RECEIPT_NO || 'the latest receipt'}' first.`
+        );
+      }
+
+      // 3. Guard against reversing Proposal FPR after Policy conversion, or terminated Policies
+      if (rec.RECEIPT_TYPE === 'FPR' && propNo) {
+        const propCheck = await connection.execute<{ PROP_STATUS: string; POL_NO: string | null }>(
+          `SELECT p.PROP_STATUS,
+                  (SELECT pol.POL_NO FROM T_POLICY_INFO pol WHERE pol.PROP_NO = p.PROP_NO AND ROWNUM = 1) AS POL_NO
+           FROM T_PROPOSAL_INFO p
+           WHERE p.PROP_NO = :propNo`,
+          { propNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const propRow = propCheck.rows?.[0];
+        if (propRow && (propRow.PROP_STATUS === 'CONVERTED' || propRow.POL_NO)) {
+          throw new Error(
+            `Cannot reverse First Premium Receipt '${receiptNo}': Proposal '${propNo}' has already been converted to Policy '${propRow.POL_NO || ''}'.`
+          );
+        }
+      }
+
+      if (polNo) {
+        const polCheck = await connection.execute<{ POL_STATUS: string }>(
+          `SELECT POL_STATUS FROM T_POLICY_INFO WHERE POL_NO = :polNo`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const polStatus = polCheck.rows?.[0]?.POL_STATUS;
+        if (polStatus && ['SURRENDERED', 'MATURED', 'DEATH_CLAIM', 'CANCELLED'].includes(polStatus)) {
+          throw new Error(
+            `Cannot reverse Receipt '${receiptNo}': Policy '${polNo}' is in '${polStatus}' status.`
+          );
+        }
+      }
+
+      // 4. Generate Reversal Contra GL Voucher and post mirror entries
+      const reversalVoucherNo = await this.generateNumber(connection, 'SEQ_VOUCHER_ID', 'RV');
+      const totalPaid = Number(rec.TOTAL_PAID || rec.PREMIUM_AMOUNT || 0);
+      const premAmount = Number(rec.PREMIUM_AMOUNT || totalPaid);
+
+      const contraEntries: Array<{ code: string; name: string; drCr: 'D' | 'C'; amount: number; narration: string }> = [];
+
+      if (rec.GL_VOUCHER_NO) {
+        const origGlRes = await connection.execute<{
+          GL_ACCOUNT_CODE: string;
+          GL_ACCOUNT_NAME: string;
+          DR_CR_FLAG: 'D' | 'C';
+          AMOUNT: number;
+        }>(
+          `SELECT GL_ACCOUNT_CODE, GL_ACCOUNT_NAME, DR_CR_FLAG, AMOUNT
+           FROM T_GL_JOURNAL_ENTRY
+           WHERE JOURNAL_VOUCHER_NO = :origVoucherNo
+           ORDER BY ENTRY_ID ASC`,
+          { origVoucherNo: rec.GL_VOUCHER_NO },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        for (const row of origGlRes.rows || []) {
+          contraEntries.push({
+            code: row.GL_ACCOUNT_CODE,
+            name: row.GL_ACCOUNT_NAME,
+            drCr: row.DR_CR_FLAG === 'D' ? 'C' : 'D',
+            amount: Number(row.AMOUNT || 0),
+            narration: `Reversal of ${receiptNo} (${rec.GL_VOUCHER_NO}): ${reason}`
+          });
+        }
+      }
+
+      // Fallback if original voucher had no GL lines
+      if (contraEntries.length === 0 && totalPaid > 0) {
+        const incomeCode = rec.RECEIPT_TYPE === 'FPR' ? '4101-PREM-INCOME-IL' : '4102-PREM-RENEWAL-IL';
+        const incomeName =
+          rec.RECEIPT_TYPE === 'FPR'
+            ? 'Individual Life Premium Income - First Year'
+            : 'Individual Life Premium Income - Renewal';
+        contraEntries.push(
+          {
+            code: incomeCode,
+            name: incomeName,
+            drCr: 'D',
+            amount: totalPaid,
+            narration: `Reversal of ${receiptNo}: ${reason}`
+          },
+          {
+            code: '1101-BANK-CLEARING',
+            name: 'Cash / Bank Collections Clearing Account',
+            drCr: 'C',
+            amount: totalPaid,
+            narration: `Reversal of ${receiptNo}: ${reason}`
+          }
+        );
+      }
+
+      if (contraEntries.length > 0) {
+        await this.postGLJournalEntries(
+          connection,
+          reversalVoucherNo,
+          'RECEIPT_REVERSAL',
+          receiptNo,
+          contraEntries,
+          appUser
+        );
+      }
+
+      // 5. Mark Receipt as REVERSED
+      await connection.execute(
+        `UPDATE T_POLICY_PREMIUM_RECEIPT
+         SET STATUS = 'REVERSED',
+             PAYMENT_STATUS = 'REVERSED',
+             ACTION_STATUS = 'REVERSED',
+             REVERSED_BY = :appUser,
+             REVERSED_ON = SYSDATE,
+             REVERSAL_REASON = :reason,
+             REVERSAL_VOUCHER_NO = :reversalVoucherNo
+         WHERE RECEIPT_NO = :receiptNo`,
+        {
+          appUser,
+          reason,
+          reversalVoucherNo,
+          receiptNo
+        },
+        { autoCommit: false }
+      );
+
+      // 6. Revert Proposal FPR or Policy financial state
+      if (propNo && !polNo) {
+        await connection.execute(
+          `UPDATE T_PROPOSAL_INFO
+           SET FPR_STATUS = 'PENDING',
+               FPR_RECEIPT_NO = NULL,
+               FPR_AMOUNT = NULL,
+               FPR_DATE = NULL,
+               MODIFIED_BY = :appUser,
+               MODIFIED_ON = SYSDATE
+           WHERE PROP_NO = :propNo
+             AND FPR_RECEIPT_NO = :receiptNo`,
+          { appUser, propNo, receiptNo },
+          { autoCommit: false }
+        );
+      } else if (polNo) {
+        // Find previous active receipt date for POL_LAST_PREM_DATE
+        const prevRecRes = await connection.execute<{ LAST_PAID: string | null }>(
+          `SELECT TO_CHAR(MAX(RECEIPT_DATE), 'YYYY-MM-DD') AS LAST_PAID
+           FROM T_POLICY_PREMIUM_RECEIPT
+           WHERE POL_NO = :polNo
+             AND IS_ACTIVE = 'Y'
+             AND STATUS = 'ACTIVE'`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const prevPaidDate = prevRecRes.rows?.[0]?.LAST_PAID || null;
+
+        if (rec.RECEIPT_TYPE === 'RPR' && rec.DUE_DATE) {
+          await connection.execute(
+            `UPDATE T_POLICY_INFO
+             SET POL_NEXT_DUE_DATE = TO_DATE(:dueDate, 'YYYY-MM-DD'),
+                 POL_PAID_TO_DATE = TO_DATE(:dueDate, 'YYYY-MM-DD'),
+                 POL_LAST_PREM_DATE = CASE
+                   WHEN :prevPaidDate IS NOT NULL THEN TO_DATE(:prevPaidDate, 'YYYY-MM-DD')
+                   ELSE NVL(POL_INCEPTION_DATE, POL_DATE)
+                 END,
+                 POL_TOTAL_PREM_PAID = GREATEST(0, NVL(POL_TOTAL_PREM_PAID, 0) - :premAmount),
+                 MODIFIED_BY = :appUser,
+                 MODIFIED_ON = SYSDATE
+             WHERE POL_NO = :polNo`,
+            {
+              dueDate: rec.DUE_DATE,
+              prevPaidDate,
+              premAmount,
+              appUser,
+              polNo
+            },
+            { autoCommit: false }
+          );
+        } else {
+          await connection.execute(
+            `UPDATE T_POLICY_INFO
+             SET POL_LAST_PREM_DATE = CASE
+                   WHEN :prevPaidDate IS NOT NULL THEN TO_DATE(:prevPaidDate, 'YYYY-MM-DD')
+                   ELSE NVL(POL_INCEPTION_DATE, POL_DATE)
+                 END,
+                 POL_TOTAL_PREM_PAID = GREATEST(0, NVL(POL_TOTAL_PREM_PAID, 0) - :premAmount),
+                 MODIFIED_BY = :appUser,
+                 MODIFIED_ON = SYSDATE
+             WHERE POL_NO = :polNo`,
+            {
+              prevPaidDate,
+              premAmount,
+              appUser,
+              polNo
+            },
+            { autoCommit: false }
+          );
+        }
+
+        // Deactivate any unpaid auto-posted renewal commission tied to this receipt
+        try {
+          await connection.execute(
+            `UPDATE T_POLICY_AGENCY_COMM
+             SET IS_ACTIVE = 'N',
+                 REMARKS = SUBSTR(NVL(REMARKS, '') || ' [Reversed via ' || :reversalVoucherNo || ']', 1, 400),
+                 MODIFIED_BY = :appUser,
+                 MODIFIED_ON = SYSDATE
+             WHERE POL_NO = :polNo
+               AND PREM_TYPE = 'RN'
+               AND IS_ACTIVE = 'Y'
+               AND REMARKS LIKE :recPattern`,
+            {
+              reversalVoucherNo,
+              appUser,
+              polNo,
+              recPattern: `%${receiptNo}%`
+            },
+            { autoCommit: false }
+          );
+        } catch (commErr: any) {
+          console.log(`[Receipt Reversal Commission Cleanup] Note for ${receiptNo}:`, commErr?.message);
+        }
+      }
+
+      await connection.commit();
+
+      // 7. Re-sync T_POLICY_PREMIUM_SCHEDULE so reversed installment flips back to NEXT_DUE / OVERDUE
+      if (polNo) {
+        try {
+          await this.getPolicyPremiumSchedule(polNo, appUser);
+        } catch (schedErr: any) {
+          console.error(`[Receipt Reversal Schedule Sync] Warning for ${polNo}:`, schedErr?.message);
+        }
+      }
+
+      const updatedReceipt = await this.getReceiptByNo(receiptNo);
+      return {
+        receipt: updatedReceipt!,
+        reversalVoucherNo,
+        reversedAmount: totalPaid,
+        contraEntriesCount: contraEntries.length
+      };
+    } catch (err) {
+      if (connection) await connection.rollback();
+      throw err;
     } finally {
       if (connection) await releaseConnection(connection);
     }
