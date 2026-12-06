@@ -61,6 +61,7 @@ import { ProductItem } from '../types/product';
 import { CoverListItem } from '../types/cover';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep, PendingProposalCommissionSelection } from '../components/AgencyCommissionStep';
+import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
 
 const STATUS_BADGES: Record<ProposalStatus, { bg: string; text: string; border: string }> = {
   DRAFT: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200' },
@@ -2236,6 +2237,32 @@ export const ProposalPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Endowment Benefit Illustration at Proposal Submission Stage */}
+                {(() => {
+                  const selProd = products.find(
+                    p => String(p.PROD_CODE || '').toUpperCase() === String(formData.info.PROP_PROD_CODE || '').toUpperCase()
+                  );
+                  const pType = String(selProd?.PROD_TYPE || formData.info.PROP_PLAN_TYPE || '').trim().toUpperCase();
+                  if (pType !== 'E' && pType !== 'ENDOWMENT') return null;
+                  return (
+                    <EndowmentBenefitIllustrationPanel
+                      title="Endowment Policy Benefit Illustration (Proposal Submission)"
+                      subtitle="Review and download the official year-by-year Endowment Benefit Illustration (Yearly Premium, Death Benefit, Surrender Value = Paid × 0.65, Maturity Value) before submitting the proposal."
+                      prospectName={formData.assured.PAS_NAME || 'Life Assured'}
+                      prodCode={formData.info.PROP_PROD_CODE}
+                      age={Number(formData.assured.PAS_AGE || 30)}
+                      gender={formData.assured.PAS_GENDER || 'M'}
+                      term={Number(formData.info.PROP_TERM || 10)}
+                      sumAssured={Number(formData.info.PROP_SUM_ASSURED || 0)}
+                      annualPremium={Number(
+                        formData.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+                        formData.premiumSummary?.PPS_TOTAL_PAYABLE ||
+                        0
+                      )}
+                    />
+                  );
+                })()}
 
                 {/* Underwriting Decisions Panel */}
                 <div className="p-5 bg-white rounded-xl border border-purple-200 shadow-xs space-y-4">

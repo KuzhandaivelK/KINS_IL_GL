@@ -49,6 +49,7 @@ import {
 import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep } from '../components/AgencyCommissionStep';
+import { PolicyScheduleBenefitIllustrationPage } from '../components/EndowmentBenefitIllustrationPanel';
 
 const POLICY_STEPS = [
   { id: 1, title: 'Plan & Product', subtitle: 'Terms, SA & Inception', icon: Layers },
@@ -2464,6 +2465,23 @@ export const PolicyPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Additional Page (Page 2 / Annexure A): Endowment Policy Benefit Illustration */}
+          <PolicyScheduleBenefitIllustrationPage
+            polNo={policyDetail.info.POL_NO}
+            prospectName={policyDetail.assured?.PAS_NAME || 'Life Assured'}
+            prodCode={policyDetail.info.POL_PROD_CODE}
+            age={Number(policyDetail.assured?.PAS_AGE || 30)}
+            gender={policyDetail.assured?.PAS_GENDER || 'M'}
+            term={Number(policyDetail.info.POL_TERM || 10)}
+            sumAssured={Number(policyDetail.info.POL_SUM_ASSURED || 0)}
+            annualPremium={Number(
+              policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+              policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE ||
+              policyDetail.info.TOTAL_PAYABLE ||
+              0
+            )}
+          />
         </div>
       )}
 

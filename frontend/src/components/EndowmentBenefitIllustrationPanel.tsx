@@ -21,6 +21,8 @@ interface Props {
   sumAssured: number;
   annualPremium?: number;
   autoRefreshKey?: number;
+  title?: string;
+  subtitle?: string;
 }
 
 const fmt = (n: number) =>
@@ -37,7 +39,9 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
   term,
   sumAssured,
   annualPremium,
-  autoRefreshKey = 0
+  autoRefreshKey = 0,
+  title = '5. Endowment Policy Benefit Illustration',
+  subtitle = 'Year-by-year projection showing Yearly Premium, Death Benefit, Surrender Value (Paid Premium × 0.65), and Maturity Value'
 }) => {
   const [illustration, setIllustration] = useState<EndowmentBenefitIllustration | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,10 +107,10 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
         <div>
           <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-            5. Endowment Policy Benefit Illustration
+            {title}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Year-by-year projection showing Yearly Premium, Death Benefit, Surrender Value (Paid Premium &times; 0.65), and Maturity Value
+            {subtitle}
           </p>
         </div>
 
@@ -238,3 +242,173 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
 };
 
 export default EndowmentBenefitIllustrationPanel;
+
+/* ========================================================================= */
+/* POLICY SCHEDULE ADDITIONAL PAGE: ANNEXURE A — ENDOWMENT BENEFIT           */
+/* ILLUSTRATION (Renders cleanly as Page 2 when printing Policy Schedule)    */
+/* ========================================================================= */
+export const PolicyScheduleBenefitIllustrationPage: React.FC<{
+  polNo: string;
+  prospectName: string;
+  prodCode: string;
+  age: number;
+  gender: string;
+  term: number;
+  sumAssured: number;
+  annualPremium?: number;
+}> = ({ polNo, prospectName, prodCode, age, gender, term, sumAssured, annualPremium }) => {
+  const [illustration, setIllustration] = useState<EndowmentBenefitIllustration | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!prodCode || !term || !sumAssured) return;
+    quoteService
+      .getBenefitIllustration({
+        PROS_FULL_NAME: prospectName || 'Life Assured',
+        PROS_PLAN: prodCode,
+        PROS_AGE: Number(age || 30),
+        PROS_GENDER: gender || 'M',
+        PROS_TERM: Number(term || 10),
+        PROS_SUM_ASSURED: Number(sumAssured || 0),
+        PROS_PREMIUM: annualPremium && Number(annualPremium) > 0 ? Number(annualPremium) : undefined
+      })
+      .then((res) => {
+        if (active && res.success && res.illustration) {
+          setIllustration(res.illustration);
+        } else if (active) {
+          setIllustration(null);
+        }
+      })
+      .catch(() => {
+        if (active) setIllustration(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [polNo, prodCode, age, gender, term, sumAssured, annualPremium]);
+
+  if (!illustration) return null;
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await quoteService.downloadBenefitIllustrationPdf({
+        PROS_FULL_NAME: prospectName || 'Life Assured',
+        PROS_PLAN: prodCode,
+        PROS_AGE: Number(age || 30),
+        PROS_GENDER: gender || 'M',
+        PROS_TERM: Number(term || 10),
+        PROS_SUM_ASSURED: Number(sumAssured || 0),
+        PROS_PREMIUM: annualPremium && Number(annualPremium) > 0 ? Number(annualPremium) : undefined
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div
+      style={{ breakBefore: 'page', pageBreakBefore: 'always' }}
+      className="bg-white rounded-xl border-2 border-gray-800 shadow-lg p-8 md:p-10 max-w-4xl mx-auto space-y-6 font-serif text-gray-900 print:shadow-none print:border-gray-800 print:p-6 print:mt-0 mt-6"
+    >
+      {/* Annexure Page Header */}
+      <div className="border-b-4 border-double border-gray-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="text-[11px] font-sans font-bold uppercase tracking-widest text-indigo-800">
+            KINSURE PLUS LIFE INSURANCE CORP. &bull; POLICY SCHEDULE — ADDITIONAL PAGE (ANNEXURE A)
+          </div>
+          <h2 className="text-xl font-extrabold text-gray-900 tracking-tight mt-0.5">
+            ENDOWMENT POLICY BENEFIT ILLUSTRATION
+          </h2>
+          <p className="text-xs font-sans text-gray-600 mt-0.5">
+            Attached to &amp; forming an integral part of Policy Contract <strong className="font-mono text-gray-900">{polNo}</strong>
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={downloading}
+          className="print:hidden inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-sans text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer shrink-0"
+        >
+          {downloading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+          <span>{downloading ? 'Preparing PDF...' : 'Download Illustration PDF'}</span>
+        </button>
+      </div>
+
+      {/* Policy Snapshot Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-300 font-sans text-xs">
+        <div>
+          <span className="text-[10px] text-gray-500 uppercase font-bold block">Policy Number</span>
+          <strong className="font-mono text-gray-900">{polNo}</strong>
+        </div>
+        <div>
+          <span className="text-[10px] text-gray-500 uppercase font-bold block">Life Assured</span>
+          <strong className="text-gray-900">{illustration.prospectName}</strong>
+        </div>
+        <div>
+          <span className="text-[10px] text-gray-500 uppercase font-bold block">Endowment Plan</span>
+          <strong className="text-gray-900">{illustration.prodCode} — {illustration.prodName}</strong>
+        </div>
+        <div>
+          <span className="text-[10px] text-gray-500 uppercase font-bold block">Term / Sum Assured</span>
+          <strong className="font-mono text-gray-900">{illustration.policyTerm} Yrs / ${fmt(illustration.sumAssured)}</strong>
+        </div>
+      </div>
+
+      {/* Year-by-Year Tabular Schedule */}
+      <div className="overflow-x-auto font-sans">
+        <table className="w-full text-xs border border-gray-400 border-collapse">
+          <thead>
+            <tr className="bg-gray-900 text-white uppercase">
+              <th className="py-2 px-2.5 border border-gray-600 text-center">Year</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-center">Age</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Yearly Premium ($)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Cumulative Paid ($)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Death Benefit ($)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Surrender Value (Paid &times; 0.65)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Maturity Value ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {illustration.rows.map((r) => {
+              const isMaturity = r.policyYear === illustration.policyTerm;
+              return (
+                <tr key={r.policyYear} className={isMaturity ? 'bg-emerald-50 font-bold' : r.policyYear % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-center font-mono font-bold">{r.policyYear}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-center font-mono">{r.attainedAge}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.yearlyPremium)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.cumulativePaidPremium)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.deathBenefit)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.surrenderValue)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono text-emerald-800">
+                    {r.maturityValue > 0 ? `$${fmt(r.maturityValue)}` : '—'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="bg-gray-100 font-extrabold text-gray-900">
+              <td className="py-2 px-2.5 border border-gray-400 text-center" colSpan={2}>TOTAL / MATURITY</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.peakDeathBenefit)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.finalSurrenderValue)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono text-emerald-800">${fmt(illustration.summary.maturityValue)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Footer Note */}
+      <div className="pt-3 border-t border-gray-300 font-sans text-[11px] text-gray-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p>
+          Surrender Value is illustrated at 65% of Cumulative Paid Premiums (Paid Premium &times; 0.65). Maturity Value is payable on survival to Year {illustration.policyTerm}.
+        </p>
+        <span className="font-mono text-[10px] text-gray-400 shrink-0">Page 2 — Annexure A ({polNo})</span>
+      </div>
+    </div>
+  );
+};
