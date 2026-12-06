@@ -210,11 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [dbMenus, setDbMenus] = useState<MenuListItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({
-    ADMINISTRATION: true, // Keep Administration expanded by default
-    PRODUCT_CONFIG: true, // Keep Product Config expanded by default
-    INDIVIDUAL_LIFE: true // Keep Individual Life expanded by default
-  });
+  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
   const location = useLocation();
 
   // Load database-driven menu hierarchy from Oracle MTBL_MENU
