@@ -198,7 +198,7 @@ export async function generateEndowmentIllustrationPdf(
 
     // 2. Policy & Prospect Details Box
     let y = 106;
-    doc.rect(leftX, y, pageWidth, 66).fillAndStroke('#f8fafc', '#cbd5e1');
+    doc.rect(leftX, y, pageWidth, 74).fillAndStroke('#f8fafc', '#cbd5e1');
     const colW = pageWidth / 3;
     const fields = [
       { label: 'Prospect / Life Assured', val: bi.prospectName },
@@ -212,13 +212,13 @@ export async function generateEndowmentIllustrationPdf(
       const col = idx % 3;
       const row = Math.floor(idx / 3);
       const fx = leftX + 12 + col * colW;
-      const fy = y + 10 + row * 28;
-      doc.fillColor('#64748b').font('Helvetica-Bold').fontSize(7.5).text(f.label.toUpperCase(), fx, fy, { width: colW - 18 });
-      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(9).text(f.val, fx, fy + 10, { width: colW - 18, ellipsis: true });
+      const fy = y + 10 + row * 32;
+      doc.fillColor('#64748b').font('Helvetica-Bold').fontSize(7.5).text(f.label.toUpperCase(), fx, fy, { width: colW - 18, lineBreak: false });
+      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8.8).text(f.val, fx, fy + 11, { width: colW - 18, height: 14, ellipsis: true, lineBreak: false });
     });
 
     // 3. KPI Summary Strip
-    y += 78;
+    y += 86;
     const kpiW = (pageWidth - 18) / 4;
     const kpis = [
       { label: 'YEARLY PREMIUM', val: `$${fmtMoney(bi.summary.yearlyPremium)}`, bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
@@ -341,10 +341,12 @@ export async function generateEndowmentIllustrationPdf(
         { width: pageWidth, lineGap: 2.5 }
       );
 
-    // Page Numbers
+    // Page Numbers (disable bottom margin temporarily so footer never creates a blank overflow page)
     const range = doc.bufferedPageRange();
     for (let i = 0; i < range.count; i++) {
       doc.switchToPage(i);
+      const savedBottom = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
       doc
         .fillColor('#94a3b8')
         .font('Helvetica')
@@ -352,9 +354,10 @@ export async function generateEndowmentIllustrationPdf(
         .text(
           `KINSURE LIFE PLATFORM — Endowment Benefit Illustration  |  Page ${i + 1} of ${range.count}`,
           leftX,
-          doc.page.height - 28,
-          { width: pageWidth, align: 'center' }
+          doc.page.height - 26,
+          { width: pageWidth, align: 'center', lineBreak: false }
         );
+      doc.page.margins.bottom = savedBottom;
     }
 
     doc.end();
