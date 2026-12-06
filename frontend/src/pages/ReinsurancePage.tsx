@@ -136,7 +136,7 @@ export const ReinsurancePage: React.FC = () => {
       setSelectedDetail(detail);
       setActiveTab('detail');
       setSuccessMsg(
-        `RI Allocation ${detail.allocation.ALLOC_NO} created via PKG_REINSURANCE.SP_ALLOCATE_POLICY_RI and routed to RIUSER Workbasket.`
+        `RI Allocation ${detail.allocation.ALLOC_NO} created and routed to RIUSER Workbasket.`
       );
       loadAll();
     } catch (err: any) {
@@ -211,7 +211,7 @@ export const ReinsurancePage: React.FC = () => {
             <span>Reinsurance Treaty &amp; Cession Engine</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Policy RI Allocation (PKG_REINSURANCE), RIUSER Authorization &amp; Automated GL Accounting.
+            Policy RI Allocation, RIUSER Authorization &amp; Automated GL Accounting.
           </p>
         </div>
 
@@ -319,7 +319,7 @@ export const ReinsurancePage: React.FC = () => {
         <div className="space-y-5">
           {/* Quick Allocate Bar */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-extrabold text-navy">Run Policy Reinsurance Allocation (PKG_REINSURANCE)</h2>
+            <h2 className="text-sm font-extrabold text-navy">Run Policy Reinsurance Allocation</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Select Policy (IL or GL)</label>
@@ -631,7 +631,7 @@ export const ReinsurancePage: React.FC = () => {
             <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-navy">Reinsurance Accounting Entries (T_GL_JOURNAL_ENTRY)</h3>
-                <p className="text-xs text-slate-500">Posted by <code className="font-mono">PKG_REINSURANCE.SP_POST_RI_GL</code> upon RIUSER authorization.</p>
+                <p className="text-xs text-slate-500">Automatically posted upon RIUSER authorization.</p>
               </div>
               {selectedDetail.allocation.GL_VOUCHER_NO && (
                 <span className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-200 font-mono text-xs font-black text-blue-800">

@@ -552,7 +552,7 @@ export const AgencySetupPage: React.FC = () => {
               Add Product / Channel Commission Override Rule
             </h3>
             <p className="text-[11px] text-gray-500">
-              The rating engine (<code>PKG_AGENCY_COMMISSION</code>) checks product-specific rules here first, then falls back to each entity&apos;s default rates.
+              The Commission Rating Engine checks product-specific rules here first, then falls back to each entity&apos;s default rates.
             </p>
             <div>
               <label className="block font-bold text-gray-700 mb-1">Distribution Channel</label>

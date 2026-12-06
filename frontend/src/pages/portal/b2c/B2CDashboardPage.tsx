@@ -550,7 +550,7 @@ export const B2CDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 3: PRODUCT CATALOGUE, SIDE-BY-SIDE COMPARISON & LIVE PKG_TARIFF CALCULATOR */}
+          {/* TAB 3: PRODUCT CATALOGUE, SIDE-BY-SIDE COMPARISON & LIVE ACTUARIAL CALCULATOR */}
           {activeTab === 'catalogue' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -588,7 +588,7 @@ export const B2CDashboardPage: React.FC = () => {
                 <form onSubmit={handleCalculatePremium} className="bg-white p-5 rounded-xl border border-blue-200 shadow-xs space-y-3 text-xs">
                   <h3 className="text-sm font-bold text-blue-950 flex items-center gap-2">
                     <Calculator className="w-4 h-4 text-blue-600" />
-                    Live Actuarial Calculator (PKG_TARIFF)
+                    Live Actuarial Calculator
                   </h3>
                   <div>
                     <label className="block font-bold text-gray-700 mb-1">Product</label>

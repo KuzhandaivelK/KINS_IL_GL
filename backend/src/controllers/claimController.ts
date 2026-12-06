@@ -82,7 +82,7 @@ export const claimController = {
       const detail = await claimRepository.assessClaim(claimNo, req.body, user);
       return res.status(200).json({
         success: true,
-        message: `Claim ${claimNo} assessed via PKG_CLAIMS.SP_ASSESS_CLAIM. Net Payable: ${detail.assessment?.NET_PAYABLE_AMOUNT ?? 0}`,
+        message: `Claim ${claimNo} assessed successfully. Net Payable: ${detail.assessment?.NET_PAYABLE_AMOUNT ?? 0}`,
         data: detail
       });
     } catch (err: any) {

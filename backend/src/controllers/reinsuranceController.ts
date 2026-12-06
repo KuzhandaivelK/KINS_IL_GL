@@ -58,7 +58,7 @@ export const reinsuranceController = {
       const detail = await reinsuranceRepository.allocatePolicyRi(req.body, user);
       return res.status(201).json({
         success: true,
-        message: `RI Allocation ${detail.allocation.ALLOC_NO} generated via PKG_REINSURANCE.SP_ALLOCATE_POLICY_RI (Pending RI Approval).`,
+        message: `RI Allocation ${detail.allocation.ALLOC_NO} generated successfully (Pending RI Approval).`,
         data: detail
       });
     } catch (err: any) {

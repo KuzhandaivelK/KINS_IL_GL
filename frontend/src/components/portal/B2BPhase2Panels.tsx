@@ -188,12 +188,12 @@ export const B2BQuoteProposalPanel: React.FC<{
           )}
         </div>
 
-        {/* Live PKG_TARIFF Illustration Box */}
+        {/* Live Actuarial Illustration Box */}
         <div className="bg-indigo-950 text-white p-5 rounded-xl shadow-xs space-y-3 text-xs">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold flex items-center gap-2">
               <Calculator className="w-4 h-4 text-cyan-300" />
-              Instant Partner Quotation (PKG_TARIFF)
+              Instant Partner Quotation
             </h3>
             <button
               type="button"

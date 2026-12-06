@@ -9,7 +9,7 @@ export const PortalGatewayPage: React.FC = () => {
     {
       title: 'B2C — Direct Customer Portal',
       subtitle: 'For Individual Policyholders & Prospects',
-      desc: 'Self-service customer registration with OTP verification, KYC profile, live product catalogue & PKG_TARIFF premium calculator, policy benefits, payment history, servicing requests, and support.',
+      desc: 'Self-service customer registration with OTP verification, KYC profile, live product catalogue & actuarial premium calculator, policy benefits, payment history, servicing requests, and support.',
       path: '/b2c/login',
       accent: 'from-blue-600 to-cyan-600',
       badge: 'Direct-to-Consumer',

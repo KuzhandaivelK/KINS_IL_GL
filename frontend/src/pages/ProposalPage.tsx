@@ -80,7 +80,7 @@ const STEPS = [
   { id: 5, title: 'Medical Grid', subtitle: 'Exam & Docs', icon: HeartPulse },
   { id: 6, title: 'Beneficiaries', subtitle: 'Nominees & Shares', icon: Users },
   { id: 7, title: 'Exclusions', subtitle: 'Policy Clauses', icon: ShieldAlert },
-  { id: 8, title: 'Premium Summary', subtitle: 'PKG_TARIFF Calculation', icon: Calculator },
+  { id: 8, title: 'Premium Summary', subtitle: 'Actuarial Calculation', icon: Calculator },
   { id: 9, title: 'Agency & Commission', subtitle: 'Agent / Broker & Hierarchy', icon: Building2 },
   { id: 10, title: 'Workflow & UW', subtitle: 'Approvals & Audit', icon: FileCheck2 }
 ];
@@ -698,7 +698,7 @@ export const ProposalPage: React.FC = () => {
             Proposal Entry & Underwriting Engine
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            End-to-end proposal creation, assured medical scoring, PKG_TARIFF dynamic rating, and multi-tier approval.
+            End-to-end proposal creation, assured medical scoring, dynamic actuarial rating, and multi-tier approval.
           </p>
         </div>
 
@@ -2050,7 +2050,7 @@ export const ProposalPage: React.FC = () => {
             )}
 
             {/* ------------------------------------------------------------- */}
-            {/* STEP 8: Premium Calculation & PKG_TARIFF Integration */}
+            {/* STEP 8: Premium Calculation & Actuarial Rating Engine */}
             {/* ------------------------------------------------------------- */}
             {currentStep === 8 && (
               <div className="space-y-6">
@@ -2060,7 +2060,7 @@ export const ProposalPage: React.FC = () => {
                       <Calculator className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Database PKG_TARIFF Engine</h2>
+                      <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Actuarial Rating Engine</h2>
                       <p className="text-xs text-gray-500">Calculate actuarial mortality rates dynamically via the Rating Engine</p>
                     </div>
                   </div>
@@ -2176,7 +2176,7 @@ export const ProposalPage: React.FC = () => {
             </fieldset>
 
             {/* ------------------------------------------------------------- */}
-            {/* STEP 9: Agency / Broker & Hierarchy Commission (PKG_AGENCY_COMMISSION) */}
+            {/* STEP 9: Agency / Broker & Hierarchy Commission */}
             {/* ------------------------------------------------------------- */}
             {currentStep === 9 && (
               <AgencyCommissionStep

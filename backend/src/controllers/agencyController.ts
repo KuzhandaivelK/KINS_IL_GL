@@ -177,7 +177,7 @@ export const agencyController = {
       );
       return res.status(201).json({
         success: true,
-        message: `Policy Commission ${result.commNo} saved via PKG_AGENCY_COMMISSION (Total: $${result.totalCommAmount.toLocaleString()}).`,
+        message: `Policy Commission ${result.commNo} saved successfully (Total: $${result.totalCommAmount.toLocaleString()}).`,
         data: result
       });
     } catch (err: any) {

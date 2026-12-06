@@ -265,8 +265,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
             Step 9: Agency / Broker &amp; Hierarchy Commission
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Assign the writing Agent, Broker, Partner, or Other Channel and calculate full multi-tier hierarchy commission via{' '}
-            <code>PKG_AGENCY_COMMISSION</code>.
+            Assign the writing Agent, Broker, Partner, or Other Channel and calculate full multi-tier hierarchy commission.
           </p>
         </div>
         {savedProposalComm && mode === 'proposal' && (

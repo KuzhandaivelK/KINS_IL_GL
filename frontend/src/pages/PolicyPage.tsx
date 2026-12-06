@@ -1497,7 +1497,7 @@ export const PolicyPage: React.FC = () => {
                       Actuarial Rating Parameters (M_LIFE_TARIFF_HEAD & Policy Contract Factors)
                     </span>
                     <span className="text-[11px] font-normal text-blue-600">
-                      Parameters mapped dynamically into PKG_TARIFF calculation formulas
+                      Parameters mapped dynamically into actuarial rating formulas
                     </span>
                   </h3>
 
