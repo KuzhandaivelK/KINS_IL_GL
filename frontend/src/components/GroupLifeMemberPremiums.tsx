@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   Building2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight
 } from 'lucide-react';
 import { groupLifeService } from '../services/groupLifeService';
@@ -48,11 +49,14 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
   const [quoteDetail, setQuoteDetail] = useState<GLQuoteDetail | null>(null);
 
   // Filters & view state
+  const PAGE_SIZE = 10;
   const [viewMode, setViewMode] = useState<'matrix' | 'ledger'>('matrix');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [coverFilter, setCoverFilter] = useState<string>('ALL');
   const [expandedEmpId, setExpandedEmpId] = useState<string | null>(null);
+  const [matrixPage, setMatrixPage] = useState<number>(1);
+  const [ledgerPage, setLedgerPage] = useState<number>(1);
 
   // Sync if parent navigates here with a specific policy/quote
   useEffect(() => {
@@ -224,6 +228,42 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
       return matchCov && matchCat && matchSearch;
     });
   }, [memberCovers, coverFilter, categoryFilter, searchQuery]);
+
+  // Reset pagination when filters or source selection change
+  useEffect(() => {
+    setMatrixPage(1);
+    setLedgerPage(1);
+    setExpandedEmpId(null);
+  }, [sourceType, selectedNo, searchQuery, categoryFilter, coverFilter]);
+
+  // Paginated slices (10 rows per page)
+  const matrixTotalPages = Math.max(1, Math.ceil(matrixRows.length / PAGE_SIZE));
+  const safeMatrixPage = Math.min(matrixPage, matrixTotalPages);
+  const paginatedMatrixRows = useMemo(() => {
+    const start = (safeMatrixPage - 1) * PAGE_SIZE;
+    return matrixRows.slice(start, start + PAGE_SIZE);
+  }, [matrixRows, safeMatrixPage]);
+
+  const ledgerTotalPages = Math.max(1, Math.ceil(ledgerRows.length / PAGE_SIZE));
+  const safeLedgerPage = Math.min(ledgerPage, ledgerTotalPages);
+  const paginatedLedgerRows = useMemo(() => {
+    const start = (safeLedgerPage - 1) * PAGE_SIZE;
+    return ledgerRows.slice(start, start + PAGE_SIZE);
+  }, [ledgerRows, safeLedgerPage]);
+
+  const buildPageNumbers = (current: number, total: number): Array<number | 'ellipsis'> => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages: Array<number | 'ellipsis'> = [1];
+    if (current > 3) pages.push('ellipsis');
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (current < total - 2) pages.push('ellipsis');
+    pages.push(total);
+    return pages;
+  };
 
   // Totals for filtered matrix
   const matrixTotals = useMemo(() => {
@@ -699,7 +739,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {matrixRows.map((row) => {
+                {paginatedMatrixRows.map((row) => {
                   const isExpanded = expandedEmpId === row.member.EMP_ID;
                   return (
                     <React.Fragment key={`${row.member.MEMBER_ID}-${row.member.EMP_ID}`}>
@@ -845,6 +885,72 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                 </tr>
               </tfoot>
             </table>
+
+            {/* Pagination Controls: Member Cover Matrix (10 rows / page) */}
+            {matrixRows.length > 0 && (
+              <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="text-slate-600 font-medium">
+                  Showing{' '}
+                  <span className="font-bold text-navy">{(safeMatrixPage - 1) * PAGE_SIZE + 1}</span>
+                  {' '}to{' '}
+                  <span className="font-bold text-navy">
+                    {Math.min(safeMatrixPage * PAGE_SIZE, matrixRows.length)}
+                  </span>
+                  {' '}of{' '}
+                  <span className="font-bold text-navy">{matrixRows.length}</span> members
+                  <span className="text-slate-400 ml-1.5">(10 per page)</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMatrixPage((p) => Math.max(1, p - 1));
+                      setExpandedEmpId(null);
+                    }}
+                    disabled={safeMatrixPage <= 1}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  {buildPageNumbers(safeMatrixPage, matrixTotalPages).map((item, idx) =>
+                    item === 'ellipsis' ? (
+                      <span key={`m-el-${idx}`} className="px-2 text-slate-400 select-none">
+                        &hellip;
+                      </span>
+                    ) : (
+                      <button
+                        key={`m-pg-${item}`}
+                        type="button"
+                        onClick={() => {
+                          setMatrixPage(item);
+                          setExpandedEmpId(null);
+                        }}
+                        className={`min-w-[28px] px-2 py-1 rounded-lg border text-xs font-bold transition-colors ${
+                          item === safeMatrixPage
+                            ? 'bg-navy text-white border-navy shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMatrixPage((p) => Math.min(matrixTotalPages, p + 1));
+                      setExpandedEmpId(null);
+                    }}
+                    disabled={safeMatrixPage >= matrixTotalPages}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           /* VIEW 2: FLAT COVER-WISE DETAIL LEDGER */
@@ -866,7 +972,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {ledgerRows.map((c, idx) => (
+                {paginatedLedgerRows.map((c, idx) => (
                   <tr key={c.POL_MEM_COVER_ID || c.MEM_COVER_ID || idx} className="hover:bg-slate-50/70">
                     <td className="py-2 px-3 font-mono font-bold text-navy whitespace-nowrap">{c.EMP_ID}</td>
                     <td className="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">{c.MEMBER_NAME}</td>
@@ -936,6 +1042,63 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                 </tr>
               </tfoot>
             </table>
+
+            {/* Pagination Controls: Cover-wise Detail Ledger (10 rows / page) */}
+            {ledgerRows.length > 0 && (
+              <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="text-slate-600 font-medium">
+                  Showing{' '}
+                  <span className="font-bold text-navy">{(safeLedgerPage - 1) * PAGE_SIZE + 1}</span>
+                  {' '}to{' '}
+                  <span className="font-bold text-navy">
+                    {Math.min(safeLedgerPage * PAGE_SIZE, ledgerRows.length)}
+                  </span>
+                  {' '}of{' '}
+                  <span className="font-bold text-navy">{ledgerRows.length}</span> cover entries
+                  <span className="text-slate-400 ml-1.5">(10 per page)</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setLedgerPage((p) => Math.max(1, p - 1))}
+                    disabled={safeLedgerPage <= 1}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  {buildPageNumbers(safeLedgerPage, ledgerTotalPages).map((item, idx) =>
+                    item === 'ellipsis' ? (
+                      <span key={`l-el-${idx}`} className="px-2 text-slate-400 select-none">
+                        &hellip;
+                      </span>
+                    ) : (
+                      <button
+                        key={`l-pg-${item}`}
+                        type="button"
+                        onClick={() => setLedgerPage(item)}
+                        className={`min-w-[28px] px-2 py-1 rounded-lg border text-xs font-bold transition-colors ${
+                          item === safeLedgerPage
+                            ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLedgerPage((p) => Math.min(ledgerTotalPages, p + 1))}
+                    disabled={safeLedgerPage >= ledgerTotalPages}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
