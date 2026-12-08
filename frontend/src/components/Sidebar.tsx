@@ -30,7 +30,8 @@ import {
   GitBranch,
   FileText,
   Inbox,
-  Building2
+  Building2,
+  HeartPulse
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -64,7 +65,8 @@ const iconDictionary: Record<string, React.ComponentType<{ className?: string }>
   GitBranch,
   FileText,
   Inbox,
-  Building2
+  Building2,
+  HeartPulse
 };
 
 // Default fallback items in case API is loading or network is offline
@@ -177,7 +179,26 @@ const defaultFallbackMenus: MenuListItem[] = [
       }
     ]
   },
-  { MENU_ID: 'UNDERWRITING', MENU_NAME: 'Underwriting', MENU_PARENT_ID: null, MENU_SEQ_NO: 6, MENU_PATH: '/underwriting', MENU_ICON: 'FileCheck', IS_ACTIVE: 'Y' },
+  {
+    MENU_ID: 'UNDERWRITING',
+    MENU_NAME: 'Underwriting',
+    MENU_PARENT_ID: null,
+    MENU_SEQ_NO: 6,
+    MENU_PATH: '/underwriting',
+    MENU_ICON: 'FileCheck',
+    IS_ACTIVE: 'Y',
+    children: [
+      {
+        MENU_ID: 'MEDICAL_TEST_PAYMENT',
+        MENU_NAME: 'Medical Test & Payment',
+        MENU_PARENT_ID: 'UNDERWRITING',
+        MENU_SEQ_NO: 1,
+        MENU_PATH: '/underwriting/medical-test-payment',
+        MENU_ICON: 'HeartPulse',
+        IS_ACTIVE: 'Y'
+      }
+    ]
+  },
   { MENU_ID: 'CLAIMS_MGMT', MENU_NAME: 'Claims Management', MENU_PARENT_ID: null, MENU_SEQ_NO: 8, MENU_PATH: '/claims-management', MENU_ICON: 'ShieldAlert', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REINSURANCE', MENU_NAME: 'Reinsurance', MENU_PARENT_ID: null, MENU_SEQ_NO: 10, MENU_PATH: '/reinsurance', MENU_ICON: 'Coins', IS_ACTIVE: 'Y' },
   { MENU_ID: 'REPORTS', MENU_NAME: 'Reports', MENU_PARENT_ID: null, MENU_SEQ_NO: 11, MENU_PATH: '/reports', MENU_ICON: 'BarChart3', IS_ACTIVE: 'Y' },

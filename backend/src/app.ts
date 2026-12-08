@@ -23,6 +23,7 @@ import agencyRoutes from './routes/agencyRoutes';
 import reportRoutes from './routes/reportRoutes';
 import auditRoutes from './routes/auditRoutes';
 import portalRoutes from './routes/portalRoutes';
+import medicalTestPaymentRoutes from './routes/medicalTestPaymentRoutes';
 import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -77,6 +78,7 @@ app.use('/api/agency', agencyRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/portal', portalRoutes);
+app.use('/api/medical-test-payment', medicalTestPaymentRoutes);
 
 // Centralized error handling
 app.use(errorHandler);

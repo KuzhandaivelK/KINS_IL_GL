@@ -34,6 +34,7 @@ import { B2CDashboardPage } from './pages/portal/b2c/B2CDashboardPage';
 import { B2BLoginPage } from './pages/portal/b2b/B2BLoginPage';
 import { B2BDashboardPage } from './pages/portal/b2b/B2BDashboardPage';
 import { PartnerOrganizationsPage } from './pages/portal/admin/PartnerOrganizationsPage';
+import { MedicalTestPaymentPage } from './pages/MedicalTestPaymentPage';
 
 export const App: React.FC = () => {
   return (
@@ -73,7 +74,8 @@ export const App: React.FC = () => {
             <Route path="/product-configuration/products" element={<ProductsPage />} />
             <Route path="/policy-administration" element={<PolicyPage />} />
             <Route path="/policy-administration/servicing" element={<IlPolicyServicingPage />} />
-            <Route path="/underwriting" element={<PlaceholderModulePage />} />
+            <Route path="/underwriting" element={<Navigate to="/underwriting/medical-test-payment" replace />} />
+            <Route path="/underwriting/medical-test-payment" element={<MedicalTestPaymentPage />} />
             <Route path="/premium-collection" element={<Navigate to="/policy-administration/premium-collection" replace />} />
             <Route path="/policy-administration/premium-collection" element={<PolicyServicingPage />} />
             <Route path="/policy-servicing" element={<PolicyServicingPage />} />
