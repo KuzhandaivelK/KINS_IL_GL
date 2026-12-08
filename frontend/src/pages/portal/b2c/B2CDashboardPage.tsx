@@ -23,7 +23,8 @@ import {
   HeartHandshake,
   CreditCard,
   Printer,
-  Download
+  Download,
+  FileSpreadsheet
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import {
@@ -35,8 +36,9 @@ import {
   B2CPolicyScheduleModal
 } from '../../../components/portal/B2CPhase2Panels';
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
+import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
 
-type B2CTab = 'dashboard' | 'quick_quote' | 'policies' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
+type B2CTab = 'dashboard' | 'quick_quote' | 'policies' | 'premium_statement' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
 
 export const B2CDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -81,6 +83,7 @@ export const B2CDashboardPage: React.FC = () => {
   const [checkoutTarget, setCheckoutTarget] = useState<{ purpose: 'FPR' | 'RPR'; propNo?: string; polNo?: string; amount: number } | null>(null);
   const [policyDetail, setPolicyDetail] = useState<any | null>(null);
   const [loadingPolicyNo, setLoadingPolicyNo] = useState<string | null>(null);
+  const [stmtPolNo, setStmtPolNo] = useState<string>('');
 
   const loadAll = async () => {
     if (!portalSession.getB2CToken()) {
@@ -233,6 +236,7 @@ export const B2CDashboardPage: React.FC = () => {
     { id: 'dashboard', label: 'Customer Dashboard', icon: LayoutDashboard },
     { id: 'quick_quote', label: 'IL Quick Quote', icon: Calculator },
     { id: 'policies', label: 'My Policies & Benefits', icon: FileText },
+    { id: 'premium_statement', label: 'Premium Statement', icon: FileSpreadsheet },
     { id: 'catalogue', label: 'Products & Compare', icon: Calculator },
     { id: 'proposals', label: 'Apply Online & Track', icon: FilePlus2 },
     { id: 'ulip', label: 'ULIP Funds & Switch', icon: TrendingUp },
@@ -536,6 +540,15 @@ export const B2CDashboardPage: React.FC = () => {
                               )}
                               <button
                                 type="button"
+                                onClick={() => { setStmtPolNo(p.POL_NO); setActiveTab('premium_statement'); }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded text-[11px] font-bold"
+                                title="View Policy Premium Statement"
+                              >
+                                <FileSpreadsheet className="w-3 h-3" />
+                                <span>Statement</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => { setSrPolNo(p.POL_NO); setActiveTab('requests'); }}
                                 className="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-bold"
                               >
@@ -550,6 +563,15 @@ export const B2CDashboardPage: React.FC = () => {
                 </table>
               </div>
             </div>
+          )}
+
+          {/* TAB 2B: MY POLICY PREMIUM STATEMENT */}
+          {activeTab === 'premium_statement' && (
+            <B2BPremiumStatementPanel
+              channel="B2C"
+              initialPolNo={stmtPolNo}
+              onError={setError}
+            />
           )}
 
           {/* TAB 3: PRODUCT CATALOGUE, SIDE-BY-SIDE COMPARISON & LIVE ACTUARIAL CALCULATOR */}

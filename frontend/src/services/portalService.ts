@@ -686,5 +686,24 @@ export const portalService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to load Policy Premium Statement');
     return data.data;
+  },
+
+  // B2C Customer-Scoped Policy Premium Statement
+  async b2cGetPremiumStatement(filters?: {
+    polNo?: string;
+    status?: string;
+    asOfDate?: string;
+  }): Promise<any> {
+    const params = new URLSearchParams();
+    if (filters?.polNo) params.append('polNo', filters.polNo);
+    if (filters?.status && filters.status !== 'ALL') params.append('status', filters.status);
+    if (filters?.asOfDate) params.append('asOfDate', filters.asOfDate);
+    const q = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE}/b2c/premium-statement${q}`, {
+      headers: authHeaders('B2C')
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load Policy Premium Statement');
+    return data.data;
   }
 };

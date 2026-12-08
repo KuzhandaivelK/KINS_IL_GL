@@ -39,6 +39,7 @@ router.get('/b2c/proposals', requirePortalAuth(['B2C']), portalPhase2Controller.
 router.post('/b2c/proposals', requirePortalAuth(['B2C']), portalPhase2Controller.b2cSubmitProposal);
 router.get('/b2c/policies/:polNo', requirePortalAuth(['B2C']), portalPhase2Controller.b2cGetPolicyDetail);
 router.get('/b2c/payments', requirePortalAuth(['B2C']), portalPhase2Controller.b2cGetPayments);
+router.get('/b2c/premium-statement', requirePortalAuth(['B2C']), portalQuickQuoteController.b2cGetPremiumStatement);
 router.post('/b2c/payments/checkout', requirePortalAuth(['B2C']), portalPhase2Controller.b2cPaymentCheckout);
 router.get('/b2c/ulip/funds', requirePortalAuth(['B2C']), portalPhase2Controller.b2cGetUlipFunds);
 router.post('/b2c/ulip/switch', requirePortalAuth(['B2C']), portalPhase2Controller.b2cSwitchUlipFund);

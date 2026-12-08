@@ -16,6 +16,7 @@ import {
 import { portalService } from '../../services/portalService';
 
 interface B2BPremiumStatementPanelProps {
+  channel?: 'B2B' | 'B2C';
   orgName?: string;
   initialCustomer?: string;
   initialPolNo?: string;
@@ -25,6 +26,7 @@ interface B2BPremiumStatementPanelProps {
 const PAGE_SIZE = 10;
 
 export const B2BPremiumStatementPanel: React.FC<B2BPremiumStatementPanelProps> = ({
+  channel = 'B2B',
   orgName,
   initialCustomer = '',
   initialPolNo = '',
@@ -59,12 +61,19 @@ export const B2BPremiumStatementPanel: React.FC<B2BPremiumStatementPanelProps> =
   const loadStatement = async () => {
     setLoading(true);
     try {
-      const data = await portalService.b2bGetPremiumStatement({
-        customer: selectedCustomer || undefined,
-        polNo: selectedPolNo || undefined,
-        status: statusFilter,
-        asOfDate
-      });
+      const data =
+        channel === 'B2C'
+          ? await portalService.b2cGetPremiumStatement({
+              polNo: selectedPolNo || undefined,
+              status: statusFilter,
+              asOfDate
+            })
+          : await portalService.b2bGetPremiumStatement({
+              customer: selectedCustomer || undefined,
+              polNo: selectedPolNo || undefined,
+              status: statusFilter,
+              asOfDate
+            });
       setCustomers(data.customers || []);
       setPolicies(data.policies || []);
       setSummary(data.summary || {});
@@ -79,7 +88,7 @@ export const B2BPremiumStatementPanel: React.FC<B2BPremiumStatementPanelProps> =
 
   useEffect(() => {
     loadStatement();
-  }, [selectedCustomer, selectedPolNo, statusFilter, asOfDate]);
+  }, [channel, selectedCustomer, selectedPolNo, statusFilter, asOfDate]);
 
   // Policies dropdown filtered by selected customer
   const customerPolicies = useMemo(() => {
@@ -167,10 +176,12 @@ export const B2BPremiumStatementPanel: React.FC<B2BPremiumStatementPanelProps> =
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                Policy Premium Statement (By Customer)
+                {channel === 'B2C' ? 'My Policy Premium Statement' : 'Policy Premium Statement (By Customer)'}
               </h2>
               <p className="text-xs text-slate-500">
-                View, print, or export customer-wise policy premium schedules, paid receipts, and outstanding dues for {orgName || 'your organization'}.
+                {channel === 'B2C'
+                  ? 'View, print, or export your policy premium payment schedule, paid receipts, and upcoming dues.'
+                  : `View, print, or export customer-wise policy premium schedules, paid receipts, and outstanding dues for ${orgName || 'your organization'}.`}
               </p>
             </div>
           </div>
@@ -206,29 +217,31 @@ export const B2BPremiumStatementPanel: React.FC<B2BPremiumStatementPanelProps> =
           </div>
         </div>
 
-        {/* Filter Bar: Customer -> Policy -> Status -> As-Of Date */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-3 border-t border-slate-100 text-xs print:hidden">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1">
-              <User className="w-3 h-3 text-indigo-600" />
-              <span>Customer</span>
-            </label>
-            <select
-              value={selectedCustomer}
-              onChange={(e) => {
-                setSelectedCustomer(e.target.value);
-                setSelectedPolNo('');
-              }}
-              className="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-semibold"
-            >
-              <option value="">All Customers ({customers.length})</option>
-              {customers.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+        {/* Filter Bar: Customer (B2B) -> Policy -> Status -> As-Of Date */}
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${channel === 'B2C' ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-3 pt-3 border-t border-slate-100 text-xs print:hidden`}>
+          {channel === 'B2B' && (
+            <div>
+              <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1">
+                <User className="w-3 h-3 text-indigo-600" />
+                <span>Customer</span>
+              </label>
+              <select
+                value={selectedCustomer}
+                onChange={(e) => {
+                  setSelectedCustomer(e.target.value);
+                  setSelectedPolNo('');
+                }}
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-semibold"
+              >
+                <option value="">All Customers ({customers.length})</option>
+                {customers.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block font-bold text-slate-700 mb-1">Policy Number</label>
