@@ -665,5 +665,26 @@ export const portalService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to delete quick quote');
     return data;
+  },
+
+  // B2B Org-Scoped Policy Premium Statement (by Customer / Policy)
+  async b2bGetPremiumStatement(filters?: {
+    customer?: string;
+    polNo?: string;
+    status?: string;
+    asOfDate?: string;
+  }): Promise<any> {
+    const params = new URLSearchParams();
+    if (filters?.customer) params.append('customer', filters.customer);
+    if (filters?.polNo) params.append('polNo', filters.polNo);
+    if (filters?.status && filters.status !== 'ALL') params.append('status', filters.status);
+    if (filters?.asOfDate) params.append('asOfDate', filters.asOfDate);
+    const q = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE}/b2b/premium-statement${q}`, {
+      headers: authHeaders('B2B')
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load Policy Premium Statement');
+    return data.data;
   }
 };

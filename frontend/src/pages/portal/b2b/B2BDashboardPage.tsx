@@ -20,14 +20,16 @@ import {
   Upload,
   HeartHandshake,
   Download,
-  Calculator
+  Calculator,
+  FileSpreadsheet
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import { B2BQuoteProposalPanel, B2BGroupUploadPanel } from '../../../components/portal/B2BPhase2Panels';
 import { PortalClaimsAndDocsPanel } from '../../../components/portal/B2CPhase2Panels';
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
+import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
 
-type B2BTab = 'dashboard' | 'quick_quote' | 'quote_proposal' | 'group_upload' | 'policies' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
+type B2BTab = 'dashboard' | 'quick_quote' | 'quote_proposal' | 'group_upload' | 'policies' | 'premium_statement' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
 
 export const B2BDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,6 +57,8 @@ export const B2BDashboardPage: React.FC = () => {
   const [srPolNo, setSrPolNo] = useState('');
   const [srType, setSrType] = useState('ENDORSEMENT_SA_CHANGE');
   const [srSummary, setSrSummary] = useState('');
+  const [stmtCustomer, setStmtCustomer] = useState('');
+  const [stmtPolNo, setStmtPolNo] = useState('');
 
   const loadAll = async () => {
     if (!portalSession.getB2BToken()) {
@@ -170,6 +174,7 @@ export const B2BDashboardPage: React.FC = () => {
     { id: 'quote_proposal', label: 'Quote & New Proposal', icon: FilePlus2 },
     { id: 'group_upload', label: 'Group Bulk Upload', icon: Upload },
     { id: 'policies', label: 'Policies & Endorsements', icon: Briefcase },
+    { id: 'premium_statement', label: 'Premium Statement', icon: FileSpreadsheet },
     { id: 'proposals', label: 'Proposals Pipeline', icon: FileText },
     { id: 'claims_docs', label: 'Claims & Documents', icon: HeartHandshake },
     { id: 'commissions', label: 'Commission Statements', icon: Percent },
@@ -465,6 +470,7 @@ export const B2BDashboardPage: React.FC = () => {
                       <th className="py-2.5 px-3">Product</th>
                       <th className="py-2.5 px-3 text-right">Sum Assured</th>
                       <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3 text-right">Statement</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -475,6 +481,20 @@ export const B2BDashboardPage: React.FC = () => {
                         <td className="py-2.5 px-3">{p.PROD_NAME}</td>
                         <td className="py-2.5 px-3 text-right font-mono">${Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
                         <td className="py-2.5 px-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{p.POL_STATUS}</span></td>
+                        <td className="py-2.5 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStmtCustomer(p.PAS_NAME || '');
+                              setStmtPolNo(p.POL_NO || '');
+                              setActiveTab('premium_statement');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold"
+                          >
+                            <FileSpreadsheet className="w-3 h-3" />
+                            <span>Statement</span>
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -496,6 +516,16 @@ export const B2BDashboardPage: React.FC = () => {
                 </button>
               </form>
             </div>
+          )}
+
+          {/* TAB 2B: POLICY PREMIUM STATEMENT (BY CUSTOMER) */}
+          {activeTab === 'premium_statement' && (
+            <B2BPremiumStatementPanel
+              orgName={org?.ORG_NAME}
+              initialCustomer={stmtCustomer}
+              initialPolNo={stmtPolNo}
+              onError={setError}
+            />
           )}
 
           {/* TAB 3: PROPOSALS */}

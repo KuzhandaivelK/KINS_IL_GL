@@ -77,6 +77,7 @@ router.post('/b2b/claims/intimate', requirePortalAuth(['B2B']), portalPhase2Cont
 router.get('/b2b/documents', requirePortalAuth(['B2B']), portalPhase2Controller.getPortalDocuments);
 router.post('/b2b/documents/upload', requirePortalAuth(['B2B']), upload.single('file'), portalPhase2Controller.uploadPortalDocument);
 router.get('/b2b/reports/export', requirePortalAuth(['B2B']), portalPhase2Controller.b2bExportReport);
+router.get('/b2b/premium-statement', requirePortalAuth(['B2B']), portalQuickQuoteController.b2bGetPremiumStatement);
 router.get('/b2b/branches', requirePortalAuth(['B2B']), portalController.b2bGetBranches);
 router.post('/b2b/branches', requirePortalAuth(['B2B']), portalController.b2bCreateBranch);
 router.get('/b2b/users', requirePortalAuth(['B2B']), portalController.b2bGetUsers);
