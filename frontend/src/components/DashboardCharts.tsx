@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   AreaChart,
   Area,
@@ -61,9 +62,9 @@ export const DashboardCharts: React.FC = () => {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis dataKey="month" tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} tickFormatter={(val) => `$${val}M`} />
+                <YAxis tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} tickFormatter={(val) => `${getCurrencyCode()} ${val}M`} />
                 <Tooltip
-                  formatter={(value: any) => [`$${value}M`, '']}
+                  formatter={(value: any) => [`${getCurrencyCode()} ${value}M`, '']}
                   contentStyle={{
                     backgroundColor: '#0F233E',
                     borderColor: '#1E293B',
@@ -124,7 +125,7 @@ export const DashboardCharts: React.FC = () => {
                   dataKey="value"
                 >
                   {PORTFOLIO_DISTRIBUTION_DATA.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
+                    <Cell key={`cell-{getCurrencyCode()} {index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip

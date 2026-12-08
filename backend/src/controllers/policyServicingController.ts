@@ -727,7 +727,7 @@ export const policyServicingController = {
       const result = await policyServicingRepository.processBulkPayrollCollection(req.body, user);
       return res.status(201).json({
         success: true,
-        message: `Payroll Bulk Batch ${result.batch.BATCH_NO} processed: ${result.batch.SUCCESS_ROWS} collected, ${result.batch.FAILED_ROWS} failed (Total Collected: $${Number(result.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}).`,
+        message: `Payroll Bulk Batch ${result.batch.BATCH_NO} processed: ${result.batch.SUCCESS_ROWS} collected, ${result.batch.FAILED_ROWS} failed (Total Collected: ${getCachedCurrencyCode()} ${Number(result.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}).`,
         data: result
       });
     } catch (err: any) {

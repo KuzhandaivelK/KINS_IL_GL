@@ -313,7 +313,7 @@ export const IlPolicyServicingPage: React.FC = () => {
           terminalBonus: maturityTerminalBonus !== '' ? Number(maturityTerminalBonus) : undefined
         }
       );
-      setSuccessMsg(`Manual Maturity ${res.maturity.MATURITY_NO} settled! Net Payout: $${Number(res.maturity.NET_MATURITY_PAYABLE).toLocaleString()}, GL Voucher: ${res.voucherNo}.`);
+      setSuccessMsg(`Manual Maturity ${res.maturity.MATURITY_NO} settled! Net Payout: ${getCurrencyCode()} ${Number(res.maturity.NET_MATURITY_PAYABLE).toLocaleString()}, GL Voucher: ${res.voucherNo}.`);
       setMaturityRemarks('');
       await loadMasterData();
       await refreshServicePreview();
@@ -364,7 +364,7 @@ export const IlPolicyServicingPage: React.FC = () => {
         loanRemarks || 'Policy Loan Disbursed via Policy Servicing',
         loanOverride
       );
-      setSuccessMsg(`Policy Loan ${res.loan.LOAN_NO} disbursed ($${Number(res.loan.DISBURSED_AMOUNT).toLocaleString()}). GL Voucher: ${res.voucherNo}.`);
+      setSuccessMsg(`Policy Loan ${res.loan.LOAN_NO} disbursed ({getCurrencyCode()} {getCurrencyCode()} ${Number(res.loan.DISBURSED_AMOUNT).toLocaleString()}). GL Voucher: ${res.voucherNo}.`);
       setLoanRemarks('');
       await loadMasterData();
       await refreshServicePreview();
@@ -787,7 +787,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="p-3.5 bg-red-50/60 rounded-xl border border-red-200">
                         <span className="text-red-700 block text-[11px]">Less: Loan &amp; Interest</span>
                         <span className="font-mono font-bold text-red-700 text-lg">
-                          -${Number((surrenderVal.outstandingLoanPrincipal || 0) + (surrenderVal.accruedLoanInterest || 0)).toLocaleString()}
+                          -{getCurrencyCode()} {Number((surrenderVal.outstandingLoanPrincipal || 0) + (surrenderVal.accruedLoanInterest || 0)).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -1151,7 +1151,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                         <div className="p-3.5 bg-red-50/60 rounded-xl border border-red-200">
                           <span className="text-red-700 block text-[11px]">Less: Loan &amp; Interest</span>
                           <span className="font-mono font-bold text-red-700 text-base">
-                            -${Number((maturityPreview.loanDeduction || 0) + (maturityPreview.interestDeduction || 0)).toLocaleString()}
+                            -{getCurrencyCode()} {Number((maturityPreview.loanDeduction || 0) + (maturityPreview.interestDeduction || 0)).toLocaleString()}
                           </span>
                         </div>
                       </div>
@@ -1335,7 +1335,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <Calculator className="w-4 h-4 text-indigo-600 shrink-0" />
                           <span className="font-mono text-indigo-950">
-                            Reduced Paid-Up SA = ${paidUpCalc.originalSumAssured.toLocaleString()} &times; ({paidUpCalc.paidPremiumYears} / {paidUpCalc.premPayTerm} yrs) ={' '}
+                            Reduced Paid-Up SA = {getCurrencyCode()} {paidUpCalc.originalSumAssured.toLocaleString()} &times; ({paidUpCalc.paidPremiumYears} / {paidUpCalc.premPayTerm} yrs) ={' '}
                             <strong>{getCurrencyCode()} {paidUpCalc.reducedPaidUpSA.toLocaleString()}</strong>
                           </span>
                         </div>
@@ -1351,11 +1351,11 @@ export const IlPolicyServicingPage: React.FC = () => {
                         </div>
                         <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Accrued Vested Bonus</span>
-                          <span className="font-mono font-bold text-emerald-700 text-base">+${paidUpCalc.vestedBonus.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-emerald-700 text-base">+{getCurrencyCode()} {paidUpCalc.vestedBonus.toLocaleString()}</span>
                         </div>
                         <div className="p-3 bg-red-50/60 rounded-xl border border-red-200">
                           <span className="text-red-700 block text-[11px]">Less: Active Loan</span>
-                          <span className="font-mono font-bold text-red-700 text-base">-${paidUpCalc.loanDeduction.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-red-700 text-base">-{getCurrencyCode()} {paidUpCalc.loanDeduction.toLocaleString()}</span>
                         </div>
                       </div>
 
@@ -1400,7 +1400,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                           {getCurrencyCode()} {paidUpCalc.netPaidUpSA.toLocaleString()}
                         </div>
                         <p className="text-[11px] text-indigo-800 mt-1">
-                          Future installment premium will be set to <strong>$0.00</strong> and coverage continues until maturity.
+                          Future installment premium will be set to <strong>{getCurrencyCode()} 0.00</strong> and coverage continues until maturity.
                         </p>
                         {!paidUpCalc.isEligible && (
                           <p className="text-xs text-red-700 bg-white/80 p-2 rounded border border-red-200 font-medium mt-2">

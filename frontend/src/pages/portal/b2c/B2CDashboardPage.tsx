@@ -387,7 +387,7 @@ export const B2CDashboardPage: React.FC = () => {
                     <ShieldCheck className="w-4 h-4 text-blue-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-gray-900 mt-1">{kpis.totalActivePolicies || 0}</div>
-                  <div className="text-[11px] text-gray-500">Total Sum Assured: ${Number(kpis.totalSumAssured || 0).toLocaleString()}</div>
+                  <div className="text-[11px] text-gray-500">Total Sum Assured: {getCurrencyCode()} {Number(kpis.totalSumAssured || 0).toLocaleString()}</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                   <div className="flex justify-between text-xs text-gray-500">

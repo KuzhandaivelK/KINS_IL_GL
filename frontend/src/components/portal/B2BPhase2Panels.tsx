@@ -99,7 +99,7 @@ export const B2BQuoteProposalPanel: React.FC<{
       return;
     }
     if (selectedProduct && Number(sumAssured) > Number(selectedProduct.MAX_SA_LIMIT || 5000000)) {
-      onError(`Sum Assured exceeds your authorized partner limit ($${Number(selectedProduct.MAX_SA_LIMIT).toLocaleString()}).`);
+      onError(`Sum Assured exceeds your authorized partner limit ({getCurrencyCode()} {getCurrencyCode()} ${Number(selectedProduct.MAX_SA_LIMIT).toLocaleString()}).`);
       return;
     }
     setSubmitting(true);
@@ -523,7 +523,7 @@ export const B2BGroupUploadPanel: React.FC<{
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-gray-900">{q.CORP_NAME}</div>
-                        <div className="text-[10px] font-mono text-gray-500">{q.PROD_CODE} &bull; FCL ${Number(q.FREE_COVER_LIMIT || 0).toLocaleString()}</div>
+                        <div className="text-[10px] font-mono text-gray-500">{q.PROD_CODE} &bull; FCL {getCurrencyCode()} {Number(q.FREE_COVER_LIMIT || 0).toLocaleString()}</div>
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span className="font-mono font-bold">{q.TOTAL_MEMBERS || 0}</span>

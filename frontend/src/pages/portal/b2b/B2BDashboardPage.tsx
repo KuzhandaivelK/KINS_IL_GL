@@ -158,7 +158,7 @@ export const B2BDashboardPage: React.FC = () => {
     setError(null);
     try {
       await portalService.b2bExportReport(type, format);
-      setSuccess(`Exported ${type === 'business' ? 'Business Portfolio' : 'Commission Reconciliation'} report (${format.toUpperCase()}).`);
+      setSuccess(`Exported ${type === 'business' ? 'Business Portfolio' : 'Commission Reconciliation'} report ({getCurrencyCode()} {format.toUpperCase()}).`);
     } catch (err: any) {
       setError(err.message || 'Report export failed');
     }
@@ -352,7 +352,7 @@ export const B2BDashboardPage: React.FC = () => {
                   <div className="text-2xl font-extrabold text-emerald-700 font-mono mt-1">
                     {getCurrencyCode()} {Number(kpis.totalPremiumCollected || 0).toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-gray-500">Renewal Book: ${Number(kpis.renewalBusiness || 0).toLocaleString()}/yr</div>
+                  <div className="text-[11px] text-gray-500">Renewal Book: {getCurrencyCode()} {Number(kpis.renewalBusiness || 0).toLocaleString()}/yr</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
                   <div className="flex justify-between text-xs text-gray-500">

@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from '../repositories/agencyRepository';
 
 export const agencyController = {
@@ -139,7 +140,7 @@ export const agencyController = {
       );
       return res.status(200).json({
         success: true,
-        message: `Commission saved for Proposal ${req.params.propNo} (Total: $${Number(data.header.TOTAL_COMM_AMOUNT || 0).toLocaleString()}).`,
+        message: `Commission saved for Proposal ${req.params.propNo} (Total: ${getCachedCurrencyCode()} ${Number(data.header.TOTAL_COMM_AMOUNT || 0).toLocaleString()}).`,
         data
       });
     } catch (err: any) {
@@ -177,7 +178,7 @@ export const agencyController = {
       );
       return res.status(201).json({
         success: true,
-        message: `Policy Commission ${result.commNo} saved successfully (Total: $${result.totalCommAmount.toLocaleString()}).`,
+        message: `Policy Commission ${result.commNo} saved successfully (Total: ${getCachedCurrencyCode()} ${result.totalCommAmount.toLocaleString()}).`,
         data: result
       });
     } catch (err: any) {

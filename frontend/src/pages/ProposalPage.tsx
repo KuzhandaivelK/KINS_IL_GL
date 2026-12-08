@@ -528,7 +528,7 @@ export const ProposalPage: React.FC = () => {
           message:
             Number(c.ratePer) === 1
               ? `Premium calculated successfully for Cover [${c.mthCode}]! Fixed Premium: ${Number(c.tariffRate).toLocaleString()} (Rate Basis: Per 1 Unit).`
-              : `Premium calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per ${c.ratePer} SA.`
+              : `Premium calculated successfully for Cover [${c.mthCode}]! Base rate: ${c.tariffRate} per {getCurrencyCode()} {c.ratePer} SA.`
         });
       }
     } catch (err: any) {
@@ -2104,7 +2104,7 @@ export const ProposalPage: React.FC = () => {
                           </>
                         ) : (
                           <>
-                            Fetched Mortality Rate: <strong>{getCurrencyCode()} {formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per ${tariffRatePer.toLocaleString()} Sum Assured
+                            Fetched Mortality Rate: <strong>{getCurrencyCode()} {formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per {getCurrencyCode()} {tariffRatePer.toLocaleString()} Sum Assured
                           </>
                         )}
                       </div>
@@ -2135,12 +2135,12 @@ export const ProposalPage: React.FC = () => {
 
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
                       <span className="text-gray-600">Underwriting Loadings (+)</span>
-                      <span className="font-semibold text-red-600">+${formData.premiumSummary.PPS_TOTAL_LOADING.toLocaleString()}</span>
+                      <span className="font-semibold text-red-600">+{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_LOADING.toLocaleString()}</span>
                     </div>
 
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
                       <span className="text-gray-600">Underwriting Discounts (-)</span>
-                      <span className="font-semibold text-emerald-600">-${formData.premiumSummary.PPS_TOTAL_DISCOUNT.toLocaleString()}</span>
+                      <span className="font-semibold text-emerald-600">-{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_DISCOUNT.toLocaleString()}</span>
                     </div>
 
                     <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
@@ -2423,7 +2423,7 @@ export const ProposalPage: React.FC = () => {
                           </h3>
                         </div>
                         <p className="text-xs text-gray-600 mt-1">
-                          Underwriting verification is complete. The proposal terms, sum assured (${formData.info.PROP_SUM_ASSURED.toLocaleString()}), and calculated modal premium have been authorized.
+                          Underwriting verification is complete. The proposal terms, sum assured ({getCurrencyCode()} {formData.info.PROP_SUM_ASSURED.toLocaleString()}), and calculated modal premium have been authorized.
                         </p>
                       </div>
                       <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full">

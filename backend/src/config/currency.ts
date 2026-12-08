@@ -9,12 +9,12 @@ export interface SystemCurrencyConfig {
 }
 
 const CURRENCY_META: Record<string, { symbol: string; name: string; locale: string }> = {
-  INR: { symbol: '₹', name: 'Indian Rupees', locale: 'en-IN' },
+  INR: { symbol: 'INR', name: 'Indian Rupees', locale: 'en-IN' },
   OMR: { symbol: 'OMR', name: 'Omani Rial', locale: 'en-US' },
-  USD: { symbol: '$', name: 'US Dollar', locale: 'en-US' },
+  USD: { symbol: 'USD', name: 'US Dollar', locale: 'en-US' },
   AED: { symbol: 'AED', name: 'UAE Dirham', locale: 'en-US' },
-  EUR: { symbol: '€', name: 'Euro', locale: 'en-IE' },
-  GBP: { symbol: '£', name: 'British Pound', locale: 'en-GB' },
+  EUR: { symbol: 'EUR', name: 'Euro', locale: 'en-IE' },
+  GBP: { symbol: 'GBP', name: 'British Pound', locale: 'en-GB' },
   SAR: { symbol: 'SAR', name: 'Saudi Riyal', locale: 'en-US' }
 };
 
@@ -79,7 +79,7 @@ export async function getSystemCurrency(forceRefresh: boolean = false): Promise<
     console.warn('[Currency] Fallback to INR due to DB lookup warning:', (err as any)?.message);
     return {
       code: 'INR',
-      symbol: '₹',
+      symbol: 'INR',
       name: 'Indian Rupees',
       locale: 'en-IN'
     };

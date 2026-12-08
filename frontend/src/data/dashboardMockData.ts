@@ -44,7 +44,7 @@ export const STAT_CARDS_DATA: StatCardData[] = [
   {
     id: 'premium-collected',
     title: 'Premium Collected',
-    value: '$2.45M',
+    value: '2.45M',
     subtitle: 'Sample monthly premium',
     iconName: 'DollarSign',
     trend: '+7.4% vs target',

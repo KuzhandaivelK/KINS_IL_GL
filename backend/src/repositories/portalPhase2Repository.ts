@@ -1,4 +1,5 @@
 import oracledb from 'oracledb';
+import { getCachedCurrencyCode } from '../config/currency';
 import { getConnection, releaseConnection } from '../config/database';
 import { getSystemCurrency } from '../config/currency';
 import { proposalRepository } from './proposalRepository';
@@ -67,7 +68,7 @@ export const portalPhase2Repository = {
           }
           if (rule.MAX_SA_LIMIT && Number(formData.info.PROP_SUM_ASSURED) > Number(rule.MAX_SA_LIMIT)) {
             throw new Error(
-              `Sum Assured ($${Number(formData.info.PROP_SUM_ASSURED).toLocaleString()}) exceeds your organization's authorized limit ($${Number(rule.MAX_SA_LIMIT).toLocaleString()}).`
+              `Sum Assured (${getCachedCurrencyCode()} ${Number(formData.info.PROP_SUM_ASSURED).toLocaleString()}) exceeds your organization's authorized limit (${getCachedCurrencyCode()} ${Number(rule.MAX_SA_LIMIT).toLocaleString()}).`
             );
           }
         }

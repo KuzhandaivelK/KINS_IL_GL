@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { getCachedCurrencyCode } from '../config/currency';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
@@ -228,7 +229,7 @@ export const portalPhase2Controller = {
       });
       return res.status(201).json({
         success: true,
-        message: `ULIP Fund Switch ${result.switchNo} executed! Switched $${result.switchAmount.toLocaleString()} (${result.unitsSold} units of ${result.fromFundCode} → ${result.unitsBought} units of ${result.toFundCode}).`,
+        message: `ULIP Fund Switch ${result.switchNo} executed! Switched ${getCachedCurrencyCode()} ${result.switchAmount.toLocaleString()} (${result.unitsSold} units of ${result.fromFundCode} → ${result.unitsBought} units of ${result.toFundCode}).`,
         data: result
       });
     } catch (err: any) {
@@ -482,7 +483,7 @@ export const portalPhase2Controller = {
           monthlySalary: Math.round((annualSalary / 12) * 100) / 100,
           sumAssured,
           eoiFlag: eoiFlag as 'Y' | 'N',
-          eoiRemarks: eoiFlag === 'Y' ? `Sum Assured ($${sumAssured.toLocaleString()}) exceeds Free Cover Limit ($${fcl.toLocaleString()})` : undefined
+          eoiRemarks: eoiFlag === 'Y' ? `Sum Assured (${getCachedCurrencyCode()} ${sumAssured.toLocaleString()}) exceeds Free Cover Limit (${getCachedCurrencyCode()} ${fcl.toLocaleString()})` : undefined
         };
       });
 
@@ -504,7 +505,7 @@ export const portalPhase2Controller = {
       const eoiCount = members.filter(m => m.eoiFlag === 'Y').length;
       return res.status(201).json({
         success: true,
-        message: `Group Life Quote ${created.header.GL_QUOTE_NO} created with ${members.length} employee(s) (${eoiCount} flagged for EOI above FCL $${fcl.toLocaleString()}).`,
+        message: `Group Life Quote ${created.header.GL_QUOTE_NO} created with ${members.length} employee(s) (${eoiCount} flagged for EOI above FCL ${getCachedCurrencyCode()} ${fcl.toLocaleString()}).`,
         data: { quote: created, memberCount: members.length, eoiCount }
       });
     } catch (err: any) {

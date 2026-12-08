@@ -197,7 +197,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
     try {
       await policyServicingService.downloadPayrollTemplate(selectedPayrollCode, format, asOfDate);
       setSuccessMsg(
-        `Downloaded Payroll Billing file (${format.toUpperCase()}) for ${
+        `Downloaded Payroll Billing file ({getCurrencyCode()} {format.toUpperCase()}) for ${
           selectedPayrollCode === 'ALL' ? 'All Payroll Codes' : selectedPayrollCode
         }.`
       );
@@ -225,7 +225,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
       const res = await policyServicingService.collectBulkPayroll({
         payrollCode: targetCode,
         payMode,
-        paymentRef: paymentRef.trim() || `${targetCode}-${paidDate.replace(/-/g, '')}`,
+        paymentRef: paymentRef.trim() || `${targetCode}-{getCurrencyCode()} {paidDate.replace(/-/g, '')}`,
         paidDate,
         sourceType: 'DIRECT',
         remarks: remarks.trim() || `Direct Bulk Payroll Collection for ${targetCode}`,
@@ -238,8 +238,8 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
           paidDate,
           paidAmount: r.INSTALLMENT_PREM,
           payMode,
-          transactionRef: paymentRef.trim() || `${r.PAYROLL_CODE}-${paidDate.replace(/-/g, '')}`,
-          remarks: remarks.trim() || `Bulk Payroll Collection (${r.PAYROLL_CODE})`
+          transactionRef: paymentRef.trim() || `${r.PAYROLL_CODE}-{getCurrencyCode()} {paidDate.replace(/-/g, '')}`,
+          remarks: remarks.trim() || `Bulk Payroll Collection ({getCurrencyCode()} {r.PAYROLL_CODE})`
         }))
       });
       setLastBatchResult(res.data);
@@ -301,7 +301,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
       const res = await policyServicingService.collectBulkPayroll({
         payrollCode: targetCode,
         payMode,
-        paymentRef: paymentRef.trim() || `${targetCode}-UPL-${paidDate.replace(/-/g, '')}`,
+        paymentRef: paymentRef.trim() || `${targetCode}-UPL-{getCurrencyCode()} {paidDate.replace(/-/g, '')}`,
         paidDate,
         sourceType: 'UPLOAD',
         fileName: uploadedFileName || 'payroll_upload.xlsx',
@@ -315,7 +315,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
           paidDate: r.paidDate || paidDate,
           paidAmount: r.paidAmount,
           payMode: r.payMode || payMode,
-          transactionRef: r.transactionRef || paymentRef.trim() || `${r.payrollCode}-${paidDate.replace(/-/g, '')}`,
+          transactionRef: r.transactionRef || paymentRef.trim() || `${r.payrollCode}-{getCurrencyCode()} {paidDate.replace(/-/g, '')}`,
           remarks: r.remarks
         }))
       });
@@ -782,7 +782,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                 ) : (
                   <CheckCircle2 className="w-4 h-4" />
                 )}
-                <span>{isProcessing ? 'Posting Batch...' : `Collect Selected (${selectedDueRows.length})`}</span>
+                <span>{isProcessing ? 'Posting Batch...' : `Collect Selected ({getCurrencyCode()} {selectedDueRows.length})`}</span>
               </button>
             </div>
           </div>
@@ -1064,7 +1064,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                     Invalid: {validationSummary.invalidCount}
                   </span>
                   <span className="font-mono font-bold text-blue-800">
-                    Total Ready: ${validationSummary.totalReadyAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    Total Ready: {getCurrencyCode()} {validationSummary.totalReadyAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
 
@@ -1118,7 +1118,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                   <tbody className="divide-y divide-gray-100">
                     {validationRows.map(vr => (
                       <tr
-                        key={`${vr.rowNo}-${vr.polNo}`}
+                        key={`${vr.rowNo}-{getCurrencyCode()} {vr.polNo}`}
                         className={
                           vr.status === 'READY'
                             ? 'bg-emerald-50/20'
@@ -1285,7 +1285,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                   Payroll Batch {viewingBatch.batch.BATCH_NO} &mdash; {viewingBatch.batch.PAYROLL_CODE}
                 </h3>
                 <p className="text-xs text-blue-100 mt-0.5">
-                  Date: {viewingBatch.batch.COLLECTION_DATE} &bull; Mode: {viewingBatch.batch.PAY_MODE} &bull; Ref: {viewingBatch.batch.PAYMENT_REF || '-'} &bull; Collected: ${Number(viewingBatch.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}
+                  Date: {viewingBatch.batch.COLLECTION_DATE} &bull; Mode: {viewingBatch.batch.PAY_MODE} &bull; Ref: {viewingBatch.batch.PAYMENT_REF || '-'} &bull; Collected: {getCurrencyCode()} {Number(viewingBatch.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}
                 </p>
               </div>
               <div className="flex items-center gap-2">

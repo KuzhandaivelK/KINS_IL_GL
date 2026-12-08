@@ -9,7 +9,7 @@ export interface SystemCurrency {
 
 let currentCurrency: SystemCurrency = {
   code: 'INR',
-  symbol: '₹',
+  symbol: 'INR',
   name: 'Indian Rupees',
   locale: 'en-IN'
 };

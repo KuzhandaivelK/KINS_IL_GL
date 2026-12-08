@@ -434,7 +434,7 @@ export const B2CUlipPanel: React.FC<{ onSuccess: (m: string) => void; onError: (
         <div className="bg-white p-4 rounded-xl border border-gray-200">
           <div className="text-xs text-gray-500">Unrealized Gain / Loss</div>
           <div className="text-2xl font-extrabold font-mono text-emerald-700 mt-1">
-            +${Number(ulip?.summary?.totalGain || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            +{getCurrencyCode()} {Number(ulip?.summary?.totalGain || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-gray-200">
@@ -481,13 +481,13 @@ export const B2CUlipPanel: React.FC<{ onSuccess: (m: string) => void; onError: (
           <div>
             <label className="block font-bold text-gray-700 mb-1">Switch From Fund</label>
             <select value={fromFund} onChange={e => setFromFund(e.target.value)} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg">
-              {(ulip?.funds || []).map((f: any) => <option key={f.FUND_CODE} value={f.FUND_CODE}>{f.FUND_CODE} — NAV ${f.NAV_PRICE}</option>)}
+              {(ulip?.funds || []).map((f: any) => <option key={f.FUND_CODE} value={f.FUND_CODE}>{f.FUND_CODE} — NAV {getCurrencyCode()} {f.NAV_PRICE}</option>)}
             </select>
           </div>
           <div>
             <label className="block font-bold text-gray-700 mb-1">Switch To Fund</label>
             <select value={toFund} onChange={e => setToFund(e.target.value)} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg">
-              {(ulip?.funds || []).map((f: any) => <option key={f.FUND_CODE} value={f.FUND_CODE}>{f.FUND_CODE} — NAV ${f.NAV_PRICE}</option>)}
+              {(ulip?.funds || []).map((f: any) => <option key={f.FUND_CODE} value={f.FUND_CODE}>{f.FUND_CODE} — NAV {getCurrencyCode()} {f.NAV_PRICE}</option>)}
             </select>
           </div>
           <div>
@@ -778,7 +778,7 @@ export const B2CPaymentCheckoutModal: React.FC<{
           </div>
           <button type="submit" disabled={processing} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2">
             {processing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{processing ? 'Authorizing Payment...' : `Pay $${Number(target.amount || 0).toLocaleString()} Now`}</span>
+            <span>{processing ? 'Authorizing Payment...' : `Pay ${getCurrencyCode()} ${Number(target.amount || 0).toLocaleString()} Now`}</span>
           </button>
         </div>
       </form>

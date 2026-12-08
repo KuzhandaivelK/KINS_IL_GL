@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { getCachedCurrencyCode } from '../config/currency';
 import { z } from 'zod';
 import { endorsementRepository } from '../repositories/endorsementRepository';
 
@@ -30,7 +31,7 @@ const createEndorsementSchema = z.object({
     contact: z.string().optional().nullable()
   })).optional(),
   sumAssuredChange: z.object({
-    newSumAssured: z.number().min(1000, 'Sum Assured must be at least $1,000')
+    newSumAssured: z.number().min(1000, `Sum Assured must be at least ${getCachedCurrencyCode()} 1,000`)
   }).optional(),
   frequencyChange: z.object({
     newPayFreq: z.enum(['ANNUAL', 'SEMI_ANNUAL', 'QUARTERLY', 'MONTHLY'])

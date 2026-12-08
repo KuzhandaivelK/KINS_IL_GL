@@ -1,4 +1,5 @@
 import oracledb from 'oracledb';
+import { getCachedCurrencyCode } from '../config/currency';
 import { getConnection, releaseConnection } from '../config/database';
 import { policyRepository } from './policyRepository';
 import {
@@ -324,7 +325,7 @@ export const endorsementRepository = {
           category = 'FINANCIAL';
           const newSa = Number(data.sumAssuredChange?.newSumAssured);
           if (!newSa || newSa < 1000) {
-            throw new Error('New Sum Assured must be at least $1,000.');
+            throw new Error(`New Sum Assured must be at least ${getCachedCurrencyCode()} 1,000.`);
           }
 
           // Execute DB Stored Procedure: PKG_POLICY_ENDORSEMENT.APPLY_FINANCIAL_ENDORSEMENT

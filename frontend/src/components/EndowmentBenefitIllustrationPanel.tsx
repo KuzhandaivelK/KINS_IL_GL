@@ -154,7 +154,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <DollarSign className="w-3.5 h-3.5" />
               </div>
               <div className="text-lg font-extrabold font-mono text-blue-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.yearlyPremium)}</div>
-              <div className="text-[11px] text-blue-700/80">Total Paid ({illustration.policyTerm} yrs): ${fmt(illustration.summary.totalPaidPremium)}</div>
+              <div className="text-[11px] text-blue-700/80">Total Paid ({illustration.policyTerm} yrs): {getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
@@ -214,7 +214,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                       <td className="py-2 px-3 text-right font-mono font-semibold text-purple-700">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
                       <td className="py-2 px-3 text-right font-mono font-semibold text-amber-800">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                       <td className="py-2 px-3 text-right font-mono font-extrabold text-emerald-700">
-                        {r.maturityValue > 0 ? `$${fmt(r.maturityValue)}` : '—'}
+                        {r.maturityValue > 0 ? `${getCurrencyCode()} ${fmt(r.maturityValue)}` : '—'}
                       </td>
                     </tr>
                   );
@@ -354,7 +354,7 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
         </div>
         <div>
           <span className="text-[10px] text-gray-500 uppercase font-bold block">Term / Sum Assured</span>
-          <strong className="font-mono text-gray-900">{illustration.policyTerm} Yrs / ${fmt(illustration.sumAssured)}</strong>
+          <strong className="font-mono text-gray-900">{illustration.policyTerm} Yrs / {getCurrencyCode()} {fmt(illustration.sumAssured)}</strong>
         </div>
       </div>
 
@@ -384,7 +384,7 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono text-emerald-800">
-                    {r.maturityValue > 0 ? `$${fmt(r.maturityValue)}` : '—'}
+                    {r.maturityValue > 0 ? `${getCurrencyCode()} ${fmt(r.maturityValue)}` : '—'}
                   </td>
                 </tr>
               );

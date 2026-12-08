@@ -162,7 +162,7 @@ export const WorkbasketPage: React.FC = () => {
 
         <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">High Sum Assured ($1M+)</p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">High Sum Assured ({getCurrencyCode()} 1M+)</p>
             <p className="text-3xl font-bold text-amber-600 mt-1">{data?.highPriorityCount ?? 0}</p>
             <span className="text-xs text-amber-600 font-medium">High financial priority</span>
           </div>
@@ -235,7 +235,7 @@ export const WorkbasketPage: React.FC = () => {
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              High Value ($1M+) ({data?.highPriorityCount ?? 0})
+              High Value ({getCurrencyCode()} 1M+) ({data?.highPriorityCount ?? 0})
             </button>
           </div>
 

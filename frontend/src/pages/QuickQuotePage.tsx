@@ -828,7 +828,7 @@ export const QuickQuotePage: React.FC = () => {
                           {getCurrencyCode()} {Number(q.PROS_SUM_ASSURED || 0).toLocaleString()}
                         </td>
                         <td className="px-5 py-4 font-mono text-xs text-gray-700 dark:text-gray-300">
-                          {q.PROS_PREMIUM ? `$${Number(q.PROS_PREMIUM).toLocaleString()}` : '-'}
+                          {q.PROS_PREMIUM ? `${getCurrencyCode()} ${Number(q.PROS_PREMIUM).toLocaleString()}` : '-'}
                         </td>
                         <td className="px-5 py-4">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200">
