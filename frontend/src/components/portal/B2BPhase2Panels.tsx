@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getCurrencyCode } from '../../utils/currency';
 import {
   Calculator,
   FilePlus2,
@@ -174,7 +175,7 @@ export const B2BQuoteProposalPanel: React.FC<{
                     <div className="flex items-center justify-between">
                       <span className="font-mono font-bold text-indigo-700">{p.PROD_CODE}</span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                        Max SA: ${Number(p.MAX_SA_LIMIT || 0).toLocaleString()}
+                        Max SA: {getCurrencyCode()} {Number(p.MAX_SA_LIMIT || 0).toLocaleString()}
                       </span>
                     </div>
                     <div className="font-bold text-gray-900 mt-0.5">{p.PROD_NAME}</div>
@@ -206,7 +207,7 @@ export const B2BQuoteProposalPanel: React.FC<{
             </button>
           </div>
           <div className="text-[11px] text-indigo-200">
-            Selected: <strong className="font-mono text-white">{prodCode || '-'}</strong> &bull; Age {computedAge} &bull; {term} Yrs &bull; SA ${Number(sumAssured).toLocaleString()} ({payFreq})
+            Selected: <strong className="font-mono text-white">{prodCode || '-'}</strong> &bull; Age {computedAge} &bull; {term} Yrs &bull; SA {getCurrencyCode()} {Number(sumAssured).toLocaleString()} ({payFreq})
           </div>
           {quoteResult ? (
             <div className="bg-white/10 rounded-xl p-3.5 space-y-1.5 border border-white/15">
@@ -216,11 +217,11 @@ export const B2BQuoteProposalPanel: React.FC<{
               </div>
               <div className="flex justify-between">
                 <span className="text-indigo-200">Net Annual Premium:</span>
-                <strong className="font-mono">${Number(quoteResult.netAnnualPremium || 0).toLocaleString()}</strong>
+                <strong className="font-mono">{getCurrencyCode()} {Number(quoteResult.netAnnualPremium || 0).toLocaleString()}</strong>
               </div>
               <div className="flex justify-between text-sm pt-1.5 border-t border-white/15">
                 <span className="font-bold text-cyan-200">Installment Payable:</span>
-                <strong className="font-mono text-emerald-300">${Number(quoteResult.totalPayable || 0).toLocaleString()}</strong>
+                <strong className="font-mono text-emerald-300">{getCurrencyCode()} {Number(quoteResult.totalPayable || 0).toLocaleString()}</strong>
               </div>
             </div>
           ) : (
@@ -282,7 +283,7 @@ export const B2BQuoteProposalPanel: React.FC<{
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-gray-100">
           <div>
-            <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
+            <label className="block font-bold text-gray-700 mb-1">Sum Assured ({getCurrencyCode()})</label>
             <input type="number" min={1} step="any" required value={sumAssured} onChange={e => setSumAssured(Number(e.target.value))} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg font-mono" />
           </div>
           <div>
@@ -310,7 +311,7 @@ export const B2BQuoteProposalPanel: React.FC<{
             <input type="text" value={occupation} onChange={e => setOccupation(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
           </div>
           <div>
-            <label className="block font-bold text-gray-700 mb-1">Annual Income ($)</label>
+            <label className="block font-bold text-gray-700 mb-1">Annual Income ({getCurrencyCode()})</label>
             <input type="number" value={annualIncome} onChange={e => setAnnualIncome(Number(e.target.value))} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
           </div>
           <div>
@@ -450,7 +451,7 @@ export const B2BGroupUploadPanel: React.FC<{
               </select>
             </div>
             <div>
-              <label className="block font-bold text-gray-700 mb-1">FCL ($)</label>
+              <label className="block font-bold text-gray-700 mb-1">FCL ({getCurrencyCode()})</label>
               <input type="number" min={10000} step={10000} value={freeCoverLimit} onChange={e => setFreeCoverLimit(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg font-mono" />
             </div>
             <div>
@@ -532,8 +533,8 @@ export const B2BGroupUploadPanel: React.FC<{
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono">${Number(q.TOTAL_SUM_ASSURED || 0).toLocaleString()}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">${Number(q.TOTAL_PAYABLE || 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(q.TOTAL_SUM_ASSURED || 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {Number(q.TOTAL_PAYABLE || 0).toLocaleString()}</td>
                       <td className="py-2.5 px-3">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">{q.QUOTE_STATUS}</span>
                       </td>

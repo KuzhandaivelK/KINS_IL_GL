@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from './agencyRepository';
 import {
   PremiumReceiptRecord,
@@ -2469,7 +2470,7 @@ export const policyServicingRepository = {
     const ineligibilityReason = !valuation.isEligible
       ? valuation.ineligibilityReason
       : available < 500
-      ? `Maximum loan capacity reached or below minimum borrowing threshold of OMR 500.`
+      ? `Maximum loan capacity reached or below minimum borrowing threshold of ${getCachedCurrencyCode()} 500.`
       : undefined;
 
     return {
@@ -2508,7 +2509,7 @@ export const policyServicingRepository = {
       }
       if (loanAmount > elig.netAvailableLoanAmount) {
         throw new Error(
-          `Requested loan amount (OMR ${loanAmount}) exceeds net available borrowing limit of OMR ${elig.netAvailableLoanAmount}.`
+          `Requested loan amount (${getCachedCurrencyCode()} ${loanAmount}) exceeds net available borrowing limit of ${getCachedCurrencyCode()} ${elig.netAvailableLoanAmount}.`
         );
       }
 

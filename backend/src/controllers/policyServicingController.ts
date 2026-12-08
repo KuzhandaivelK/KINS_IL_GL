@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import * as XLSX from 'xlsx';
 import { policyServicingRepository } from '../repositories/policyServicingRepository';
+import { getCachedCurrencyCode } from '../config/currency';
 import { PayMode, PayrollBulkRowInput } from '../types/policyServicing';
 
 function normalizeExcelDate(val: any): string | undefined {
@@ -62,7 +63,7 @@ export const policyServicingController = {
       const user = (req as any).user?.username || 'ADMIN';
       const result = await policyServicingRepository.recordRenewalPremium(req.body, user);
       const commNote = result.autoCommission?.commission
-        ? ` Auto-Commission ${result.autoCommission.commission.COMM_NO} (OMR ${Number(result.autoCommission.commission.TOTAL_COMM_AMOUNT).toFixed(2)}) posted to GL (${result.autoCommission.commission.GL_VOUCHER_NO}).`
+        ? ` Auto-Commission ${result.autoCommission.commission.COMM_NO} (${getCachedCurrencyCode()} ${Number(result.autoCommission.commission.TOTAL_COMM_AMOUNT).toFixed(2)}) posted to GL (${result.autoCommission.commission.GL_VOUCHER_NO}).`
         : '';
       return res.status(201).json({
         success: true,
@@ -393,7 +394,7 @@ export const policyServicingController = {
       const result = await policyServicingRepository.disburseLoan(polNo, Number(loanAmount), remarks, user, Boolean(overrideMinYears));
       return res.status(201).json({
         success: true,
-        message: `Policy Loan ${result.loan.LOAN_NO} disbursed successfully for OMR ${loanAmount}`,
+        message: `Policy Loan ${result.loan.LOAN_NO} disbursed successfully for ${getCachedCurrencyCode()} ${loanAmount}`,
         data: result
       });
     } catch (err: any) {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import {
   Sliders,
@@ -643,7 +644,7 @@ export const IlPolicyServicingPage: React.FC = () => {
             <div>
               <span className="text-[10px] font-bold uppercase text-gray-400 block">Sum Assured</span>
               <span className="font-mono font-bold text-gray-900 text-sm block">
-                ${Number(selectedPolicy.POL_SUM_ASSURED || 0).toLocaleString()}
+                {getCurrencyCode()} {Number(selectedPolicy.POL_SUM_ASSURED || 0).toLocaleString()}
               </span>
               <span className="text-[11px] text-gray-500">{selectedPolicy.POL_PAY_FREQ}</span>
             </div>
@@ -659,7 +660,7 @@ export const IlPolicyServicingPage: React.FC = () => {
             <div>
               <span className="text-[10px] font-bold uppercase text-gray-400 block">Total Premium Paid</span>
               <span className="font-mono font-bold text-emerald-700 text-sm block">
-                ${Number(selectedPolicy.POL_TOTAL_PREM_PAID || 0).toLocaleString()}
+                {getCurrencyCode()} {Number(selectedPolicy.POL_TOTAL_PREM_PAID || 0).toLocaleString()}
               </span>
               <span className="text-[11px] text-gray-500 font-mono">
                 Next Due: {selectedPolicy.POL_NEXT_DUE_DATE ? String(selectedPolicy.POL_NEXT_DUE_DATE).split('T')[0] : '-'}
@@ -762,25 +763,25 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
                         <span className="text-gray-500 block text-[11px]">Total Premiums Paid</span>
                         <span className="font-mono font-bold text-gray-900 text-lg">
-                          ${Number(surrenderVal.totalPremiumsPaid || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(surrenderVal.totalPremiumsPaid || 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
                         <span className="text-gray-500 block text-[11px]">Guaranteed SV (GSV)</span>
                         <span className="font-mono font-bold text-blue-700 text-lg">
-                          ${Number(surrenderVal.guaranteedSV || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(surrenderVal.guaranteedSV || 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
                         <span className="text-gray-500 block text-[11px]">Special SV (SSV)</span>
                         <span className="font-mono font-bold text-indigo-700 text-lg">
-                          ${Number(surrenderVal.specialSV || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(surrenderVal.specialSV || 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="p-3.5 bg-orange-50/70 rounded-xl border border-orange-200">
                         <span className="text-orange-800 block text-[11px]">Gross Surrender Value</span>
                         <span className="font-mono font-bold text-orange-900 text-lg">
-                          ${Number(surrenderVal.grossSV || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(surrenderVal.grossSV || 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="p-3.5 bg-red-50/60 rounded-xl border border-red-200">
@@ -795,7 +796,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div>
                         <span className="text-xs font-bold uppercase text-orange-900">Net Surrender Payout</span>
                         <div className="text-3xl font-extrabold font-mono text-orange-700 mt-1">
-                          ${Number(surrenderVal.netPayableSV || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(surrenderVal.netPayableSV || 0).toLocaleString()}
                         </div>
                         {!surrenderVal.isEligible && (
                           <p className="text-xs text-red-700 mt-2 font-medium bg-white/80 p-2 rounded border border-red-200">
@@ -857,8 +858,8 @@ export const IlPolicyServicingPage: React.FC = () => {
                               <td className="py-2.5 px-3 font-mono font-semibold text-blue-700">{s.POL_NO}</td>
                               <td className="py-2.5 px-3 text-gray-800">{s.CUSTOMER_NAME || '-'}</td>
                               <td className="py-2.5 px-3 font-mono text-gray-600">{s.REQUEST_DATE}</td>
-                              <td className="py-2.5 px-3 text-right font-mono">${Number(s.GROSS_SURRENDER_VALUE || 0).toLocaleString()}</td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-orange-700">${Number(s.NET_PAYABLE_AMOUNT || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(s.GROSS_SURRENDER_VALUE || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-orange-700">{getCurrencyCode()} {Number(s.NET_PAYABLE_AMOUNT || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 font-mono text-indigo-700">{s.GL_VOUCHER_NO || '-'}</td>
                               <td className="py-2.5 px-3 text-center">
                                 {s.STATUS === 'REQUESTED' ? (
@@ -936,7 +937,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="flex justify-between py-1">
                         <span className="text-gray-500">Unpaid Installment Premium:</span>
                         <span className="font-mono font-bold text-gray-900">
-                          ${Number(lapsePreview.unpaidInstallment || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(lapsePreview.unpaidInstallment || 0).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -951,15 +952,15 @@ export const IlPolicyServicingPage: React.FC = () => {
                         <div className="grid grid-cols-3 gap-2">
                           <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
                             <span className="text-[10px] text-gray-500 block">Overdue Prem</span>
-                            <span className="font-mono font-bold text-gray-900">${reinstatementCalc.overduePremiumTotal.toLocaleString()}</span>
+                            <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {reinstatementCalc.overduePremiumTotal.toLocaleString()}</span>
                           </div>
                           <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
                             <span className="text-[10px] text-gray-500 block">Penalty Interest</span>
-                            <span className="font-mono font-bold text-amber-700">${reinstatementCalc.penaltyInterest.toLocaleString()}</span>
+                            <span className="font-mono font-bold text-amber-700">{getCurrencyCode()} {reinstatementCalc.penaltyInterest.toLocaleString()}</span>
                           </div>
                           <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
                             <span className="text-[10px] text-gray-500 block">Total Revival</span>
-                            <span className="font-mono font-bold text-emerald-700">${reinstatementCalc.totalPayableToReinstate.toLocaleString()}</span>
+                            <span className="font-mono font-bold text-emerald-700">{getCurrencyCode()} {reinstatementCalc.totalPayableToReinstate.toLocaleString()}</span>
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
@@ -1140,7 +1141,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                         <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Base / Paid-Up SA</span>
                           <span className="font-mono font-bold text-gray-900 text-base">
-                            ${Number(maturityPreview.basicSumAssured || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(maturityPreview.basicSumAssured || 0).toLocaleString()}
                           </span>
                         </div>
                         <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
@@ -1167,7 +1168,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Vested Bonus ($)</label>
+                          <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Vested Bonus ({getCurrencyCode()})</label>
                           <input
                             type="number"
                             min="0"
@@ -1178,7 +1179,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Terminal Bonus ($)</label>
+                          <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Terminal Bonus ({getCurrencyCode()})</label>
                           <input
                             type="number"
                             min="0"
@@ -1206,12 +1207,12 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="space-y-2">
                         <div className="flex justify-between text-xs text-purple-900">
                           <span>Gross Maturity Benefit:</span>
-                          <span className="font-mono font-bold">${liveMaturityGross.toLocaleString()}</span>
+                          <span className="font-mono font-bold">{getCurrencyCode()} {liveMaturityGross.toLocaleString()}</span>
                         </div>
                         <div className="pt-2 border-t border-purple-200">
                           <span className="text-xs font-bold uppercase text-purple-900">Net Maturity Payable</span>
                           <div className="text-3xl font-extrabold font-mono text-purple-700 mt-1">
-                            ${liveMaturityNet.toLocaleString()}
+                            {getCurrencyCode()} {liveMaturityNet.toLocaleString()}
                           </div>
                         </div>
                         {!maturityPreview.isEligible && (
@@ -1274,9 +1275,9 @@ export const IlPolicyServicingPage: React.FC = () => {
                               <td className="py-2.5 px-3 font-mono font-semibold text-blue-700">{m.POL_NO}</td>
                               <td className="py-2.5 px-3 text-gray-800">{m.CUSTOMER_NAME || '-'}</td>
                               <td className="py-2.5 px-3 font-mono text-gray-600">{m.MATURITY_DATE}</td>
-                              <td className="py-2.5 px-3 text-right font-mono">${Number(m.BASIC_SUM_ASSURED || 0).toLocaleString()}</td>
-                              <td className="py-2.5 px-3 text-right font-mono">${Number(m.GROSS_MATURITY_AMOUNT || 0).toLocaleString()}</td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-purple-700">${Number(m.NET_MATURITY_PAYABLE || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(m.BASIC_SUM_ASSURED || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(m.GROSS_MATURITY_AMOUNT || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-purple-700">{getCurrencyCode()} {Number(m.NET_MATURITY_PAYABLE || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 font-mono text-indigo-700">{m.GL_VOUCHER_NO || '-'}</td>
                               <td className="py-2.5 px-3 text-center">
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
@@ -1335,7 +1336,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                           <Calculator className="w-4 h-4 text-indigo-600 shrink-0" />
                           <span className="font-mono text-indigo-950">
                             Reduced Paid-Up SA = ${paidUpCalc.originalSumAssured.toLocaleString()} &times; ({paidUpCalc.paidPremiumYears} / {paidUpCalc.premPayTerm} yrs) ={' '}
-                            <strong>${paidUpCalc.reducedPaidUpSA.toLocaleString()}</strong>
+                            <strong>{getCurrencyCode()} {paidUpCalc.reducedPaidUpSA.toLocaleString()}</strong>
                           </span>
                         </div>
                         <span className="font-mono font-bold text-indigo-700">
@@ -1346,7 +1347,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                         <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Original Sum Assured</span>
-                          <span className="font-mono font-bold text-gray-900 text-base">${paidUpCalc.originalSumAssured.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-gray-900 text-base">{getCurrencyCode()} {paidUpCalc.originalSumAssured.toLocaleString()}</span>
                         </div>
                         <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Accrued Vested Bonus</span>
@@ -1396,7 +1397,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div>
                         <span className="text-xs font-bold uppercase text-indigo-900">Net Reduced Paid-Up SA</span>
                         <div className="text-3xl font-extrabold font-mono text-indigo-700 mt-1">
-                          ${paidUpCalc.netPaidUpSA.toLocaleString()}
+                          {getCurrencyCode()} {paidUpCalc.netPaidUpSA.toLocaleString()}
                         </div>
                         <p className="text-[11px] text-indigo-800 mt-1">
                           Future installment premium will be set to <strong>$0.00</strong> and coverage continues until maturity.
@@ -1461,9 +1462,9 @@ export const IlPolicyServicingPage: React.FC = () => {
                               <td className="py-2.5 px-3 font-mono font-semibold text-blue-700">{u.POL_NO}</td>
                               <td className="py-2.5 px-3 text-gray-800">{u.CUSTOMER_NAME || '-'}</td>
                               <td className="py-2.5 px-3 font-mono text-gray-600">{u.EFFECTIVE_DATE}</td>
-                              <td className="py-2.5 px-3 text-right font-mono">${Number(u.ORIGINAL_SUM_ASSURED || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(u.ORIGINAL_SUM_ASSURED || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 text-right font-mono text-gray-600">{u.PAID_PREMIUM_YEARS} / {u.PREM_PAY_TERM}y</td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-indigo-700">${Number(u.NET_PAIDUP_SA || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-indigo-700">{getCurrencyCode()} {Number(u.NET_PAIDUP_SA || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 font-mono text-blue-700">{u.GL_VOUCHER_NO || '-'}</td>
                               <td className="py-2.5 px-3 text-center">
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
@@ -1519,26 +1520,26 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Surrender Value</span>
-                          <span className="font-mono font-bold text-gray-900 text-base">${loanElig.currentSurrenderValue.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-gray-900 text-base">{getCurrencyCode()} {loanElig.currentSurrenderValue.toLocaleString()}</span>
                         </div>
                         <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
                           <span className="text-gray-500 block text-[11px]">Max Loan ({loanElig.maxLoanPercentage}%)</span>
-                          <span className="font-mono font-bold text-blue-700 text-base">${loanElig.maxEligibleLoanAmount.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-blue-700 text-base">{getCurrencyCode()} {loanElig.maxEligibleLoanAmount.toLocaleString()}</span>
                         </div>
                         <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200">
                           <span className="text-amber-800 block text-[11px]">Existing Loan</span>
-                          <span className="font-mono font-bold text-amber-800 text-base">${loanElig.existingLoanPrincipal.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-amber-800 text-base">{getCurrencyCode()} {loanElig.existingLoanPrincipal.toLocaleString()}</span>
                         </div>
                         <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
                           <span className="text-emerald-800 block text-[11px]">Available Limit</span>
-                          <span className="font-mono font-bold text-emerald-700 text-base">${loanElig.netAvailableLoanAmount.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-emerald-700 text-base">{getCurrencyCode()} {loanElig.netAvailableLoanAmount.toLocaleString()}</span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
                           <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
-                            Loan Disbursement Amount ($)
+                            Loan Disbursement Amount ({getCurrencyCode()})
                           </label>
                           <input
                             type="number"
@@ -1568,7 +1569,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <div>
                         <span className="text-xs font-bold uppercase text-emerald-900">Net Borrowing Capacity</span>
                         <div className="text-3xl font-extrabold font-mono text-emerald-700 mt-1">
-                          ${loanElig.netAvailableLoanAmount.toLocaleString()}
+                          {getCurrencyCode()} {loanElig.netAvailableLoanAmount.toLocaleString()}
                         </div>
                         <p className="text-[11px] text-emerald-800 mt-1">Standard Policy Loan Interest Rate: <strong>8.5% p.a.</strong></p>
                         {!loanElig.isEligible && (
@@ -1630,8 +1631,8 @@ export const IlPolicyServicingPage: React.FC = () => {
                               <td className="py-2.5 px-3 font-mono font-semibold text-blue-700">{ln.POL_NO}</td>
                               <td className="py-2.5 px-3 text-gray-800">{ln.CUSTOMER_NAME || '-'}</td>
                               <td className="py-2.5 px-3 font-mono text-gray-600">{ln.LOAN_DATE}</td>
-                              <td className="py-2.5 px-3 text-right font-mono">${Number(ln.DISBURSED_AMOUNT || 0).toLocaleString()}</td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-700">${Number(ln.OUTSTANDING_PRINCIPAL || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(ln.DISBURSED_AMOUNT || 0).toLocaleString()}</td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-700">{getCurrencyCode()} {Number(ln.OUTSTANDING_PRINCIPAL || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 font-mono text-indigo-700">{ln.GL_VOUCHER_NO || '-'}</td>
                               <td className="py-2.5 px-3 text-center">
                                 {ln.STATUS === 'ACTIVE' ? (
@@ -1683,7 +1684,7 @@ export const IlPolicyServicingPage: React.FC = () => {
             </div>
             <div className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Principal Paid ($)</label>
+                <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Principal Paid ({getCurrencyCode()})</label>
                 <input
                   type="number"
                   min="0"
@@ -1695,7 +1696,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Interest Paid ($)</label>
+                <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Interest Paid ({getCurrencyCode()})</label>
                 <input
                   type="number"
                   min="0"

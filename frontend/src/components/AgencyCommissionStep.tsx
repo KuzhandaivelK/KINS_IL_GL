@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   Building2,
   Calculator,
@@ -352,7 +353,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
             </div>
 
             <div className="md:col-span-3">
-              <label className="block font-bold text-gray-700 mb-1">Commissionable Premium ($)</label>
+              <label className="block font-bold text-gray-700 mb-1">Commissionable Premium ({getCurrencyCode()})</label>
               <input
                 type="number"
                 step="0.01"
@@ -401,24 +402,24 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white p-3.5 rounded-xl border border-gray-200">
             <div className="text-[11px] text-gray-500 font-semibold">Base Premium</div>
-            <div className="text-lg font-extrabold font-mono text-gray-900 mt-0.5">${fmt(basePremium)}</div>
+            <div className="text-lg font-extrabold font-mono text-gray-900 mt-0.5">{getCurrencyCode()} {fmt(basePremium)}</div>
           </div>
           <div className="bg-white p-3.5 rounded-xl border border-emerald-200">
             <div className="text-[11px] text-emerald-700 font-semibold">Direct Producer Commission</div>
             <div className="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">
-              ${fmt(totals.directAmt)} <span className="text-xs font-bold">({totals.directPct}%)</span>
+              {getCurrencyCode()} {fmt(totals.directAmt)} <span className="text-xs font-bold">({totals.directPct}%)</span>
             </div>
           </div>
           <div className="bg-white p-3.5 rounded-xl border border-purple-200">
             <div className="text-[11px] text-purple-700 font-semibold">Upline Hierarchy Override</div>
             <div className="text-lg font-extrabold font-mono text-purple-700 mt-0.5">
-              ${fmt(totals.overrideAmt)} <span className="text-xs font-bold">({totals.overridePct}%)</span>
+              {getCurrencyCode()} {fmt(totals.overrideAmt)} <span className="text-xs font-bold">({totals.overridePct}%)</span>
             </div>
           </div>
           <div className="bg-indigo-950 text-white p-3.5 rounded-xl">
             <div className="text-[11px] text-indigo-300 font-semibold">Total Policy Commission</div>
             <div className="text-lg font-extrabold font-mono text-cyan-300 mt-0.5">
-              ${fmt(totals.totalAmt)} <span className="text-xs font-bold">({totals.totalPct}%)</span>
+              {getCurrencyCode()} {fmt(totals.totalAmt)} <span className="text-xs font-bold">({totals.totalPct}%)</span>
             </div>
           </div>
         </div>
@@ -445,7 +446,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
                 <th className="py-2.5 px-3 text-center">Type</th>
                 <th className="py-2.5 px-3 text-right">Base Premium</th>
                 <th className="py-2.5 px-3 text-right">Comm Rate (%)</th>
-                <th className="py-2.5 px-3 text-right">Comm Amount ($)</th>
+                <th className="py-2.5 px-3 text-right">Comm Amount ({getCurrencyCode()})</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -482,7 +483,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
                         {line.IS_OVERRIDE_YN === 'N' ? 'DIRECT' : 'OVERRIDE'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono">${fmt(line.BASE_PREMIUM)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(line.BASE_PREMIUM)}</td>
                     <td className="py-2.5 px-3 text-right">
                       {!readOnly ? (
                         <input
@@ -498,7 +499,7 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
                         <span className="font-mono font-bold">{line.COMM_PCT}%</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-700">${fmt(line.COMM_AMOUNT)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-700">{getCurrencyCode()} {fmt(line.COMM_AMOUNT)}</td>
                   </tr>
                 ))
               )}
@@ -543,10 +544,10 @@ export const AgencyCommissionStep: React.FC<AgencyCommissionStepProps> = ({
                       <div className="font-semibold text-gray-900">{c.AGENCY_CODE} — {c.AGENCY_NAME}</div>
                       <div className="text-[10px] text-gray-500">{c.CHANNEL_TYPE} &bull; {(c.hierarchyLines || []).length} hierarchy tier(s)</div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono">${fmt(c.BASE_PREMIUM)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-emerald-700">${fmt(c.DIRECT_COMM_AMOUNT)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-purple-700">${fmt(c.OVERRIDE_COMM_AMOUNT)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-extrabold text-gray-900">${fmt(c.TOTAL_COMM_AMOUNT)} ({c.TOTAL_COMM_PCT}%)</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(c.BASE_PREMIUM)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono text-emerald-700">{getCurrencyCode()} {fmt(c.DIRECT_COMM_AMOUNT)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono text-purple-700">{getCurrencyCode()} {fmt(c.OVERRIDE_COMM_AMOUNT)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-extrabold text-gray-900">{getCurrencyCode()} {fmt(c.TOTAL_COMM_AMOUNT)} ({c.TOTAL_COMM_PCT}%)</td>
                     <td className="py-2.5 px-3 text-center">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${

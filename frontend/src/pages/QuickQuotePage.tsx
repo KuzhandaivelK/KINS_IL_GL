@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   Calculator,
   Plus,
@@ -648,7 +649,7 @@ export const QuickQuotePage: React.FC = () => {
                   Total Sum Assured
                 </p>
                 <p className="text-xl font-bold text-gray-900 dark:text-white mt-1 font-mono">
-                  ${metrics.totalSA.toLocaleString()}
+                  {getCurrencyCode()} {metrics.totalSA.toLocaleString()}
                 </p>
               </div>
               <div className="p-3 bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 rounded-xl">
@@ -662,7 +663,7 @@ export const QuickQuotePage: React.FC = () => {
                   Total Premium Quoted
                 </p>
                 <p className="text-xl font-bold text-teal-accent mt-1 font-mono">
-                  ${metrics.totalPrem.toLocaleString()}
+                  {getCurrencyCode()} {metrics.totalPrem.toLocaleString()}
                 </p>
               </div>
               <div className="p-3 bg-teal-light text-teal-accent rounded-xl">
@@ -676,7 +677,7 @@ export const QuickQuotePage: React.FC = () => {
                   Average Sum Assured
                 </p>
                 <p className="text-xl font-bold text-gray-900 dark:text-white mt-1 font-mono">
-                  ${metrics.avgSA.toLocaleString()}
+                  {getCurrencyCode()} {metrics.avgSA.toLocaleString()}
                 </p>
               </div>
               <div className="p-3 bg-purple-50 dark:bg-purple-900/40 text-purple-600 rounded-xl">
@@ -824,7 +825,7 @@ export const QuickQuotePage: React.FC = () => {
                           {q.PROS_TERM ? `${q.PROS_TERM} yrs` : '-'}
                         </td>
                         <td className="px-5 py-4 font-mono text-xs font-bold text-gray-900 dark:text-white">
-                          ${Number(q.PROS_SUM_ASSURED || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(q.PROS_SUM_ASSURED || 0).toLocaleString()}
                         </td>
                         <td className="px-5 py-4 font-mono text-xs text-gray-700 dark:text-gray-300">
                           {q.PROS_PREMIUM ? `$${Number(q.PROS_PREMIUM).toLocaleString()}` : '-'}
@@ -835,7 +836,7 @@ export const QuickQuotePage: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-5 py-4 font-mono text-xs font-bold text-teal-accent">
-                          ${Number(q.TOTAL_PREMIUM || q.PROS_PREMIUM || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(q.TOTAL_PREMIUM || q.PROS_PREMIUM || 0).toLocaleString()}
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end space-x-2">
@@ -1048,7 +1049,7 @@ export const QuickQuotePage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase mb-1">
-                  Annual Salary / Income ($)
+                  Annual Salary / Income ({getCurrencyCode()})
                 </label>
                 <input
                   type="number"
@@ -1125,7 +1126,7 @@ export const QuickQuotePage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase mb-1">
-                  Basic Sum Assured ($) <span className="text-rose-500">*</span>
+                  Basic Sum Assured ({getCurrencyCode()}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -1190,7 +1191,7 @@ export const QuickQuotePage: React.FC = () => {
 
               <div className="w-full sm:w-48">
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                  Rider Sum Assured ($):
+                  Rider Sum Assured ({getCurrencyCode()}):
                 </label>
                 <input
                   type="number"
@@ -1221,8 +1222,8 @@ export const QuickQuotePage: React.FC = () => {
                   <tr>
                     <th className="px-4 py-3">Rider Code</th>
                     <th className="px-4 py-3">Rider Name</th>
-                    <th className="px-4 py-3">Rider Sum Assured ($)</th>
-                    <th className="px-4 py-3">Calculated Rider Premium ($)</th>
+                    <th className="px-4 py-3">Rider Sum Assured ({getCurrencyCode()})</th>
+                    <th className="px-4 py-3">Calculated Rider Premium ({getCurrencyCode()})</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
@@ -1328,7 +1329,7 @@ export const QuickQuotePage: React.FC = () => {
                   Basic Plan Premium
                 </div>
                 <div className="text-xl font-bold text-navy mt-1 font-mono">
-                  ${formData.PROS_PREMIUM ? Number(formData.PROS_PREMIUM).toLocaleString() : '0'}
+                  {getCurrencyCode()} {formData.PROS_PREMIUM ? Number(formData.PROS_PREMIUM).toLocaleString() : '0'}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">Annual Basic Life Rate</div>
               </div>
@@ -1338,7 +1339,7 @@ export const QuickQuotePage: React.FC = () => {
                   Attached Riders Total
                 </div>
                 <div className="text-xl font-bold text-purple-600 mt-1 font-mono">
-                  ${formData.riders.reduce((s, r) => s + (Number(r.PRIDER_PREMIUM) || 0), 0).toLocaleString()}
+                  {getCurrencyCode()} {formData.riders.reduce((s, r) => s + (Number(r.PRIDER_PREMIUM) || 0), 0).toLocaleString()}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">{formData.riders.length} rider benefits</div>
               </div>
@@ -1348,7 +1349,7 @@ export const QuickQuotePage: React.FC = () => {
                   Total Annual Premium
                 </div>
                 <div className="text-2xl font-extrabold text-teal-accent mt-1 font-mono">
-                  ${(
+                  {getCurrencyCode()} {(
                     (Number(formData.PROS_PREMIUM) || 0) +
                     formData.riders.reduce((s, r) => s + (Number(r.PRIDER_PREMIUM) || 0), 0)
                   ).toLocaleString()}
@@ -1361,7 +1362,7 @@ export const QuickQuotePage: React.FC = () => {
                   Monthly Estimate
                 </div>
                 <div className="text-xl font-bold text-gray-900 dark:text-white mt-1 font-mono">
-                  ${Math.round(
+                  {getCurrencyCode()} {Math.round(
                     ((Number(formData.PROS_PREMIUM) || 0) +
                       formData.riders.reduce((s, r) => s + (Number(r.PRIDER_PREMIUM) || 0), 0)) *
                       0.088

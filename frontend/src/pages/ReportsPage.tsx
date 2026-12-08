@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import {
@@ -414,8 +415,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
             <KpiCard title="Total Proposals" value={data.summary.totalProposals} sub={`IL: ${data.summary.ilCount} | GL: ${data.summary.glCount}`} />
             <KpiCard title="Approved / Issued" value={data.summary.approvedCount} color="text-emerald-700" />
             <KpiCard title="Pending / UW" value={data.summary.pendingCount} color="text-amber-700" />
-            <KpiCard title="Total Sum Assured" value={`OMR ${fmt(data.summary.totalSumAssured, 0)}`} color="text-indigo-700" />
-            <KpiCard title="Total Annual Prem" value={`OMR ${fmt(data.summary.totalAnnualPremium)}`} color="text-slate-900" />
+            <KpiCard title="Total Sum Assured" value={`${getCurrencyCode()} ${fmt(data.summary.totalSumAssured, 0)}`} color="text-indigo-700" />
+            <KpiCard title="Total Annual Prem" value={`${getCurrencyCode()} ${fmt(data.summary.totalAnnualPremium)}`} color="text-slate-900" />
           </div>
           <ReportTable
             headers={['LOB', 'Proposal / Quote No', 'Date', 'Applicant / Corporate', 'Product', 'Sum Assured', 'Annual Prem', 'Mode', 'FPR', 'Status']}
@@ -444,8 +445,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
             <KpiCard title="Total Policies" value={data.summary.totalPolicies} sub={`IL: ${data.summary.ilCount} | GL: ${data.summary.glCount}`} />
             <KpiCard title="In-Force Policies" value={data.summary.inForceCount} color="text-emerald-700" />
             <KpiCard title="Total Lives Covered" value={data.summary.totalLivesCovered} color="text-indigo-700" />
-            <KpiCard title="Total Sum Assured" value={`OMR ${fmt(data.summary.totalSumAssured, 0)}`} color="text-indigo-700" />
-            <KpiCard title="Annualized Premium" value={`OMR ${fmt(data.summary.totalAnnualPremium)}`} color="text-emerald-700" />
+            <KpiCard title="Total Sum Assured" value={`${getCurrencyCode()} ${fmt(data.summary.totalSumAssured, 0)}`} color="text-indigo-700" />
+            <KpiCard title="Annualized Premium" value={`${getCurrencyCode()} ${fmt(data.summary.totalAnnualPremium)}`} color="text-emerald-700" />
           </div>
           <ReportTable
             headers={['LOB', 'Policy No', 'Insured / Corporate', 'Product', 'Inception', 'Maturity', 'Lives', 'Sum Assured', 'Annual Prem', 'Status']}
@@ -473,9 +474,9 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <KpiCard title="Total Claims" value={data.summary.totalClaims} sub={`Pending: ${data.summary.intimatedCount}`} />
             <KpiCard title="Settled Claims" value={data.summary.settledCount} color="text-emerald-700" />
-            <KpiCard title="Total Claimed" value={`OMR ${fmt(data.summary.totalClaimed)}`} color="text-slate-900" />
-            <KpiCard title="Claims Reserve" value={`OMR ${fmt(data.summary.totalReserve)}`} color="text-amber-700" />
-            <KpiCard title="Total Settled" value={`OMR ${fmt(data.summary.totalSettled)}`} color="text-emerald-700" />
+            <KpiCard title="Total Claimed" value={`${getCurrencyCode()} ${fmt(data.summary.totalClaimed)}`} color="text-slate-900" />
+            <KpiCard title="Claims Reserve" value={`${getCurrencyCode()} ${fmt(data.summary.totalReserve)}`} color="text-amber-700" />
+            <KpiCard title="Total Settled" value={`${getCurrencyCode()} ${fmt(data.summary.totalSettled)}`} color="text-emerald-700" />
           </div>
           <ReportTable
             headers={['Claim No', 'LOB', 'Policy No', 'Insured', 'Claim Type', 'Loss Date', 'Claimed Amt', 'Assessed Amt', 'Settled Amt', 'GL Voucher', 'Status']}
@@ -502,10 +503,10 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       {reportType === 'regulatory-returns' && data && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <KpiCard title="Gross Written Prem" value={`OMR ${fmt(data.summary.totalGwp)}`} color="text-indigo-700" />
-            <KpiCard title="RI Ceded Premium" value={`OMR ${fmt(data.summary.totalRiCeded)}`} color="text-amber-700" />
-            <KpiCard title="Net Retained Prem" value={`OMR ${fmt(data.summary.totalNetPrem)}`} color="text-emerald-700" />
-            <KpiCard title="Req. Solvency Margin" value={`OMR ${fmt(data.summary.requiredSolvencyMargin)}`} />
+            <KpiCard title="Gross Written Prem" value={`${getCurrencyCode()} ${fmt(data.summary.totalGwp)}`} color="text-indigo-700" />
+            <KpiCard title="RI Ceded Premium" value={`${getCurrencyCode()} ${fmt(data.summary.totalRiCeded)}`} color="text-amber-700" />
+            <KpiCard title="Net Retained Prem" value={`${getCurrencyCode()} ${fmt(data.summary.totalNetPrem)}`} color="text-emerald-700" />
+            <KpiCard title="Req. Solvency Margin" value={`${getCurrencyCode()} ${fmt(data.summary.requiredSolvencyMargin)}`} />
             <KpiCard title="Solvency Ratio" value={`${data.summary.solvencyRatioPct}%`} color="text-emerald-700" sub="Min Statutory: 150%" />
           </div>
 
@@ -537,7 +538,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               Form L-2: General Ledger Control & Trial Balance Reconciliation (T_GL_JOURNAL_ENTRY)
             </div>
             <ReportTable
-              headers={['Transaction Source', 'Vouchers Posted', 'Total Debit (OMR)', 'Total Credit (OMR)', 'Balance Status']}
+              headers={['Transaction Source', 'Vouchers Posted', 'Total Debit ({getCurrencyCode()})', 'Total Credit ({getCurrencyCode()})', 'Balance Status']}
               rows={(data.glReconciliation || []).map((g: any) => [
                 <span className="font-bold text-slate-800">{g.TXN_SOURCE}</span>,
                 g.VOUCHER_COUNT,
@@ -561,10 +562,10 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
         <div className="space-y-5">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <KpiCard title="Valued Policies" value={data.summary.totalPolicies} sub={`Basis: ${data.summary.discountRatePct}% | ${data.summary.mortalityTable}`} />
-            <KpiCard title="Gross Math Reserve" value={`OMR ${fmt(data.summary.totalGrossReserve)}`} color="text-indigo-700" />
-            <KpiCard title="Net Math Reserve" value={`OMR ${fmt(data.summary.totalNetReserve)}`} color="text-emerald-700" />
-            <KpiCard title="Net Sum at Risk" value={`OMR ${fmt(data.summary.totalNsar, 0)}`} color="text-amber-700" />
-            <KpiCard title="Expected Annual Claims" value={`OMR ${fmt(data.summary.totalExpectedClaims)}`} color="text-rose-700" />
+            <KpiCard title="Gross Math Reserve" value={`${getCurrencyCode()} ${fmt(data.summary.totalGrossReserve)}`} color="text-indigo-700" />
+            <KpiCard title="Net Math Reserve" value={`${getCurrencyCode()} ${fmt(data.summary.totalNetReserve)}`} color="text-emerald-700" />
+            <KpiCard title="Net Sum at Risk" value={`${getCurrencyCode()} ${fmt(data.summary.totalNsar, 0)}`} color="text-amber-700" />
+            <KpiCard title="Expected Annual Claims" value={`${getCurrencyCode()} ${fmt(data.summary.totalExpectedClaims)}`} color="text-rose-700" />
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -620,8 +621,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
             <KpiCard title="Persistency Rate" value={`${data.summary.persistencyRatePct}%`} color="text-emerald-700" sub={`${data.summary.persistentCount} of ${data.summary.totalPolicies} policies`} />
             <KpiCard title="Lapse / Surrender Rate" value={`${data.summary.lapseRatePct}%`} color="text-rose-700" sub={`Lapsed: ${data.summary.lapsedCount} | Surr: ${data.summary.surrenderedCount}`} />
             <KpiCard title="Grace Period (At Risk)" value={data.summary.graceCount} color="text-amber-700" />
-            <KpiCard title="Persistent Premium" value={`OMR ${fmt(data.summary.persistentPremium)}`} color="text-emerald-700" />
-            <KpiCard title="Lapsed Premium Lost" value={`OMR ${fmt(data.summary.lapsedPremium)}`} color="text-rose-700" />
+            <KpiCard title="Persistent Premium" value={`${getCurrencyCode()} ${fmt(data.summary.persistentPremium)}`} color="text-emerald-700" />
+            <KpiCard title="Lapsed Premium Lost" value={`${getCurrencyCode()} ${fmt(data.summary.lapsedPremium)}`} color="text-rose-700" />
           </div>
 
           {data.byFrequency && data.byFrequency.length > 0 && (
@@ -669,8 +670,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       {reportType === 'management-dashboard' && data && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <KpiCard title="Gross Written Premium" value={`OMR ${fmt(data.kpis.grossWrittenPremium)}`} color="text-indigo-700" sub={`Net Retained: OMR ${fmt(data.kpis.netRetainedPremium)}`} />
-            <KpiCard title="Total In-Force Sum Assured" value={`OMR ${fmt(data.kpis.totalInForceSa, 0)}`} color="text-slate-900" sub={`${data.kpis.totalPolicies} Policies | ${data.kpis.totalLivesCovered} Lives`} />
+            <KpiCard title="Gross Written Premium" value={`${getCurrencyCode()} ${fmt(data.kpis.grossWrittenPremium)}`} color="text-indigo-700" sub={`Net Retained: ${getCurrencyCode()} ${fmt(data.kpis.netRetainedPremium)}`} />
+            <KpiCard title="Total In-Force Sum Assured" value={`${getCurrencyCode()} ${fmt(data.kpis.totalInForceSa, 0)}`} color="text-slate-900" sub={`${data.kpis.totalPolicies} Policies | ${data.kpis.totalLivesCovered} Lives`} />
             <KpiCard title="Persistency & Conversion" value={`${data.kpis.persistencyRatePct}%`} color="text-emerald-700" sub={`Proposal Conversion: ${data.kpis.conversionRatePct}%`} />
             <KpiCard title="Solvency Ratio" value={`${data.kpis.solvencyRatioPct}%`} color="text-emerald-700" sub={`Loss Ratio: ${data.kpis.lossRatioPct}% | RI Ceded: ${data.kpis.riCessionPct}%`} />
           </div>
@@ -678,7 +679,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* GWP vs Net Retained by Product */}
             <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-              <h3 className="text-sm font-bold text-slate-800 mb-3">Product-wise Gross Written vs Net Retained Premium (OMR)</h3>
+              <h3 className="text-sm font-bold text-slate-800 mb-3">Product-wise Gross Written vs Net Retained Premium ({getCurrencyCode()})</h3>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.productPerformance || []}>
@@ -708,13 +709,13 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                       cx="50%"
                       cy="50%"
                       outerRadius={95}
-                      label={(entry: any) => `${entry.name}: OMR ${fmt(entry.premium, 0)}`}
+                      label={(entry: any) => `${entry.name}: ${getCurrencyCode()} ${fmt(entry.premium, 0)}`}
                     >
                       {(data.lobSplit || []).map((_: any, idx: number) => (
                         <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(val: any) => `OMR ${fmt(val)}`} />
+                    <Tooltip formatter={(val: any) => `${getCurrencyCode()} ${fmt(val)}`} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -728,7 +729,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                 Distribution Channel Commission Performance
               </div>
               <ReportTable
-                headers={['Channel', 'Policies', 'Direct Commission (OMR)', 'Hierarchy ORC (OMR)', 'Total Commission (OMR)']}
+                headers={['Channel', 'Policies', 'Direct Commission ({getCurrencyCode()})', 'Hierarchy ORC ({getCurrencyCode()})', 'Total Commission ({getCurrencyCode()})']}
                 rows={data.commissionByChannel.map((c: any) => [
                   <span className="font-bold text-indigo-700">{c.CHANNEL_CODE}</span>,
                   c.POLICY_COUNT,
@@ -771,17 +772,17 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               title="Paid Installments"
               value={data.summary.paidCount}
               color="text-emerald-700"
-              sub={`OMR ${fmt(data.summary.totalPaidAmount, 2)}`}
+              sub={`${getCurrencyCode()} ${fmt(data.summary.totalPaidAmount, 2)}`}
             />
             <KpiCard
               title="Unpaid / Overdue Dues"
               value={data.summary.unpaidCount}
               color="text-rose-700"
-              sub={`OMR ${fmt(data.summary.totalUnpaidAmount, 2)}`}
+              sub={`${getCurrencyCode()} ${fmt(data.summary.totalUnpaidAmount, 2)}`}
             />
             <KpiCard
               title="Total Paid Premium"
-              value={`OMR ${fmt(data.summary.totalPaidAmount, 2)}`}
+              value={`${getCurrencyCode()} ${fmt(data.summary.totalPaidAmount, 2)}`}
               color="text-emerald-700"
             />
             <KpiCard
@@ -799,7 +800,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                 Policy-wise Premium Summary (As of {data.asOfDate})
               </div>
               <ReportTable
-                headers={['LOB', 'Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount (OMR)', 'Unpaid Balance (OMR)', 'Max(Paid / Due Date)']}
+                headers={['LOB', 'Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount ({getCurrencyCode()})', 'Unpaid Balance ({getCurrencyCode()})', 'Max(Paid / Due Date)']}
                 rows={data.policySummary.map((p: any) => [
                   <LobBadge lob={p.LOB_TYPE || 'IL'} />,
                   <span className="font-mono font-bold text-indigo-700">{p.POL_NO}</span>,
@@ -822,7 +823,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               Detailed Paid &amp; Unpaid Premium Statement — Sorted by Max(Paid Date, Due Date) Descending
             </div>
             <ReportTable
-              headers={['LOB', 'Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment (OMR)', 'Paid Amt (OMR)', 'Unpaid Bal (OMR)', 'Receipt / GL Voucher', 'Status']}
+              headers={['LOB', 'Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment ({getCurrencyCode()})', 'Paid Amt ({getCurrencyCode()})', 'Unpaid Bal ({getCurrencyCode()})', 'Receipt / GL Voucher', 'Status']}
               rows={(data.rows || []).map((r: any) => [
                 <LobBadge lob={r.LOB_TYPE || 'IL'} />,
                 <span className="font-mono font-bold text-indigo-700">{r.POL_NO}</span>,

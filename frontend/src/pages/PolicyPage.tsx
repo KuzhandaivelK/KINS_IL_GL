@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import {
@@ -567,7 +568,7 @@ export const PolicyPage: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Portfolio Sum Assured</p>
-                <p className="text-xl font-bold text-gray-900 mt-1">${metrics.totalSumAssured.toLocaleString()}</p>
+                <p className="text-xl font-bold text-gray-900 mt-1">{getCurrencyCode()} {metrics.totalSumAssured.toLocaleString()}</p>
                 <span className="text-xs text-gray-500 font-medium">Total life underwriting risk</span>
               </div>
               <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
@@ -687,11 +688,11 @@ export const PolicyPage: React.FC = () => {
                           </td>
 
                           <td className="py-4 px-4 text-right font-medium text-gray-900 whitespace-nowrap">
-                            ${Number(p.POL_SUM_ASSURED || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(p.POL_SUM_ASSURED || 0).toLocaleString()}
                           </td>
 
                           <td className="py-4 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">
-                            ${Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
                             <div className="text-[11px] font-normal text-gray-400">
                               {p.POL_PAY_FREQ} {p.POL_MOP ? `• MOP: ${p.POL_MOP}` : ''}
                             </div>
@@ -818,13 +819,13 @@ export const PolicyPage: React.FC = () => {
               <div>
                 <span className="text-gray-400 block text-[11px]">Sum Assured</span>
                 <span className="font-bold text-gray-900 font-mono text-sm">
-                  ${Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}
+                  {getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}
                 </span>
               </div>
               <div>
                 <span className="text-gray-400 block text-[11px]">Installment Premium</span>
                 <span className="font-bold text-emerald-600 font-mono text-sm">
-                  ${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                  {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
                 </span>
               </div>
               <div>
@@ -950,7 +951,7 @@ export const PolicyPage: React.FC = () => {
                       </div>
                       <div className="flex justify-between py-1 border-b border-gray-100">
                         <span className="text-gray-500">Contract Sum Assured:</span>
-                        <span className="font-mono font-bold text-gray-900">${Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}</span>
+                        <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between py-1 border-b border-gray-100">
                         <span className="text-gray-500">Payment Frequency:</span>
@@ -1000,7 +1001,7 @@ export const PolicyPage: React.FC = () => {
                       </div>
                       <div className="flex justify-between py-1 pt-2 font-bold text-gray-900">
                         <span>Total Premium Collected to Date:</span>
-                        <span className="font-mono text-emerald-700">${Number(policyDetail.info.POL_TOTAL_PREM_PAID || 0).toLocaleString()}</span>
+                        <span className="font-mono text-emerald-700">{getCurrencyCode()} {Number(policyDetail.info.POL_TOTAL_PREM_PAID || 0).toLocaleString()}</span>
                       </div>
                     </div>
                   </div>
@@ -1063,7 +1064,7 @@ export const PolicyPage: React.FC = () => {
                       </div>
                       <div className="flex justify-between py-1 border-b border-gray-100">
                         <span className="text-gray-500">Declared Annual Income:</span>
-                        <span className="font-bold text-gray-900 font-mono">${Number(policyDetail.assured?.PAS_ANN_INCOME || 0).toLocaleString()}</span>
+                        <span className="font-bold text-gray-900 font-mono">{getCurrencyCode()} {Number(policyDetail.assured?.PAS_ANN_INCOME || 0).toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between py-1 border-b border-gray-100">
                         <span className="text-gray-500">Primary Mobile Phone:</span>
@@ -1159,7 +1160,7 @@ export const PolicyPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="text-xs font-semibold px-3 py-1.5 bg-purple-50 text-purple-800 border border-purple-200 rounded-lg">
-                    Total Rider Premium: <strong className="font-mono text-purple-900">${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}</strong>
+                    Total Rider Premium: <strong className="font-mono text-purple-900">{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}</strong>
                   </div>
                 </div>
 
@@ -1189,13 +1190,13 @@ export const PolicyPage: React.FC = () => {
                             <td className="py-3 px-4 font-mono font-bold text-gray-900">{r.PRD_RIDER_CODE}</td>
                             <td className="py-3 px-4 font-medium text-gray-900">{r.PRD_RIDER_NAME}</td>
                             <td className="py-3 px-4 text-right font-mono font-medium text-gray-800">
-                              ${Number(r.PRD_SUM_ASSURED || 0).toLocaleString()}
+                              {getCurrencyCode()} {Number(r.PRD_SUM_ASSURED || 0).toLocaleString()}
                             </td>
                             <td className="py-3 px-4 text-right font-mono text-gray-700">
                               {r.PRD_RATE ? `${Number(r.PRD_RATE).toFixed(2)}` : '-'}
                             </td>
                             <td className="py-3 px-4 text-right font-mono font-bold text-purple-700">
-                              ${Number(r.PRD_PREMIUM || 0).toLocaleString()}
+                              {getCurrencyCode()} {Number(r.PRD_PREMIUM || 0).toLocaleString()}
                             </td>
                           </tr>
                         ))}
@@ -1206,7 +1207,7 @@ export const PolicyPage: React.FC = () => {
                             Total Supplemental Rider Annual Premium:
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-purple-900 text-sm">
-                            ${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()}
                           </td>
                         </tr>
                       </tfoot>
@@ -1257,7 +1258,7 @@ export const PolicyPage: React.FC = () => {
                           <th className="py-3 px-4">Reason / Description</th>
                           <th className="py-3 px-4">Calc Basis</th>
                           <th className="py-3 px-4 text-right">Rate / Value</th>
-                          <th className="py-3 px-4 text-right">Amount ($)</th>
+                          <th className="py-3 px-4 text-right">Amount ({getCurrencyCode()})</th>
                           <th className="py-3 px-4">Remarks</th>
                         </tr>
                       </thead>
@@ -1494,7 +1495,7 @@ export const PolicyPage: React.FC = () => {
                   <div className="text-right">
                     <div className="text-xs text-indigo-600 font-medium">Base Actuarial Rate</div>
                     <div className="text-xl font-extrabold text-indigo-900 font-mono">
-                      ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
+                      {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -1567,7 +1568,7 @@ export const PolicyPage: React.FC = () => {
                     <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
                       <span className="text-gray-400 block text-[10px] uppercase font-bold tracking-wider">Base Tariff Rate</span>
                       <span className="font-mono font-bold text-indigo-700 text-sm mt-0.5 block">
-                        ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)}
                       </span>
                       <span className="text-[10px] text-gray-500 block mt-0.5">
                         Mortality per unit rate
@@ -1610,7 +1611,7 @@ export const PolicyPage: React.FC = () => {
                             Fixed Premium = Base Rate / Rate Per (1 Unit)
                           </span>
                           <span className="text-blue-700 block mt-0.5">
-                            ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toLocaleString()} / 1 = <strong>${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
+                            {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toLocaleString()} / 1 = <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
                           </span>
                         </>
                       ) : (
@@ -1619,7 +1620,7 @@ export const PolicyPage: React.FC = () => {
                             (Sum Assured / Rate Per) &times; Base Rate
                           </span>
                           <span className="text-blue-700 block mt-0.5">
-                            (${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()} / ${policyDetail.premiumSummary?.PPS_RATE_PER || 1000}) &times; ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)} = <strong>${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
+                            (${Number(policyDetail.premiumSummary?.PPS_BASIC_SUM_ASSURED || policyDetail.info.POL_SUM_ASSURED || 0).toLocaleString()} / ${policyDetail.premiumSummary?.PPS_RATE_PER || 1000}) &times; ${Number(policyDetail.premiumSummary?.PPS_BASE_RATE || 0).toFixed(2)} = <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}</strong>
                           </span>
                         </>
                       )}
@@ -1641,7 +1642,7 @@ export const PolicyPage: React.FC = () => {
                         Basic + Riders + Loadings - Discounts
                       </span>
                       <span className="text-gray-900 block mt-0.5">
-                        ${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()} + ${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()} + ${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()} - ${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()} = <strong>${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}</strong>
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()} + ${Number(policyDetail.premiumSummary?.PPS_TOTAL_RIDER_PREMIUM || 0).toLocaleString()} + ${Number(policyDetail.premiumSummary?.PPS_TOTAL_LOADING || 0).toLocaleString()} - ${Number(policyDetail.premiumSummary?.PPS_TOTAL_DISCOUNT || 0).toLocaleString()} = <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}</strong>
                       </span>
                     </div>
 
@@ -1651,7 +1652,7 @@ export const PolicyPage: React.FC = () => {
                         Net Annual Premium &times; Modal Factor ({policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0}x)
                       </span>
                       <span className="text-emerald-700 block mt-0.5 font-bold">
-                        ${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()} &times; {policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0} = <strong>${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}</strong>
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()} &times; {policyDetail.premiumSummary?.PPS_MODAL_FACTOR || 1.0} = <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}</strong>
                       </span>
                     </div>
                   </div>
@@ -1668,7 +1669,7 @@ export const PolicyPage: React.FC = () => {
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
                       <span className="text-gray-600">Basic Life Cover Premium</span>
                       <span className="font-semibold text-gray-900 font-mono">
-                        ${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
                       </span>
                     </div>
 
@@ -1696,7 +1697,7 @@ export const PolicyPage: React.FC = () => {
                     <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900 border-t border-gray-200">
                       <span>Net Annualized Premium</span>
                       <span className="font-mono text-base">
-                        ${Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM || 0).toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -1721,14 +1722,14 @@ export const PolicyPage: React.FC = () => {
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-blue-800">Modal Installment Premium:</span>
                         <span className="font-bold text-blue-900 font-mono">
-                          ${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || 0).toLocaleString()}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-blue-800">Applicable Policy Tax (18% / Exempt):</span>
                         <span className="font-medium text-gray-700 font-mono">
-                          ${Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -1737,7 +1738,7 @@ export const PolicyPage: React.FC = () => {
                       <div className="flex justify-between items-baseline">
                         <span className="text-sm font-bold text-blue-900">Total Payable per Period:</span>
                         <span className="text-2xl font-extrabold text-blue-700 font-mono">
-                          ${Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                          {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -2275,7 +2276,7 @@ export const PolicyPage: React.FC = () => {
                 <div>
                   <span className="text-gray-500">Basic Sum Assured:</span>
                   <p className="font-bold text-sm text-blue-950 font-sans">
-                    ${Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
+                    {getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
                   </p>
                 </div>
                 <div>
@@ -2314,8 +2315,8 @@ export const PolicyPage: React.FC = () => {
                     {policyDetail.riders.map((r, i) => (
                       <tr key={i}>
                         <td className="py-2 px-3 font-semibold text-gray-900">{r.PRD_RIDER_NAME}</td>
-                        <td className="py-2 px-3 text-right font-medium">${Number(r.PRD_SUM_ASSURED).toLocaleString()}</td>
-                        <td className="py-2 px-3 text-right font-semibold text-gray-900">${Number(r.PRD_PREMIUM).toLocaleString()}</td>
+                        <td className="py-2 px-3 text-right font-medium">{getCurrencyCode()} {Number(r.PRD_SUM_ASSURED).toLocaleString()}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-gray-900">{getCurrencyCode()} {Number(r.PRD_PREMIUM).toLocaleString()}</td>
                         <td className="py-2 px-3 text-center text-emerald-700 font-bold">IN FORCE</td>
                       </tr>
                     ))}
@@ -2333,7 +2334,7 @@ export const PolicyPage: React.FC = () => {
                 <div>
                   <span className="text-gray-500">Basic Annual Premium:</span>
                   <p className="font-semibold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_BASIC_PREMIUM || 0).toLocaleString()}
                   </p>
                 </div>
                 <div>
@@ -2351,14 +2352,14 @@ export const PolicyPage: React.FC = () => {
                 <div>
                   <span className="text-gray-500">Applicable Tax (18%):</span>
                   <p className="font-semibold text-gray-900">
-                    ${Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TAX_AMOUNT || 0).toLocaleString()}
                   </p>
                 </div>
               </div>
               <div className="p-3 bg-blue-50 border border-blue-200 rounded flex justify-between items-center text-sm font-sans font-bold text-blue-950">
                 <span>TOTAL PERIODIC INSTALLMENT PAYABLE ({policyDetail.info.POL_PAY_FREQ}{policyDetail.info.POL_MOP ? ` / MOP: ${policyDetail.info.POL_MOP}` : ''}):</span>
                 <span className="text-lg font-mono text-blue-900">
-                  ${Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || 0).toLocaleString()}
+                  {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE || 0).toLocaleString()}
                 </span>
               </div>
             </div>
@@ -2762,20 +2763,20 @@ export const PolicyPage: React.FC = () => {
                     <div className="p-3 bg-white rounded-lg border border-gray-200">
                       <span className="text-gray-500 block">Current Sum Assured:</span>
                       <span className="text-base font-bold text-gray-900 font-mono">
-                        ${Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
+                        {getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
                       </span>
                     </div>
                     <div className="p-3 bg-white rounded-lg border border-gray-200">
                       <span className="text-gray-500 block">Current Installment Premium:</span>
                       <span className="text-base font-bold text-emerald-600 font-mono">
-                        ${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
                       </span>
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      New Basic Sum Assured ($) *
+                      New Basic Sum Assured ({getCurrencyCode()}) *
                     </label>
                     <input
                       type="number"
@@ -2795,7 +2796,7 @@ export const PolicyPage: React.FC = () => {
                         <span>Estimated New Installment Premium:</span>
                       </span>
                       <span className="font-mono text-gray-900 font-bold">
-                        ${dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
+                        {getCurrencyCode()} {dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -2817,7 +2818,7 @@ export const PolicyPage: React.FC = () => {
                     {dbCalculation && (
                       <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-amber-200/60">
                         <span>Total Payable per Installment (incl. 18% Tax):</span>
-                        <span className="font-mono font-bold text-gray-900">${dbCalculation.newTotalPayable.toLocaleString()}</span>
+                        <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {dbCalculation.newTotalPayable.toLocaleString()}</span>
                       </div>
                     )}
                     <p className="text-[10px] text-amber-700 italic pt-0.5">
@@ -2835,7 +2836,7 @@ export const PolicyPage: React.FC = () => {
                     Payment Frequency Alteration
                   </h4>
                   <p className="text-xs text-gray-600">
-                    Current Mode: <strong>{policyDetail.info.POL_PAY_FREQ}</strong> &bull; Current Installment: <strong>${Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}</strong>
+                    Current Mode: <strong>{policyDetail.info.POL_PAY_FREQ}</strong> &bull; Current Installment: <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}</strong>
                   </p>
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -2860,7 +2861,7 @@ export const PolicyPage: React.FC = () => {
                           <span>New Modal Installment:</span>
                         </span>
                         <span className="font-mono text-gray-900 font-bold">
-                          ${dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
+                          {getCurrencyCode()} {dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -2882,7 +2883,7 @@ export const PolicyPage: React.FC = () => {
                       {dbCalculation && (
                         <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-blue-200/60">
                           <span>Total Payable (incl. Tax):</span>
-                          <span className="font-mono font-bold text-gray-900">${dbCalculation.newTotalPayable.toLocaleString()}</span>
+                          <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {dbCalculation.newTotalPayable.toLocaleString()}</span>
                         </div>
                       )}
                       <p className="text-[10px] text-blue-700 italic pt-0.5">

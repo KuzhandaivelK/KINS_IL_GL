@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { medicalTestPaymentRepository } from '../repositories/medicalTestPaymentRepository';
+import { getCachedCurrencyCode } from '../config/currency';
 
 export const medicalTestPaymentController = {
   async getSummary(_req: Request, res: Response) {
@@ -170,7 +171,7 @@ export const medicalTestPaymentController = {
         message:
           record.PAYMENT_STAGE === 'REJECTED'
             ? `Invoice ${invoiceRefNo} rejected during approval.`
-            : `Invoice ${invoiceRefNo} approved for OMR ${Number(record.TOTAL_PAYABLE).toFixed(2)}.`,
+            : `Invoice ${invoiceRefNo} approved for ${getCachedCurrencyCode()} ${Number(record.TOTAL_PAYABLE).toFixed(2)}.`,
         data: record
       });
     } catch (err: any) {

@@ -1,6 +1,7 @@
 import app from './app';
 import { env } from './config/env';
 import { initializeDatabasePool, closeDatabasePool } from './config/database';
+import { getSystemCurrency } from './config/currency';
 
 async function startServer() {
   try {
@@ -11,6 +12,8 @@ async function startServer() {
     // Attempt to initialize Oracle connection pool
     try {
       await initializeDatabasePool();
+      const sysCurr = await getSystemCurrency(true);
+      console.log(`[Currency] Loaded system currency from STBL_SYS_PARAM: ${sysCurr.code} (${sysCurr.name})`);
     } catch (dbErr: any) {
       console.warn('[Warning] Initial Oracle pool startup failed (server will still start):', dbErr?.message || dbErr);
       console.warn('[Warning] Ensure ORACLE_PASSWORD in backend/.env is correct and Oracle 19c is running.');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import {
@@ -948,11 +949,11 @@ export const ProposalPage: React.FC = () => {
                           </td>
 
                           <td className="py-4 px-4 text-right font-medium text-gray-900 whitespace-nowrap">
-                            ${Number(p.PROP_SUM_ASSURED || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(p.PROP_SUM_ASSURED || 0).toLocaleString()}
                           </td>
 
                           <td className="py-4 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">
-                            ${Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
                             <div className="text-[11px] font-normal text-gray-400">
                               {p.PROP_PAY_FREQ} {p.PROP_MOP ? `• MOP: ${p.PROP_MOP}` : ''}
                             </div>
@@ -1301,7 +1302,7 @@ export const ProposalPage: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Sum Assured ($) <span className="text-red-500">*</span>
+                      Sum Assured ({getCurrencyCode()}) <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -1412,7 +1413,7 @@ export const ProposalPage: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Annual Income ($)
+                      Annual Income ({getCurrencyCode()})
                     </label>
                     <input
                       type="number"
@@ -1696,7 +1697,7 @@ export const ProposalPage: React.FC = () => {
 
                         <div className="flex items-center gap-4">
                           <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider SA ($)</span>
+                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider SA ({getCurrencyCode()})</span>
                             <input
                               type="number"
                               step="any"
@@ -1708,12 +1709,12 @@ export const ProposalPage: React.FC = () => {
 
                           <div>
                             <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate/1k</span>
-                            <span className="text-xs font-mono text-gray-700">${r.PRD_RATE || 0.45}</span>
+                            <span className="text-xs font-mono text-gray-700">{getCurrencyCode()} {r.PRD_RATE || 0.45}</span>
                           </div>
 
                           <div>
                             <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider Premium</span>
-                            <span className="text-sm font-bold text-emerald-600">${r.PRD_PREMIUM}</span>
+                            <span className="text-sm font-bold text-emerald-600">{getCurrencyCode()} {r.PRD_PREMIUM}</span>
                           </div>
 
                           <button
@@ -1818,7 +1819,7 @@ export const ProposalPage: React.FC = () => {
                           >
                             <option value="PERCENTAGE">Percentage (%)</option>
                             <option value="PER_MILLE">Per Mille ($ per 1,000 SA)</option>
-                            <option value="FLAT">Flat Amount ($)</option>
+                            <option value="FLAT">Flat Amount ({getCurrencyCode()})</option>
                           </select>
 
                           <div>
@@ -2099,11 +2100,11 @@ export const ProposalPage: React.FC = () => {
                       <div className="text-xs text-indigo-700 mt-0.5">
                         {tariffRatePer === 1 ? (
                           <>
-                            Fetched Fixed Premium Rate: <strong>${Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()}</strong> (Per 1 Unit &mdash; Rate / RatePer = {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()} / 1)
+                            Fetched Fixed Premium Rate: <strong>{getCurrencyCode()} {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()}</strong> (Per 1 Unit &mdash; Rate / RatePer = {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()} / 1)
                           </>
                         ) : (
                           <>
-                            Fetched Mortality Rate: <strong>${formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per ${tariffRatePer.toLocaleString()} Sum Assured
+                            Fetched Mortality Rate: <strong>{getCurrencyCode()} {formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per ${tariffRatePer.toLocaleString()} Sum Assured
                           </>
                         )}
                       </div>
@@ -2124,12 +2125,12 @@ export const ProposalPage: React.FC = () => {
 
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
                       <span className="text-gray-600">Basic Life Cover Premium</span>
-                      <span className="font-semibold text-gray-900">${formData.premiumSummary.PPS_BASIC_PREMIUM.toLocaleString()}</span>
+                      <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_BASIC_PREMIUM.toLocaleString()}</span>
                     </div>
 
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
                       <span className="text-gray-600">Supplemental Riders Premium (+)</span>
-                      <span className="font-semibold text-gray-900">${formData.premiumSummary.PPS_TOTAL_RIDER_PREMIUM.toLocaleString()}</span>
+                      <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_RIDER_PREMIUM.toLocaleString()}</span>
                     </div>
 
                     <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
@@ -2144,7 +2145,7 @@ export const ProposalPage: React.FC = () => {
 
                     <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
                       <span>Net Annualized Premium</span>
-                      <span>${formData.premiumSummary.PPS_NET_ANNUAL_PREM.toLocaleString()}</span>
+                      <span>{getCurrencyCode()} {formData.premiumSummary.PPS_NET_ANNUAL_PREM.toLocaleString()}</span>
                     </div>
                   </div>
 
@@ -2167,7 +2168,7 @@ export const ProposalPage: React.FC = () => {
 
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-blue-800">Installment Premium:</span>
-                        <span className="font-bold text-blue-900">${formData.premiumSummary.PPS_INSTALLMENT_PREM.toLocaleString()}</span>
+                        <span className="font-bold text-blue-900">{getCurrencyCode()} {formData.premiumSummary.PPS_INSTALLMENT_PREM.toLocaleString()}</span>
                       </div>
                     </div>
 
@@ -2175,7 +2176,7 @@ export const ProposalPage: React.FC = () => {
                       <div className="flex justify-between items-baseline">
                         <span className="text-sm font-bold text-blue-900">Total Payable per Period:</span>
                         <span className="text-3xl font-extrabold text-blue-700">
-                          ${formData.premiumSummary.PPS_TOTAL_PAYABLE.toLocaleString()}
+                          {getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_PAYABLE.toLocaleString()}
                         </span>
                       </div>
                     </div>

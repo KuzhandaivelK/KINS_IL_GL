@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import {
@@ -468,7 +469,7 @@ export const PolicyServicingPage: React.FC = () => {
     setError(null);
     try {
       const res = await policyServicingService.disburseLoan(loanEligibility.polNo, loanRequestAmount, 'Policy Loan Approved');
-      setSuccessMsg(`Loan ${res.loan.LOAN_NO} disbursed for OMR ${loanRequestAmount}! Voucher: ${res.voucherNo}`);
+      setSuccessMsg(`Loan ${res.loan.LOAN_NO} disbursed for ${getCurrencyCode()} ${loanRequestAmount}! Voucher: ${res.voucherNo}`);
       setLoanEligibility(null);
       setLoanPolNo('');
       await loadData();
@@ -570,7 +571,7 @@ export const PolicyServicingPage: React.FC = () => {
             </span>
           </div>
           <p className="mt-2 text-2xl font-black text-navy truncate">
-            OMR {metrics.totalCollected.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {getCurrencyCode()} {metrics.totalCollected.toLocaleString('en-US', { minimumFractionDigits: 2 })}
           </p>
           <span className="text-[11px] text-teal-600 font-semibold">{receipts.length} Total Receipts Issued</span>
         </div>
@@ -594,7 +595,7 @@ export const PolicyServicingPage: React.FC = () => {
             </span>
           </div>
           <p className="mt-2 text-2xl font-black text-purple-700 truncate">
-            OMR {metrics.totalLoanOutstanding.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {getCurrencyCode()} {metrics.totalLoanOutstanding.toLocaleString('en-US', { minimumFractionDigits: 2 })}
           </p>
           <span className="text-[11px] text-slate-400">Principal borrowing asset</span>
         </div>
@@ -715,7 +716,7 @@ export const PolicyServicingPage: React.FC = () => {
                         <th className="py-2.5 px-3">Proposal No</th>
                         <th className="py-2.5 px-3">Assured Life</th>
                         <th className="py-2.5 px-3">Product Plan</th>
-                        <th className="py-2.5 px-3 text-right">Sum Assured (OMR)</th>
+                        <th className="py-2.5 px-3 text-right">Sum Assured ({getCurrencyCode()})</th>
                         <th className="py-2.5 px-3 text-right">Installment Payable</th>
                         <th className="py-2.5 px-3 text-center">FPR Status</th>
                         <th className="py-2.5 px-3 text-right">Action</th>
@@ -731,7 +732,7 @@ export const PolicyServicingPage: React.FC = () => {
                             {Number(p.PROP_SUM_ASSURED).toLocaleString('en-US')}
                           </td>
                           <td className="py-2.5 px-3 text-right font-black text-teal-700">
-                            OMR {Number(p.TOTAL_PAYABLE || 500).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            {getCurrencyCode()} {Number(p.TOTAL_PAYABLE || 500).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
@@ -871,7 +872,7 @@ export const PolicyServicingPage: React.FC = () => {
                           {policySchedule.policy.paidCount} / {policySchedule.policy.totalInstallments}
                         </div>
                         <div className="text-[11px] text-emerald-700 font-mono">
-                          OMR {policySchedule.policy.totalPaidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {policySchedule.policy.totalPaidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </div>
                       </div>
                       <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
@@ -880,7 +881,7 @@ export const PolicyServicingPage: React.FC = () => {
                           {policySchedule.policy.unpaidCount} Remaining
                         </div>
                         <div className="text-[11px] text-amber-700 font-mono">
-                          OMR {policySchedule.policy.totalRemainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {policySchedule.policy.totalRemainingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </div>
                       </div>
                       <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
@@ -889,7 +890,7 @@ export const PolicyServicingPage: React.FC = () => {
                           {policySchedule.policy.nextDueDate || 'ALL PAID'}
                         </div>
                         <div className="text-[11px] text-blue-700">
-                          Inst: OMR {policySchedule.policy.installmentPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          Inst: {getCurrencyCode()} {policySchedule.policy.installmentPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </div>
                       </div>
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
@@ -907,7 +908,7 @@ export const PolicyServicingPage: React.FC = () => {
                             <th className="py-2.5 px-3">Type</th>
                             <th className="py-2.5 px-3">Scheduled Date</th>
                             <th className="py-2.5 px-3">Paid Date</th>
-                            <th className="py-2.5 px-3 text-right">Amount (OMR)</th>
+                            <th className="py-2.5 px-3 text-right">Amount ({getCurrencyCode()})</th>
                             <th className="py-2.5 px-3">Receipt / GL Voucher</th>
                             <th className="py-2.5 px-3 text-center">Status</th>
                             <th className="py-2.5 px-3 text-right">Action</th>
@@ -1031,8 +1032,8 @@ export const PolicyServicingPage: React.FC = () => {
                         <th className="py-2.5 px-3">Life Assured</th>
                         <th className="py-2.5 px-3">Frequency</th>
                         <th className="py-2.5 px-3">Next Due Date</th>
-                        <th className="py-2.5 px-3 text-right">Installment (OMR)</th>
-                        <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
+                        <th className="py-2.5 px-3 text-right">Installment ({getCurrencyCode()})</th>
+                        <th className="py-2.5 px-3 text-right">Total Paid ({getCurrencyCode()})</th>
                         <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
                     </thead>
@@ -1122,7 +1123,7 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Scheduled Date</th>
                       <th className="py-2.5 px-3">Paid Date</th>
                       <th className="py-2.5 px-3">Pay Mode</th>
-                      <th className="py-2.5 px-3 text-right">Total Paid (OMR)</th>
+                      <th className="py-2.5 px-3 text-right">Total Paid ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">GL Voucher</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
                       <th className="py-2.5 px-3 text-right">Actions</th>
@@ -1335,15 +1336,15 @@ export const PolicyServicingPage: React.FC = () => {
                   </div>
                   <div className="p-3 bg-white rounded-xl border border-purple-200">
                     <span className="text-slate-500 font-semibold block">Overdue Premium:</span>
-                    <span className="text-lg font-black text-navy">OMR {reinstatementCalc.overduePremiumTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-lg font-black text-navy">{getCurrencyCode()} {reinstatementCalc.overduePremiumTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div className="p-3 bg-white rounded-xl border border-purple-200">
                     <span className="text-slate-500 font-semibold block">Penalty Interest (8% p.a.):</span>
-                    <span className="text-lg font-black text-amber-700">OMR {reinstatementCalc.penaltyInterest.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-lg font-black text-amber-700">{getCurrencyCode()} {reinstatementCalc.penaltyInterest.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div className="p-3 bg-purple-100 rounded-xl border border-purple-300">
                     <span className="text-purple-800 font-bold block">Total Revival Amount:</span>
-                    <span className="text-lg font-black text-purple-900">OMR {reinstatementCalc.totalPayableToReinstate.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-lg font-black text-purple-900">{getCurrencyCode()} {reinstatementCalc.totalPayableToReinstate.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                   </div>
                 </div>
 
@@ -1403,7 +1404,7 @@ export const PolicyServicingPage: React.FC = () => {
                   <option value="">-- Choose Policy --</option>
                   {policies.map((p) => (
                     <option key={p.POL_NO} value={p.POL_NO}>
-                      {p.POL_NO} - {p.PAS_NAME || 'Assured'} ({p.POL_STATUS}, SA: OMR {Number(p.POL_SUM_ASSURED).toLocaleString('en-US')})
+                      {p.POL_NO} - {p.PAS_NAME || 'Assured'} ({p.POL_STATUS}, SA: {getCurrencyCode()} {Number(p.POL_SUM_ASSURED).toLocaleString('en-US')})
                     </option>
                   ))}
                 </select>
@@ -1454,39 +1455,39 @@ export const PolicyServicingPage: React.FC = () => {
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Total Premiums Paid:</span>
-                        <span className="text-lg font-black text-navy">OMR {surrenderValuation.totalPremiumsPaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-navy">{getCurrencyCode()} {surrenderValuation.totalPremiumsPaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Guaranteed SV (GSV):</span>
-                        <span className="text-lg font-black text-slate-700">OMR {surrenderValuation.guaranteedSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-slate-700">{getCurrencyCode()} {surrenderValuation.guaranteedSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Special SV (SSV):</span>
-                        <span className="text-lg font-black text-slate-700">OMR {surrenderValuation.specialSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-slate-700">{getCurrencyCode()} {surrenderValuation.specialSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                     </div>
 
                     <div className="p-4 bg-white rounded-xl border border-slate-200 text-xs space-y-1.5">
                       <div className="flex justify-between font-bold text-slate-700">
                         <span>Gross Surrender Cash Value (max of GSV, SSV):</span>
-                        <span>OMR {surrenderValuation.grossSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span>{getCurrencyCode()} {surrenderValuation.grossSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       {surrenderValuation.outstandingLoanPrincipal > 0 && (
                         <div className="flex justify-between font-semibold text-red-600">
                           <span>Less: Outstanding Policy Loan Principal:</span>
-                          <span>- OMR {surrenderValuation.outstandingLoanPrincipal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span>- {getCurrencyCode()} {surrenderValuation.outstandingLoanPrincipal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                         </div>
                       )}
                       {surrenderValuation.accruedLoanInterest > 0 && (
                         <div className="flex justify-between font-semibold text-red-600">
                           <span>Less: Accrued Policy Loan Interest:</span>
-                          <span>- OMR {surrenderValuation.accruedLoanInterest.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span>- {getCurrencyCode()} {surrenderValuation.accruedLoanInterest.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                         </div>
                       )}
                       <div className="flex justify-between text-sm font-black text-navy pt-2 border-t border-slate-200">
                         <span>Net Payable Surrender Value:</span>
                         <span className="text-teal-700 font-black">
-                          OMR {surrenderValuation.netPayableSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {surrenderValuation.netPayableSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     </div>
@@ -1519,8 +1520,8 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Surrender No</th>
                       <th className="py-2.5 px-3">Policy No</th>
                       <th className="py-2.5 px-3">Customer</th>
-                      <th className="py-2.5 px-3 text-right">Gross SV (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Net Payable (OMR)</th>
+                      <th className="py-2.5 px-3 text-right">Gross SV ({getCurrencyCode()})</th>
+                      <th className="py-2.5 px-3 text-right">Net Payable ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
                       <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
@@ -1620,10 +1621,10 @@ export const PolicyServicingPage: React.FC = () => {
                             <td className="py-2.5 px-3 font-semibold text-slate-800">{m.PAS_NAME || 'Assured'}</td>
                             <td className="py-2.5 px-3 font-mono font-bold text-teal-700">{m.MATURITY_DATE}</td>
                             <td className="py-2.5 px-3 text-right font-black text-slate-800">
-                              OMR {Number(m.POL_SUM_ASSURED).toLocaleString('en-US')}
+                              {getCurrencyCode()} {Number(m.POL_SUM_ASSURED).toLocaleString('en-US')}
                             </td>
                             <td className="py-2.5 px-3 text-right font-black text-emerald-700">
-                              OMR {estTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                              {getCurrencyCode()} {estTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                             </td>
                             <td className="py-2.5 px-3 text-right">
                               <button
@@ -1657,7 +1658,7 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Policy No</th>
                       <th className="py-2.5 px-3 text-right">Basic SA</th>
                       <th className="py-2.5 px-3 text-right">Vested Bonus</th>
-                      <th className="py-2.5 px-3 text-right">Net Paid (OMR)</th>
+                      <th className="py-2.5 px-3 text-right">Net Paid ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
                       <th className="py-2.5 px-3 text-center">Voucher</th>
                     </tr>
@@ -1773,25 +1774,25 @@ export const PolicyServicingPage: React.FC = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Surrender Cash Value:</span>
-                        <span className="text-lg font-black text-navy">OMR {loanEligibility.currentSurrenderValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-navy">{getCurrencyCode()} {loanEligibility.currentSurrenderValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Max Limit (80%):</span>
-                        <span className="text-lg font-black text-purple-700">OMR {loanEligibility.maxEligibleLoanAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-purple-700">{getCurrencyCode()} {loanEligibility.maxEligibleLoanAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
                         <span className="text-slate-400 font-semibold block">Existing Loan:</span>
-                        <span className="text-lg font-black text-slate-700">OMR {loanEligibility.existingLoanPrincipal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-slate-700">{getCurrencyCode()} {loanEligibility.existingLoanPrincipal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
                         <span className="text-emerald-800 font-bold block">Available to Borrow:</span>
-                        <span className="text-lg font-black text-emerald-900">OMR {loanEligibility.netAvailableLoanAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-lg font-black text-emerald-900">{getCurrencyCode()} {loanEligibility.netAvailableLoanAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-purple-200">
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-slate-700">Loan Amount to Disburse (OMR):</span>
+                        <span className="text-xs font-bold text-slate-700">Loan Amount to Disburse ({getCurrencyCode()}):</span>
                         <input
                           type="number"
                           step="100"
@@ -1831,8 +1832,8 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Loan No</th>
                       <th className="py-2.5 px-3">Policy No</th>
                       <th className="py-2.5 px-3">Borrower</th>
-                      <th className="py-2.5 px-3 text-right">Disbursed (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Outstanding (OMR)</th>
+                      <th className="py-2.5 px-3 text-right">Disbursed ({getCurrencyCode()})</th>
+                      <th className="py-2.5 px-3 text-right">Outstanding ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
                       <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
@@ -1942,7 +1943,7 @@ export const PolicyServicingPage: React.FC = () => {
                   <th className="py-2.5 px-3">Source Ref</th>
                   <th className="py-2.5 px-3">GL Account</th>
                   <th className="py-2.5 px-3 text-center">DR / CR</th>
-                  <th className="py-2.5 px-3 text-right">Amount (OMR)</th>
+                  <th className="py-2.5 px-3 text-right">Amount ({getCurrencyCode()})</th>
                   <th className="py-2.5 px-3">Narration</th>
                 </tr>
               </thead>
@@ -2009,7 +2010,7 @@ export const PolicyServicingPage: React.FC = () => {
               <div className="p-3 bg-teal-50 rounded-xl border border-teal-200">
                 <span className="text-slate-500 font-bold block">First Premium Installment Amount:</span>
                 <span className="text-xl font-black text-teal-800">
-                  OMR {Number(fprModalProp.TOTAL_PAYABLE || 500).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {getCurrencyCode()} {Number(fprModalProp.TOTAL_PAYABLE || 500).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
                 <span className="text-[10px] text-teal-700 block mt-0.5">Assured Life: {fprModalProp.PAS_NAME || 'Assured'}</span>
               </div>
@@ -2113,7 +2114,7 @@ export const PolicyServicingPage: React.FC = () => {
               <div className="p-3 bg-blue-50 rounded-xl border border-blue-200">
                 <span className="text-slate-500 font-bold block">Renewal Installment Amount:</span>
                 <span className="text-xl font-black text-blue-800">
-                  OMR {Number(rprModalPol.TOTAL_PAYABLE || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {getCurrencyCode()} {Number(rprModalPol.TOTAL_PAYABLE || 300).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
                 <span className="text-[10px] text-blue-700 block mt-0.5">Policyholder: {rprModalPol.PAS_NAME || 'Assured'}</span>
               </div>
@@ -2243,7 +2244,7 @@ export const PolicyServicingPage: React.FC = () => {
               <span className={`text-2xl font-black font-mono ${
                 selectedReceipt.STATUS === 'REVERSED' ? 'text-red-700 line-through' : 'text-teal-800'
               }`}>
-                OMR {Number(selectedReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {getCurrencyCode()} {Number(selectedReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </span>
             </div>
 
@@ -2277,7 +2278,7 @@ export const PolicyServicingPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-indigo-800">
-                  Total Commission: <strong>OMR {Number(autoCommissionInfo.commission.TOTAL_COMM_AMOUNT).toFixed(3)}</strong>{' '}
+                  Total Commission: <strong>{getCurrencyCode()} {Number(autoCommissionInfo.commission.TOTAL_COMM_AMOUNT).toFixed(3)}</strong>{' '}
                   (Direct: {Number(autoCommissionInfo.commission.DIRECT_COMM_AMOUNT).toFixed(3)} | ORC: {Number(autoCommissionInfo.commission.OVERRIDE_COMM_AMOUNT).toFixed(3)})
                 </div>
                 {Array.isArray(autoCommissionInfo.glEntries) && autoCommissionInfo.glEntries.length > 0 && (
@@ -2383,7 +2384,7 @@ export const PolicyServicingPage: React.FC = () => {
               <div className="flex justify-between">
                 <span className="text-slate-600 font-semibold">Amount to Reverse:</span>
                 <span className="font-mono font-black text-red-700">
-                  OMR {Number(reverseModalReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {getCurrencyCode()} {Number(reverseModalReceipt.TOTAL_PAID).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -2458,12 +2459,12 @@ export const PolicyServicingPage: React.FC = () => {
               <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
                 <span className="text-slate-500 font-bold block">Current Outstanding Principal:</span>
                 <span className="text-xl font-black text-purple-900">
-                  OMR {Number(repayModalLoan.OUTSTANDING_PRINCIPAL).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {getCurrencyCode()} {Number(repayModalLoan.OUTSTANDING_PRINCIPAL).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Principal Repayment (OMR) *</label>
+                <label className="block font-bold text-slate-700 mb-1">Principal Repayment ({getCurrencyCode()}) *</label>
                 <input
                   type="number"
                   step="50"
@@ -2475,7 +2476,7 @@ export const PolicyServicingPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Interest Payment (OMR)</label>
+                <label className="block font-bold text-slate-700 mb-1">Interest Payment ({getCurrencyCode()})</label>
                 <input
                   type="number"
                   step="10"

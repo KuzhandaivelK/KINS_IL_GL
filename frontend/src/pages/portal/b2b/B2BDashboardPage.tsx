@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getCurrencyCode } from '../../../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -260,7 +261,7 @@ export const B2BDashboardPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-3">
             <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              {org?.PARTNER_TYPE || 'PARTNER'} &bull; {org?.COUNTRY_CODE || 'OM'} ({org?.CURRENCY_CODE || 'USD'})
+              {org?.PARTNER_TYPE || 'PARTNER'} &bull; {org?.COUNTRY_CODE || 'OM'} ({org?.CURRENCY_CODE || getCurrencyCode()})
             </span>
             <button type="button" onClick={loadAll} className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -339,7 +340,7 @@ export const B2BDashboardPage: React.FC = () => {
                     <TrendingUp className="w-4 h-4 text-indigo-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-gray-900 font-mono mt-1">
-                    ${Number(kpis.totalBusinessGenerated || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(kpis.totalBusinessGenerated || 0).toLocaleString()}
                   </div>
                   <div className="text-[11px] text-gray-500">{kpis.totalPoliciesIssued || 0} Policies Issued ({kpis.inForcePolicies || 0} In-Force)</div>
                 </div>
@@ -349,7 +350,7 @@ export const B2BDashboardPage: React.FC = () => {
                     <DollarSign className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-emerald-700 font-mono mt-1">
-                    ${Number(kpis.totalPremiumCollected || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(kpis.totalPremiumCollected || 0).toLocaleString()}
                   </div>
                   <div className="text-[11px] text-gray-500">Renewal Book: ${Number(kpis.renewalBusiness || 0).toLocaleString()}/yr</div>
                 </div>
@@ -359,7 +360,7 @@ export const B2BDashboardPage: React.FC = () => {
                     <Percent className="w-4 h-4 text-purple-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-purple-700 font-mono mt-1">
-                    ${Number(kpis.commissionPayable || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(kpis.commissionPayable || 0).toLocaleString()}
                   </div>
                   <div className="text-[11px] text-gray-500">Pending Proposals: {kpis.pendingProposals || 0} &bull; Approvals: {kpis.pendingApprovals || 0}</div>
                 </div>
@@ -390,7 +391,7 @@ export const B2BDashboardPage: React.FC = () => {
                         <tr key={p.POL_NO}>
                           <td className="py-2 px-2 font-mono font-bold text-indigo-700">{p.POL_NO}</td>
                           <td className="py-2 px-2">{p.PAS_NAME || '-'}</td>
-                          <td className="py-2 px-2 text-right font-mono">${Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
+                          <td className="py-2 px-2 text-right font-mono">{getCurrencyCode()} {Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
                           <td className="py-2 px-2"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{p.POL_STATUS}</span></td>
                         </tr>
                       ))}
@@ -418,7 +419,7 @@ export const B2BDashboardPage: React.FC = () => {
                             <td className="py-2 px-2 font-mono font-bold text-purple-700">{c.COMM_NO}</td>
                             <td className="py-2 px-2 font-mono">{c.POL_NO}</td>
                             <td className="py-2 px-2">{c.PREM_TYPE}</td>
-                            <td className="py-2 px-2 text-right font-mono font-bold text-emerald-700">${Number(c.TOTAL_COMM_AMOUNT || 0).toLocaleString()}</td>
+                            <td className="py-2 px-2 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {Number(c.TOTAL_COMM_AMOUNT || 0).toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -479,7 +480,7 @@ export const B2BDashboardPage: React.FC = () => {
                         <td className="py-2.5 px-3 font-mono font-bold text-indigo-700">{p.POL_NO}</td>
                         <td className="py-2.5 px-3">{p.PAS_NAME}</td>
                         <td className="py-2.5 px-3">{p.PROD_NAME}</td>
-                        <td className="py-2.5 px-3 text-right font-mono">${Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
+                        <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
                         <td className="py-2.5 px-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{p.POL_STATUS}</span></td>
                         <td className="py-2.5 px-3 text-right">
                           <button
@@ -548,7 +549,7 @@ export const B2BDashboardPage: React.FC = () => {
                       <td className="py-2.5 px-4 font-mono font-bold text-indigo-700">{pr.PROP_NO}</td>
                       <td className="py-2.5 px-4">{pr.PAS_NAME || '-'}</td>
                       <td className="py-2.5 px-4">{pr.PROD_NAME}</td>
-                      <td className="py-2.5 px-4 text-right font-mono">${Number(pr.SUM_ASSURED || 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-4 text-right font-mono">{getCurrencyCode()} {Number(pr.SUM_ASSURED || 0).toLocaleString()}</td>
                       <td className="py-2.5 px-4"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">{pr.PROP_STATUS}</span></td>
                     </tr>
                   ))}
@@ -613,8 +614,8 @@ export const B2BDashboardPage: React.FC = () => {
                       <td className="py-2.5 px-4 font-mono">{c.POL_NO}</td>
                       <td className="py-2.5 px-4">{c.PREM_TYPE}</td>
                       <td className="py-2.5 px-4 font-mono">{c.CALC_DATE}</td>
-                      <td className="py-2.5 px-4 text-right font-mono">${Number(c.PREMIUM_AMOUNT || 0).toLocaleString()}</td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">${Number(c.TOTAL_COMM_AMOUNT || 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-4 text-right font-mono">{getCurrencyCode()} {Number(c.PREMIUM_AMOUNT || 0).toLocaleString()}</td>
+                      <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {Number(c.TOTAL_COMM_AMOUNT || 0).toLocaleString()}</td>
                       <td className="py-2.5 px-4">{c.STATUS}</td>
                     </tr>
                   ))}

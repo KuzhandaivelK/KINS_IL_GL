@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   GitBranch,
   Plus,
@@ -879,7 +880,7 @@ export const WorkflowPage: React.FC = () => {
               {formData.WF_ALLOW_AUTO_APPROVAL_YN === 'Y' && (
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">
-                    Max STP Limit ($):
+                    Max STP Limit ({getCurrencyCode()}):
                   </span>
                   <input
                     type="number"
@@ -1078,7 +1079,7 @@ export const WorkflowPage: React.FC = () => {
                     {/* Min Financial Threshold */}
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                        Min Amount Threshold ($)
+                        Min Amount Threshold ({getCurrencyCode()})
                       </label>
                       <input
                         type="number"
@@ -1093,7 +1094,7 @@ export const WorkflowPage: React.FC = () => {
                     {/* Max Financial Threshold */}
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                        Max Amount Limit ($)
+                        Max Amount Limit ({getCurrencyCode()})
                       </label>
                       <input
                         type="number"

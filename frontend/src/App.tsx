@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { initSystemCurrency } from './utils/currency';
 import { AuthProvider } from './hooks/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
@@ -37,6 +38,10 @@ import { PartnerOrganizationsPage } from './pages/portal/admin/PartnerOrganizati
 import { MedicalTestPaymentPage } from './pages/MedicalTestPaymentPage';
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    initSystemCurrency();
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>

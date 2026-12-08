@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { getSystemCurrency } from '../config/currency';
 import {
   RiTreatyMasterRecord,
   RiTreatyLayerRecord,
@@ -111,7 +112,7 @@ export const reinsuranceRepository = {
             treatyYear: Number(payload.treatyYear),
             effectiveFrom: payload.effectiveFrom,
             effectiveTo: payload.effectiveTo,
-            currencyCode: payload.currencyCode || 'OMR',
+            currencyCode: payload.currencyCode || (await getSystemCurrency()).code,
             treatyStatus: payload.treatyStatus || 'ACTIVE',
             remarks: payload.remarks || null,
             appUser: user
@@ -142,7 +143,7 @@ export const reinsuranceRepository = {
             treatyYear: Number(payload.treatyYear),
             effectiveFrom: payload.effectiveFrom,
             effectiveTo: payload.effectiveTo,
-            currencyCode: payload.currencyCode || 'OMR',
+            currencyCode: payload.currencyCode || (await getSystemCurrency()).code,
             treatyStatus: payload.treatyStatus || 'ACTIVE',
             remarks: payload.remarks || null,
             appUser: user,

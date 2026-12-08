@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   Building2,
   Download,
@@ -550,7 +551,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-extrabold text-emerald-700 font-mono mt-1">
-            ${dueSummary.totalDueAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {getCurrencyCode()} {dueSummary.totalDueAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-[11px] text-gray-500 mt-0.5">Installments ready for bulk deduction</div>
         </div>
@@ -562,7 +563,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
           </div>
           <div className="text-2xl font-extrabold text-indigo-700 mt-1">{batches.length}</div>
           <div className="text-[11px] text-gray-500 mt-0.5">
-            Covered SA: ${dueSummary.totalSumAssured.toLocaleString()}
+            Covered SA: {getCurrencyCode()} {dueSummary.totalSumAssured.toLocaleString()}
           </div>
         </div>
       </div>
@@ -630,7 +631,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                   Payroll: <strong className="font-mono">{lastBatchResult.batch.PAYROLL_CODE}</strong> &bull; Collected:{' '}
                   <strong>{lastBatchResult.batch.SUCCESS_ROWS}</strong> &bull; Failed:{' '}
                   <strong>{lastBatchResult.batch.FAILED_ROWS}</strong> &bull; Total Amount:{' '}
-                  <strong className="font-mono">${Number(lastBatchResult.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}</strong>
+                  <strong className="font-mono">{getCurrencyCode()} {Number(lastBatchResult.batch.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString()}</strong>
                 </p>
               </div>
             </div>
@@ -676,7 +677,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                     <td className="py-2 px-3 text-gray-800">{it.INSURED_NAME || '-'}</td>
                     <td className="py-2 px-3 font-mono text-gray-600">{it.DUE_DATE || '-'}</td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">
-                      ${Number(it.PAID_AMOUNT || 0).toLocaleString()}
+                      {getCurrencyCode()} {Number(it.PAID_AMOUNT || 0).toLocaleString()}
                     </td>
                     <td className="py-2 px-3 font-mono text-blue-700">{it.RECEIPT_NO || '-'}</td>
                     <td className="py-2 px-3 font-mono text-indigo-700">{it.GL_VOUCHER_NO || '-'}</td>
@@ -718,7 +719,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
               </div>
               <div className="text-xs font-bold text-blue-900 bg-white px-3 py-1.5 rounded-lg border border-blue-200">
                 Selected: <span className="text-blue-700">{selectedDueRows.length}</span> policy(ies) &bull; Total:{' '}
-                <span className="font-mono text-emerald-700">${selectedTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <span className="font-mono text-emerald-700">{getCurrencyCode()} {selectedTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
 
@@ -893,7 +894,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                             )}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700">
-                            ${Number(r.INSTALLMENT_PREM || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {getCurrencyCode()} {Number(r.INSTALLMENT_PREM || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </td>
                           <td className="py-3 px-3 text-center">
                             {r.DUE_STATUS === 'PAID' && (
@@ -1132,10 +1133,10 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                         <td className="py-2.5 px-3 text-gray-800">{vr.insuredName || '-'}</td>
                         <td className="py-2.5 px-3 font-mono text-gray-700">{vr.dueDate || '-'}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-gray-700">
-                          ${Number(vr.expectedAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {Number(vr.expectedAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900">
-                          ${Number(vr.paidAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {Number(vr.paidAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-gray-600">{vr.paidDate}</td>
                         <td className="py-2.5 px-3">
@@ -1228,7 +1229,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                         <span className="text-gray-400"> (of {b.TOTAL_ROWS})</span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                        ${Number(b.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {Number(b.TOTAL_COLLECTED_AMOUNT || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span
@@ -1337,7 +1338,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                       <td className="py-2.5 px-3 text-gray-800">{it.INSURED_NAME || '-'}</td>
                       <td className="py-2.5 px-3 font-mono text-gray-600">{it.DUE_DATE || '-'}</td>
                       <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">
-                        ${Number(it.PAID_AMOUNT || 0).toLocaleString()}
+                        {getCurrencyCode()} {Number(it.PAID_AMOUNT || 0).toLocaleString()}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-blue-700">{it.RECEIPT_NO || '-'}</td>
                       <td className="py-2.5 px-3 font-mono text-indigo-700">{it.GL_VOUCHER_NO || '-'}</td>
@@ -1461,7 +1462,7 @@ export const BulkPayrollCollectionPanel: React.FC<BulkPayrollCollectionPanelProp
                           <td className="py-2 px-3 text-gray-800">{p.PAS_NAME || '-'}</td>
                           <td className="py-2 px-3 font-mono text-indigo-700">{p.PAS_PAYROLL_CODE || '-'}</td>
                           <td className="py-2 px-3 text-right font-mono font-semibold text-gray-900">
-                            ${Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
+                            {getCurrencyCode()} {Number(p.TOTAL_PAYABLE || 0).toLocaleString()}
                           </td>
                         </tr>
                       );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getCurrencyCode } from '../../utils/currency';
 import {
   GitCompare,
   FilePlus2,
@@ -115,7 +116,7 @@ export const B2CProductComparePanel: React.FC<{
           </select>
         </div>
         <div>
-          <label className="block font-bold text-gray-600 mb-1">Sum Assured ($)</label>
+          <label className="block font-bold text-gray-600 mb-1">Sum Assured ({getCurrencyCode()})</label>
           <input type="number" step={10000} value={sumAssured} onChange={e => setSumAssured(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg font-mono" />
         </div>
         <div>
@@ -138,10 +139,10 @@ export const B2CProductComparePanel: React.FC<{
               {r.available ? (
                 <>
                   <div className="flex justify-between"><span>Base Tariff Rate:</span><strong className="font-mono">{r.baseRate} / {r.ratePer || 1000}</strong></div>
-                  <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">${Number(r.netAnnualPremium || 0).toLocaleString()}</strong></div>
+                  <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">{getCurrencyCode()} {Number(r.netAnnualPremium || 0).toLocaleString()}</strong></div>
                   <div className="flex justify-between text-sm pt-2 border-t border-blue-200">
                     <span className="font-bold">Installment:</span>
-                    <strong className="font-mono text-emerald-700">${Number(r.totalPayable || 0).toLocaleString()}</strong>
+                    <strong className="font-mono text-emerald-700">{getCurrencyCode()} {Number(r.totalPayable || 0).toLocaleString()}</strong>
                   </div>
                   <button
                     type="button"
@@ -250,7 +251,7 @@ export const B2COnlineProposalPanel: React.FC<{
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
+            <label className="block font-bold text-gray-700 mb-1">Sum Assured ({getCurrencyCode()})</label>
             <input type="number" min={10000} step={10000} value={sumAssured} onChange={e => setSumAssured(Number(e.target.value))} className="w-full px-2 py-2 border border-gray-300 rounded-lg font-mono" />
           </div>
           <div>
@@ -273,7 +274,7 @@ export const B2COnlineProposalPanel: React.FC<{
             <input type="text" value={occupation} onChange={e => setOccupation(e.target.value)} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg" />
           </div>
           <div>
-            <label className="block font-bold text-gray-700 mb-1">Annual Income ($)</label>
+            <label className="block font-bold text-gray-700 mb-1">Annual Income ({getCurrencyCode()})</label>
             <input type="number" value={annualIncome} onChange={e => setAnnualIncome(Number(e.target.value))} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg font-mono" />
           </div>
         </div>
@@ -343,8 +344,8 @@ export const B2COnlineProposalPanel: React.FC<{
                   <tr key={pr.PROP_NO} className="hover:bg-blue-50/20">
                     <td className="py-2.5 px-3 font-mono font-bold text-blue-700">{pr.PROP_NO}</td>
                     <td className="py-2.5 px-3">{pr.PROD_NAME}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">${Number(pr.SUM_ASSURED || 0).toLocaleString()}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">${Number(pr.TOTAL_PAYABLE || 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(pr.SUM_ASSURED || 0).toLocaleString()}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {Number(pr.TOTAL_PAYABLE || 0).toLocaleString()}</td>
                     <td className="py-2.5 px-3 text-center">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">{pr.PROP_STATUS}</span>
                       <span className="block text-[10px] text-gray-500 mt-0.5">FPR: {pr.FPR_STATUS || 'PENDING'}</span>
@@ -427,7 +428,7 @@ export const B2CUlipPanel: React.FC<{ onSuccess: (m: string) => void; onError: (
         <div className="bg-white p-4 rounded-xl border border-gray-200">
           <div className="text-xs text-gray-500">Total ULIP Fund Value [Sample]</div>
           <div className="text-2xl font-extrabold font-mono text-blue-700 mt-1">
-            ${Number(ulip?.summary?.totalFundValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {getCurrencyCode()} {Number(ulip?.summary?.totalFundValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-gray-200">
@@ -462,8 +463,8 @@ export const B2CUlipPanel: React.FC<{ onSuccess: (m: string) => void; onError: (
                   <td className="py-2 px-3 font-mono font-bold text-blue-700">{h.POL_NO}</td>
                   <td className="py-2 px-3"><div className="font-bold">{h.FUND_CODE}</div><div className="text-[10px] text-gray-500">{h.FUND_NAME}</div></td>
                   <td className="py-2 px-3 text-right font-mono">{Number(h.UNITS_HELD).toLocaleString()}</td>
-                  <td className="py-2 px-3 text-right font-mono">${Number(h.CURRENT_NAV).toFixed(4)}</td>
-                  <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">${Number(h.MARKET_VALUE).toLocaleString()}</td>
+                  <td className="py-2 px-3 text-right font-mono">{getCurrencyCode()} {Number(h.CURRENT_NAV).toFixed(4)}</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {Number(h.MARKET_VALUE).toLocaleString()}</td>
                   <td className="py-2 px-3 text-right font-mono font-semibold">{h.ALLOCATION_PCT}%</td>
                 </tr>
               ))}
@@ -599,7 +600,7 @@ export const PortalClaimsAndDocsPanel: React.FC<{
           </div>
           <input type="text" required placeholder="Intimant Full Name *" value={intimantName} onChange={e => setIntimantName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
           <input type="text" required placeholder="Cause of Loss / Clinical Reason *" value={causeOfLoss} onChange={e => setCauseOfLoss(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
-          <input type="number" min={1} required value={claimedAmount} onChange={e => setClaimedAmount(Number(e.target.value))} placeholder="Claimed Amount ($)" className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
+          <input type="number" min={1} required value={claimedAmount} onChange={e => setClaimedAmount(Number(e.target.value))} placeholder="Claimed Amount ({getCurrencyCode()})" className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
           <button type="submit" disabled={submitting} className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold">
             {submitting ? 'Filing Claim...' : 'Intimate Claim'}
           </button>
@@ -628,7 +629,7 @@ export const PortalClaimsAndDocsPanel: React.FC<{
                     <td className="py-2 px-3 font-mono">{c.POL_NO}</td>
                     <td className="py-2 px-3">{c.CLAIM_TYPE}</td>
                     <td className="py-2 px-3 font-mono">{c.INTIMATION_DATE}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold">${Number(c.CLAIMED_AMOUNT || 0).toLocaleString()}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold">{getCurrencyCode()} {Number(c.CLAIMED_AMOUNT || 0).toLocaleString()}</td>
                     <td className="py-2 px-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">{c.CLAIM_STATUS}</span></td>
                   </tr>
                 ))
@@ -755,7 +756,7 @@ export const B2CPaymentCheckoutModal: React.FC<{
         <div className="p-5 space-y-4 text-xs">
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex justify-between items-center">
             <span className="font-bold text-emerald-900">Amount Due:</span>
-            <span className="text-xl font-extrabold font-mono text-emerald-700">${Number(target.amount || 0).toLocaleString()}</span>
+            <span className="text-xl font-extrabold font-mono text-emerald-700">{getCurrencyCode()} {Number(target.amount || 0).toLocaleString()}</span>
           </div>
           <div>
             <label className="block font-bold text-gray-700 mb-1">Payment Method</label>
@@ -811,17 +812,17 @@ export const B2CPolicyScheduleModal: React.FC<{ detail: any; onClose: () => void
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
           <div><span className="text-gray-500 block">Life Assured</span><strong>{detail.assured?.PAS_NAME}</strong></div>
           <div><span className="text-gray-500 block">Product</span><strong>{detail.info?.PROD_NAME || detail.info?.POL_PROD_CODE}</strong></div>
-          <div><span className="text-gray-500 block">Sum Assured</span><strong className="font-mono">${Number(detail.info?.POL_SUM_ASSURED || 0).toLocaleString()}</strong></div>
+          <div><span className="text-gray-500 block">Sum Assured</span><strong className="font-mono">{getCurrencyCode()} {Number(detail.info?.POL_SUM_ASSURED || 0).toLocaleString()}</strong></div>
           <div><span className="text-gray-500 block">Inception Date</span><strong className="font-mono">{detail.info?.POL_INCEPTION_DATE}</strong></div>
           <div><span className="text-gray-500 block">Maturity Date</span><strong className="font-mono">{detail.info?.POL_MATURITY_DATE}</strong></div>
-          <div><span className="text-gray-500 block">Installment Premium</span><strong className="font-mono text-emerald-700">${Number(detail.premiumSummary?.PPS_TOTAL_PAYABLE || 0).toLocaleString()}</strong></div>
+          <div><span className="text-gray-500 block">Installment Premium</span><strong className="font-mono text-emerald-700">{getCurrencyCode()} {Number(detail.premiumSummary?.PPS_TOTAL_PAYABLE || 0).toLocaleString()}</strong></div>
         </div>
         {(detail.riders || []).length > 0 && (
           <div>
             <div className="font-bold text-gray-800 uppercase mb-1">Attached Supplementary Riders</div>
             <table className="w-full border border-gray-200">
               <thead className="bg-gray-100"><tr><th className="p-2 text-left">Rider</th><th className="p-2 text-right">Sum Assured</th><th className="p-2 text-right">Premium</th></tr></thead>
-              <tbody>{detail.riders.map((r: any, i: number) => <tr key={i} className="border-t"><td className="p-2">{r.PRD_RIDER_NAME}</td><td className="p-2 text-right font-mono">${Number(r.PRD_SUM_ASSURED).toLocaleString()}</td><td className="p-2 text-right font-mono">${Number(r.PRD_PREMIUM).toLocaleString()}</td></tr>)}</tbody>
+              <tbody>{detail.riders.map((r: any, i: number) => <tr key={i} className="border-t"><td className="p-2">{r.PRD_RIDER_NAME}</td><td className="p-2 text-right font-mono">{getCurrencyCode()} {Number(r.PRD_SUM_ASSURED).toLocaleString()}</td><td className="p-2 text-right font-mono">{getCurrencyCode()} {Number(r.PRD_PREMIUM).toLocaleString()}</td></tr>)}</tbody>
             </table>
           </div>
         )}

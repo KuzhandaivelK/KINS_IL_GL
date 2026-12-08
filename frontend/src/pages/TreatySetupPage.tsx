@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import {
   Layers,
@@ -30,7 +31,7 @@ export const TreatySetupPage: React.FC = () => {
     treatyYear: new Date().getFullYear(),
     effectiveFrom: `${new Date().getFullYear()}-01-01`,
     effectiveTo: `${new Date().getFullYear()}-12-31`,
-    currencyCode: 'OMR',
+    currencyCode: getCurrencyCode(),
     treatyStatus: 'ACTIVE' as 'DRAFT' | 'ACTIVE' | 'EXPIRED',
     remarks: '',
     layers: [
@@ -66,7 +67,7 @@ export const TreatySetupPage: React.FC = () => {
       treatyYear: new Date().getFullYear(),
       effectiveFrom: `${new Date().getFullYear()}-01-01`,
       effectiveTo: `${new Date().getFullYear()}-12-31`,
-      currencyCode: 'OMR',
+      currencyCode: getCurrencyCode(),
       treatyStatus: 'ACTIVE',
       remarks: '',
       layers: [
@@ -390,7 +391,7 @@ export const TreatySetupPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500">Limit (OMR)</label>
+                    <label className="block text-[10px] font-bold text-slate-500">Limit ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="1000"

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { ChevronDown, ChevronRight, Users, FileText, GitBranch } from 'lucide-react';
 
 const fmt = (val: any, decimals = 2) =>
@@ -22,15 +23,15 @@ export const AgentCommissionStatementView: React.FC<{ data: any }> = ({ data }) 
         </div>
         <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-emerald-700">Direct Commission</div>
-          <div className="text-xl font-extrabold font-mono text-emerald-700 mt-1">${fmt(summary.totalDirectCommission)}</div>
+          <div className="text-xl font-extrabold font-mono text-emerald-700 mt-1">{getCurrencyCode()} {fmt(summary.totalDirectCommission)}</div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-purple-700">Hierarchy Override</div>
-          <div className="text-xl font-extrabold font-mono text-purple-700 mt-1">${fmt(summary.totalOverrideCommission)}</div>
+          <div className="text-xl font-extrabold font-mono text-purple-700 mt-1">{getCurrencyCode()} {fmt(summary.totalOverrideCommission)}</div>
         </div>
         <div className="bg-indigo-950 text-white p-4 rounded-xl shadow-2xs lg:col-span-2">
           <div className="text-[11px] font-semibold text-indigo-300">Grand Total Agent Commission Statement</div>
-          <div className="text-2xl font-extrabold font-mono text-cyan-300 mt-1">${fmt(summary.grandTotalCommission)}</div>
+          <div className="text-2xl font-extrabold font-mono text-cyan-300 mt-1">{getCurrencyCode()} {fmt(summary.grandTotalCommission)}</div>
           <div className="text-[11px] text-indigo-200">Source: Agency Commission Ledger</div>
         </div>
       </div>
@@ -93,9 +94,9 @@ export const AgentCommissionStatementView: React.FC<{ data: any }> = ({ data }) 
                             {ag.DIRECT_POLICIES}D / {ag.OVERRIDE_POLICIES}O
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold text-emerald-700">${fmt(ag.DIRECT_COMM_AMOUNT)}</td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold text-purple-700">${fmt(ag.OVERRIDE_COMM_AMOUNT)}</td>
-                        <td className="py-3 px-3 text-right font-mono font-extrabold text-slate-900">${fmt(ag.TOTAL_COMM_AMOUNT)}</td>
+                        <td className="py-3 px-3 text-right font-mono font-semibold text-emerald-700">{getCurrencyCode()} {fmt(ag.DIRECT_COMM_AMOUNT)}</td>
+                        <td className="py-3 px-3 text-right font-mono font-semibold text-purple-700">{getCurrencyCode()} {fmt(ag.OVERRIDE_COMM_AMOUNT)}</td>
+                        <td className="py-3 px-3 text-right font-mono font-extrabold text-slate-900">{getCurrencyCode()} {fmt(ag.TOTAL_COMM_AMOUNT)}</td>
                       </tr>
                       {isOpen && (
                         <tr>
@@ -140,9 +141,9 @@ export const AgentCommissionStatementView: React.FC<{ data: any }> = ({ data }) 
                                         {e.IS_OVERRIDE_YN === 'Y' ? 'OVERRIDE' : 'DIRECT'}
                                       </span>
                                     </td>
-                                    <td className="py-1.5 px-2.5 text-right font-mono">${fmt(e.BASE_PREMIUM)}</td>
+                                    <td className="py-1.5 px-2.5 text-right font-mono">{getCurrencyCode()} {fmt(e.BASE_PREMIUM)}</td>
                                     <td className="py-1.5 px-2.5 text-right font-mono font-bold">{e.COMM_PCT}%</td>
-                                    <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">${fmt(e.COMM_AMOUNT)}</td>
+                                    <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {fmt(e.COMM_AMOUNT)}</td>
                                     <td className="py-1.5 px-2.5 text-center font-bold">{e.COMM_STATUS}</td>
                                   </tr>
                                 ))}
@@ -181,19 +182,19 @@ export const PolicyCommissionStatementView: React.FC<{ data: any }> = ({ data })
         </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-slate-500">Total Base Premium</div>
-          <div className="text-xl font-extrabold font-mono text-slate-900 mt-1">${fmt(summary.totalBasePremium)}</div>
+          <div className="text-xl font-extrabold font-mono text-slate-900 mt-1">{getCurrencyCode()} {fmt(summary.totalBasePremium)}</div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-emerald-700">Direct Commission</div>
-          <div className="text-xl font-extrabold font-mono text-emerald-700 mt-1">${fmt(summary.totalDirectCommission)}</div>
+          <div className="text-xl font-extrabold font-mono text-emerald-700 mt-1">{getCurrencyCode()} {fmt(summary.totalDirectCommission)}</div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-purple-700">Hierarchy Overrides</div>
-          <div className="text-xl font-extrabold font-mono text-purple-700 mt-1">${fmt(summary.totalOverrideCommission)}</div>
+          <div className="text-xl font-extrabold font-mono text-purple-700 mt-1">{getCurrencyCode()} {fmt(summary.totalOverrideCommission)}</div>
         </div>
         <div className="bg-indigo-950 text-white p-4 rounded-xl shadow-2xs">
           <div className="text-[11px] font-semibold text-indigo-300">Total Policy Commission</div>
-          <div className="text-xl font-extrabold font-mono text-cyan-300 mt-1">${fmt(summary.totalCommission)}</div>
+          <div className="text-xl font-extrabold font-mono text-cyan-300 mt-1">{getCurrencyCode()} {fmt(summary.totalCommission)}</div>
           <div className="text-[11px] text-indigo-200">Avg Rate: {summary.avgCommissionPct || 0}%</div>
         </div>
       </div>
@@ -257,17 +258,17 @@ export const PolicyCommissionStatementView: React.FC<{ data: any }> = ({ data })
                           </div>
                         </td>
                         <td className="py-3 px-3 text-center font-bold">{p.PREM_TYPE}</td>
-                        <td className="py-3 px-3 text-right font-mono">${fmt(p.BASE_PREMIUM)}</td>
+                        <td className="py-3 px-3 text-right font-mono">{getCurrencyCode()} {fmt(p.BASE_PREMIUM)}</td>
                         <td className="py-3 px-3 text-right font-mono text-emerald-700">
-                          ${fmt(p.DIRECT_COMM_AMOUNT)}
+                          {getCurrencyCode()} {fmt(p.DIRECT_COMM_AMOUNT)}
                           <div className="text-[10px]">({p.DIRECT_COMM_PCT}%)</div>
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-purple-700">
-                          ${fmt(p.OVERRIDE_COMM_AMOUNT)}
+                          {getCurrencyCode()} {fmt(p.OVERRIDE_COMM_AMOUNT)}
                           <div className="text-[10px]">({p.OVERRIDE_COMM_PCT}%)</div>
                         </td>
                         <td className="py-3 px-3 text-right font-mono font-extrabold text-slate-900">
-                          ${fmt(p.TOTAL_COMM_AMOUNT)}
+                          {getCurrencyCode()} {fmt(p.TOTAL_COMM_AMOUNT)}
                           <div className="text-[10px] text-indigo-700">({p.TOTAL_COMM_PCT}%)</div>
                         </td>
                         <td className="py-3 px-3 text-center">
@@ -321,9 +322,9 @@ export const PolicyCommissionStatementView: React.FC<{ data: any }> = ({ data })
                                         {t.IS_OVERRIDE_YN === 'Y' ? 'OVERRIDE' : 'DIRECT'}
                                       </span>
                                     </td>
-                                    <td className="py-1.5 px-2.5 text-right font-mono">${fmt(t.BASE_PREMIUM)}</td>
+                                    <td className="py-1.5 px-2.5 text-right font-mono">{getCurrencyCode()} {fmt(t.BASE_PREMIUM)}</td>
                                     <td className="py-1.5 px-2.5 text-right font-mono font-bold">{t.COMM_PCT}%</td>
-                                    <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">${fmt(t.COMM_AMOUNT)}</td>
+                                    <td className="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">{getCurrencyCode()} {fmt(t.COMM_AMOUNT)}</td>
                                     <td className="py-1.5 px-2.5 text-center font-bold">{t.PAYOUT_STATUS}</td>
                                   </tr>
                                 ))}

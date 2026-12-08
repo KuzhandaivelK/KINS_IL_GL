@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import bcrypt from 'bcrypt';
 import { getConnection, releaseConnection } from '../config/database';
+import { getSystemCurrency } from '../config/currency';
 import {
   OrgApprovalStatus,
   PartnerType,
@@ -545,7 +546,7 @@ export const portalRepository = {
           partnerType: input.partnerType,
           licenseNo: input.licenseNo?.trim() || null,
           countryCode: (input.countryCode || 'OM').toUpperCase(),
-          currencyCode: (input.currencyCode || 'USD').toUpperCase(),
+          currencyCode: (input.currencyCode || (await getSystemCurrency()).code).toUpperCase(),
           contactName: input.contactName.trim(),
           contactEmail: input.contactEmail.trim().toLowerCase(),
           contactPhone: input.contactPhone?.trim() || null,

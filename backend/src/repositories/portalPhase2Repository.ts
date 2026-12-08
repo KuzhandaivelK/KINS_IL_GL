@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { getSystemCurrency } from '../config/currency';
 import { proposalRepository } from './proposalRepository';
 import { policyRepository } from './policyRepository';
 import { policyServicingRepository } from './policyServicingRepository';
@@ -207,7 +208,7 @@ export const portalPhase2Repository = {
            GATEWAY_REF_NO, RECEIPT_NO, GL_VOUCHER_NO, STATUS, CREATED_BY, CREATED_AT
          ) VALUES (
            :txnId, :txnNo, :portalType, :custAuthId, :orgId, :purpose,
-           :propNo, :polNo, :amount, 'USD', 'KINSURE_PAY_GW', :paymentMethod,
+           :propNo, :polNo, :amount, :currencyCode, 'KINSURE_PAY_GW', :paymentMethod,
            :gwRef, :receiptNo, :voucherNo, 'SUCCESS', :createdBy, SYSDATE
          )`,
         {
@@ -220,6 +221,7 @@ export const portalPhase2Repository = {
           propNo: input.propNo || null,
           polNo: input.polNo || null,
           amount,
+          currencyCode: (await getSystemCurrency()).code,
           paymentMethod: input.paymentMethod,
           gwRef,
           receiptNo,

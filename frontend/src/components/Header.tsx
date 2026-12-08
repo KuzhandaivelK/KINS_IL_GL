@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useAuth } from '../hooks/AuthContext';
 import { Menu, Search, Bell, User as UserIcon, LogOut, ChevronDown, ShieldCheck, Inbox, ArrowRight } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -151,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onLogout }) 
                       <p className="font-medium text-slate-700 truncate">{item.customerName}</p>
                       <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
                         <span className="text-amber-700 font-medium truncate max-w-[180px]">{item.requiredAction}</span>
-                        <span className="font-semibold text-slate-800">${item.amount.toLocaleString()}</span>
+                        <span className="font-semibold text-slate-800">{getCurrencyCode()} {item.amount.toLocaleString()}</span>
                       </div>
                     </div>
                   ))

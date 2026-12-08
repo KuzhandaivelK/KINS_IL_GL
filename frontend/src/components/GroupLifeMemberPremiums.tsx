@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import * as XLSX from 'xlsx';
 import {
   Users,
@@ -543,7 +544,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
               <Award className="w-4 h-4 text-amber-600" />
             </div>
             <p className="mt-1.5 text-lg font-black text-navy truncate">
-              OMR {kpis.totalSa.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getCurrencyCode()} {kpis.totalSa.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
             <span className="text-[10px] text-slate-400">Aggregate group life exposure</span>
           </div>
@@ -554,7 +555,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
               <ShieldCheck className="w-4 h-4 text-blue-600" />
             </div>
             <p className="mt-1.5 text-lg font-black text-blue-700 truncate">
-              OMR {kpis.basicNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getCurrencyCode()} {kpis.basicNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
             <span className="text-[10px] text-slate-400">Net of experience discount</span>
           </div>
@@ -565,7 +566,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
               <Layers className="w-4 h-4 text-purple-600" />
             </div>
             <p className="mt-1.5 text-lg font-black text-purple-700 truncate">
-              OMR {kpis.riderNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getCurrencyCode()} {kpis.riderNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
             <span className="text-[10px] text-slate-400">
               {distinctCovers.filter((c) => c.type === 'RIDER').length} supplementary riders
@@ -578,7 +579,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
               <DollarSign className="w-4 h-4 text-teal-700" />
             </div>
             <p className="mt-1.5 text-lg font-black text-teal-700 truncate">
-              OMR {kpis.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getCurrencyCode()} {kpis.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
             <span className="text-[10px] text-teal-600 font-semibold">Annualized Member + Cover Sum</span>
           </div>
@@ -619,7 +620,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                 <div className="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between">
                   <span className="text-[10px] text-slate-400">Net Prem:</span>
                   <span className="font-black text-teal-700">
-                    OMR {cov.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {getCurrencyCode()} {cov.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -724,7 +725,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                   <th className="py-3 px-3">Employee Name</th>
                   <th className="py-3 px-3 text-center">Age / Gen</th>
                   <th className="py-3 px-3">Category</th>
-                  <th className="py-3 px-3 text-right">Basic SA (OMR)</th>
+                  <th className="py-3 px-3 text-right">Basic SA ({getCurrencyCode()})</th>
                   {distinctCovers.map((cov) => (
                     <th key={cov.code} className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="text-navy">{cov.code}</div>
@@ -798,7 +799,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                                   Detailed Cover-wise Rating Breakdown — {row.member.MEMBER_NAME} ({row.member.EMP_ID})
                                 </span>
                                 <span className="text-[11px] font-bold text-teal-700">
-                                  Total Net Premium: OMR {row.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                  Total Net Premium: {getCurrencyCode()} {row.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                 </span>
                               </div>
                               <table className="w-full text-left text-[11px]">
@@ -808,7 +809,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                                     <th className="py-2 px-3">Cover Name</th>
                                     <th className="py-2 px-3 text-center">Type</th>
                                     <th className="py-2 px-3 text-right">SA %</th>
-                                    <th className="py-2 px-3 text-right">Cover SA (OMR)</th>
+                                    <th className="py-2 px-3 text-right">Cover SA ({getCurrencyCode()})</th>
                                     <th className="py-2 px-3 text-right">Rate (&permil;)</th>
                                     <th className="py-2 px-3 text-right">Gross Premium</th>
                                     <th className="py-2 px-3 text-right">Discount</th>
@@ -880,7 +881,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                     </td>
                   ))}
                   <td className="py-3 px-3 text-right bg-teal-100/80 text-teal-900 text-sm font-black whitespace-nowrap">
-                    OMR {matrixTotals.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {matrixTotals.totalNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               </tfoot>
@@ -964,7 +965,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                   <th className="py-3 px-3">Cover Code</th>
                   <th className="py-3 px-3">Cover Name</th>
                   <th className="py-3 px-3 text-center">Type</th>
-                  <th className="py-3 px-3 text-right">Cover SA (OMR)</th>
+                  <th className="py-3 px-3 text-right">Cover SA ({getCurrencyCode()})</th>
                   <th className="py-3 px-3 text-right">Rate (&permil;)</th>
                   <th className="py-3 px-3 text-right">Gross Prem</th>
                   <th className="py-3 px-3 text-right">Discount</th>
@@ -1034,7 +1035,7 @@ export const GroupLifeMemberPremiums: React.FC<GroupLifeMemberPremiumsProps> = (
                       .toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </td>
                   <td className="py-3 px-3 text-right text-teal-800 text-sm font-black whitespace-nowrap">
-                    OMR{' '}
+                    {getCurrencyCode()}{' '}
                     {ledgerRows
                       .reduce((acc, c) => acc + Number(c.NET_PREMIUM || 0), 0)
                       .toLocaleString('en-US', { minimumFractionDigits: 2 })}

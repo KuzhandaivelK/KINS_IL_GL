@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import PDFDocument from 'pdfkit';
 import { getConnection, releaseConnection } from '../config/database';
+import { getSystemCurrency } from '../config/currency';
 
 export interface BenefitIllustrationInput {
   prospectName?: string;
@@ -172,6 +173,8 @@ export async function buildEndowmentBenefitIllustration(
 export async function generateEndowmentIllustrationPdf(
   bi: EndowmentBenefitIllustration
 ): Promise<Buffer> {
+  const sysCurr = await getSystemCurrency();
+  const curr = sysCurr.code;
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true });
     const chunks: Buffer[] = [];
@@ -205,7 +208,7 @@ export async function generateEndowmentIllustrationPdf(
       { label: 'Endowment Plan', val: `${bi.prodCode} — ${bi.prodName}` },
       { label: 'Entry Age / Gender', val: `${bi.entryAge} Years / ${bi.gender === 'F' ? 'Female' : bi.gender === 'M' ? 'Male' : 'Other'}` },
       { label: 'Policy Term', val: `${bi.policyTerm} Years` },
-      { label: 'Sum Assured', val: `$${fmtMoney(bi.sumAssured)}` },
+      { label: 'Sum Assured', val: `${curr} ${fmtMoney(bi.sumAssured)}` },
       { label: 'Surrender Basis', val: `Paid Premium x ${bi.surrenderFactor} (${Math.round(bi.surrenderFactor * 100)}%)` }
     ];
     fields.forEach((f, idx) => {
@@ -221,10 +224,10 @@ export async function generateEndowmentIllustrationPdf(
     y += 86;
     const kpiW = (pageWidth - 18) / 4;
     const kpis = [
-      { label: 'YEARLY PREMIUM', val: `$${fmtMoney(bi.summary.yearlyPremium)}`, bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
-      { label: 'TOTAL PAID PREMIUM', val: `$${fmtMoney(bi.summary.totalPaidPremium)}`, bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' },
-      { label: 'DEATH BENEFIT', val: `$${fmtMoney(bi.summary.peakDeathBenefit)}`, bg: '#f5f3ff', border: '#c4b5fd', color: '#6d28d9' },
-      { label: 'MATURITY VALUE', val: `$${fmtMoney(bi.summary.maturityValue)}`, bg: '#ecfdf5', border: '#6ee7b7', color: '#047857' }
+      { label: 'YEARLY PREMIUM', val: `${curr} ${fmtMoney(bi.summary.yearlyPremium)}`, bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
+      { label: 'TOTAL PAID PREMIUM', val: `${curr} ${fmtMoney(bi.summary.totalPaidPremium)}`, bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' },
+      { label: 'DEATH BENEFIT', val: `${curr} ${fmtMoney(bi.summary.peakDeathBenefit)}`, bg: '#f5f3ff', border: '#c4b5fd', color: '#6d28d9' },
+      { label: 'MATURITY VALUE', val: `${curr} ${fmtMoney(bi.summary.maturityValue)}`, bg: '#ecfdf5', border: '#6ee7b7', color: '#047857' }
     ];
     kpis.forEach((k, idx) => {
       const kx = leftX + idx * (kpiW + 6);

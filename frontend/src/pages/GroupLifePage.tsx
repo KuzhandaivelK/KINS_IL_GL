@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import {
@@ -656,7 +657,7 @@ export const GroupLifePage: React.FC = () => {
           <p className="mt-2 text-xl font-black text-navy truncate">
             {metrics.totalInforceSa.toLocaleString('en-US', { minimumFractionDigits: 0 })}
           </p>
-          <span className="text-[11px] text-slate-400">Total Group Exposure (OMR)</span>
+          <span className="text-[11px] text-slate-400">Total Group Exposure ({getCurrencyCode()})</span>
         </div>
       </div>
 
@@ -790,7 +791,7 @@ export const GroupLifePage: React.FC = () => {
                   <th className="py-3 px-4">Corporate Sponsor</th>
                   <th className="py-3 px-4">Product Plan</th>
                   <th className="py-3 px-4 text-center">Census</th>
-                  <th className="py-3 px-4 text-right">Sum Assured (OMR)</th>
+                  <th className="py-3 px-4 text-right">Sum Assured ({getCurrencyCode()})</th>
                   <th className="py-3 px-4 text-right">Annual Premium</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -1093,7 +1094,7 @@ export const GroupLifePage: React.FC = () => {
 
                   {benefitStructure === 'FLAT_SA' && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Flat Sum Assured (OMR)</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Flat Sum Assured ({getCurrencyCode()})</label>
                       <input
                         type="number"
                         step="1000"
@@ -1249,9 +1250,9 @@ export const GroupLifePage: React.FC = () => {
                       <th className="py-2.5 px-3">DOB</th>
                       <th className="py-2.5 px-3 text-center">Gender</th>
                       <th className="py-2.5 px-3">Category</th>
-                      <th className="py-2.5 px-3 text-right">Monthly Sal (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Computed SA (OMR)</th>
-                      <th className="py-2.5 px-3 text-right">Rated SA (OMR)</th>
+                      <th className="py-2.5 px-3 text-right">Monthly Sal ({getCurrencyCode()})</th>
+                      <th className="py-2.5 px-3 text-right">Computed SA ({getCurrencyCode()})</th>
+                      <th className="py-2.5 px-3 text-right">Rated SA ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">EOI Flag (Full SA)</th>
                       <th className="py-2.5 px-3 text-center">Action</th>
                     </tr>
@@ -1634,7 +1635,7 @@ export const GroupLifePage: React.FC = () => {
                       <p className="text-xl font-black text-navy mt-1 truncate">
                         {calcResult.totalSumAssured.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </p>
-                      <span className="text-[10px] text-slate-400">Basic Life Exposure (OMR)</span>
+                      <span className="text-[10px] text-slate-400">Basic Life Exposure ({getCurrencyCode()})</span>
                     </div>
 
                     <div className="p-4 rounded-xl bg-teal-50 border border-teal-200">
@@ -1661,7 +1662,7 @@ export const GroupLifePage: React.FC = () => {
                     <div className="flex justify-between py-1 border-b border-slate-200/60 font-semibold text-slate-600">
                       <span>Basic Term Life Gross Premium:</span>
                       <span className="font-bold text-slate-800">
-                        OMR {calcResult.totalBasicPremiumGross.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {calcResult.totalBasicPremiumGross.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
 
@@ -1669,7 +1670,7 @@ export const GroupLifePage: React.FC = () => {
                       <div className="flex justify-between py-1 border-b border-slate-200/60 font-semibold text-emerald-700">
                         <span>Corporate Experience Discount ({calcResult.experienceDiscountPct}%):</span>
                         <span className="font-bold">
-                          - OMR {calcResult.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          - {getCurrencyCode()} {calcResult.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     )}
@@ -1677,7 +1678,7 @@ export const GroupLifePage: React.FC = () => {
                     <div className="flex justify-between py-1 border-b border-slate-200/60 font-semibold text-slate-700">
                       <span>Basic Term Life Net Premium:</span>
                       <span className="font-bold text-navy">
-                        OMR {calcResult.totalBasicPremium.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {calcResult.totalBasicPremium.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
 
@@ -1685,7 +1686,7 @@ export const GroupLifePage: React.FC = () => {
                       <div key={r.RIDER_CODE} className="flex justify-between py-1 border-b border-slate-200/60 text-slate-600">
                         <span>{r.RIDER_NAME} ({r.SA_PERCENT}% SA, {r.RIDER_RATE_PER_MILLE}‰):</span>
                         <span className="font-bold text-slate-800">
-                          OMR {r.RIDER_PREMIUM.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {r.RIDER_PREMIUM.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                     ))}
@@ -1693,7 +1694,7 @@ export const GroupLifePage: React.FC = () => {
                     <div className="flex justify-between py-2 text-sm font-extrabold text-navy border-t border-slate-300">
                       <span>Certified Total Annual Payable:</span>
                       <span className="text-teal-700 font-black">
-                        OMR {calcResult.totalAnnualPremium.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {calcResult.totalAnnualPremium.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   </div>
@@ -1772,7 +1773,7 @@ export const GroupLifePage: React.FC = () => {
                   <th className="py-3 px-4">Corporate Sponsor</th>
                   <th className="py-3 px-4">Inception & Expiry</th>
                   <th className="py-3 px-4 text-center">Census</th>
-                  <th className="py-3 px-4 text-right">Inforce SA (OMR)</th>
+                  <th className="py-3 px-4 text-right">Inforce SA ({getCurrencyCode()})</th>
                   <th className="py-3 px-4 text-right">Total Premium</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -1987,7 +1988,7 @@ export const GroupLifePage: React.FC = () => {
                 <div>
                   <span className="text-slate-400 font-bold block">Free Cover Limit:</span>
                   <span className="font-bold text-navy">
-                    OMR {Number(selectedPolicy.master.FREE_COVER_LIMIT).toLocaleString('en-US')}
+                    {getCurrencyCode()} {Number(selectedPolicy.master.FREE_COVER_LIMIT).toLocaleString('en-US')}
                   </span>
                 </div>
               </div>
@@ -2001,13 +2002,13 @@ export const GroupLifePage: React.FC = () => {
                 <div>
                   <div className="text-xs text-slate-500 font-semibold">Total In-Force Sum Assured</div>
                   <div className="text-xl font-black text-teal-700 mt-0.5">
-                    OMR {Number(selectedPolicy.master.TOTAL_INFORCE_SA).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {Number(selectedPolicy.master.TOTAL_INFORCE_SA).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 font-semibold">Annualized In-Force Premium</div>
                   <div className="text-xl font-black text-purple-700 mt-0.5">
-                    OMR {Number(selectedPolicy.master.TOTAL_INFORCE_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {Number(selectedPolicy.master.TOTAL_INFORCE_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
@@ -2022,8 +2023,8 @@ export const GroupLifePage: React.FC = () => {
                         <tr>
                           <th className="py-2 px-3">Rider Code</th>
                           <th className="py-2 px-3">Benefit Name</th>
-                          <th className="py-2 px-3 text-right">Rider Sum Assured (OMR)</th>
-                          <th className="py-2 px-3 text-right">Annual Premium (OMR)</th>
+                          <th className="py-2 px-3 text-right">Rider Sum Assured ({getCurrencyCode()})</th>
+                          <th className="py-2 px-3 text-right">Annual Premium ({getCurrencyCode()})</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -2069,8 +2070,8 @@ export const GroupLifePage: React.FC = () => {
                         <th className="py-2 px-3">DOB</th>
                         <th className="py-2 px-3 text-center">Age / Gen</th>
                         <th className="py-2 px-3">Category</th>
-                        <th className="py-2 px-3 text-right">Monthly Sal (OMR)</th>
-                        <th className="py-2 px-3 text-right">Sum Assured (OMR)</th>
+                        <th className="py-2 px-3 text-right">Monthly Sal ({getCurrencyCode()})</th>
+                        <th className="py-2 px-3 text-right">Sum Assured ({getCurrencyCode()})</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -2158,7 +2159,7 @@ export const GroupLifePage: React.FC = () => {
                 <div>
                   <span className="text-slate-400 font-bold block">Free Cover Limit:</span>
                   <span className="font-bold text-navy">
-                    OMR {Number(selectedQuote.header.FREE_COVER_LIMIT).toLocaleString('en-US')}
+                    {getCurrencyCode()} {Number(selectedQuote.header.FREE_COVER_LIMIT).toLocaleString('en-US')}
                   </span>
                 </div>
               </div>
@@ -2172,13 +2173,13 @@ export const GroupLifePage: React.FC = () => {
                 <div>
                   <div className="text-xs text-slate-500 font-semibold">Total Sum Assured</div>
                   <div className="text-xl font-black text-teal-700 mt-0.5">
-                    OMR {Number(selectedQuote.header.TOTAL_SUM_ASSURED).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {Number(selectedQuote.header.TOTAL_SUM_ASSURED).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 font-semibold">Annual Payable Premium</div>
                   <div className="text-xl font-black text-purple-700 mt-0.5">
-                    OMR {Number(selectedQuote.header.TOTAL_ANNUAL_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {Number(selectedQuote.header.TOTAL_ANNUAL_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
@@ -2413,8 +2414,8 @@ export const GroupLifePage: React.FC = () => {
                             <th className="py-2 px-3">DOB</th>
                             <th className="py-2 px-3 text-center">Age / Gen</th>
                             <th className="py-2 px-3">Category</th>
-                            <th className="py-2 px-3 text-right">Monthly Sal (OMR)</th>
-                            <th className="py-2 px-3 text-right">Sum Assured (OMR)</th>
+                            <th className="py-2 px-3 text-right">Monthly Sal ({getCurrencyCode()})</th>
+                            <th className="py-2 px-3 text-right">Sum Assured ({getCurrencyCode()})</th>
                             <th className="py-2 px-3 text-center">Status</th>
                           </tr>
                         </thead>

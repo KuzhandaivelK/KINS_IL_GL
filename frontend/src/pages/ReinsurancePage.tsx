@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import {
@@ -273,13 +274,13 @@ export const ReinsurancePage: React.FC = () => {
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
           <span className="text-xs font-semibold text-indigo-700">Total Ceded Sum Assured</span>
           <p className="text-lg font-black text-indigo-800 mt-1 truncate">
-            OMR {metrics.totalCededSa.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {getCurrencyCode()} {metrics.totalCededSa.toLocaleString('en-US', { minimumFractionDigits: 2 })}
           </p>
         </div>
         <div className="bg-indigo-50/70 rounded-xl border border-indigo-200 p-4 shadow-xs">
           <span className="text-xs font-bold text-indigo-800">Net Ceded Premium</span>
           <p className="text-lg font-black text-indigo-900 mt-1 truncate">
-            OMR {metrics.totalNetCededPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            {getCurrencyCode()} {metrics.totalNetCededPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
           </p>
         </div>
       </div>
@@ -452,7 +453,7 @@ export const ReinsurancePage: React.FC = () => {
                           {Number(a.CEDED_SA).toLocaleString('en-US')}
                         </td>
                         <td className="py-3 px-4 text-right font-bold text-teal-700 whitespace-nowrap">
-                          OMR {Number(a.NET_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          {getCurrencyCode()} {Number(a.NET_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span
@@ -526,8 +527,8 @@ export const ReinsurancePage: React.FC = () => {
                 <p className="text-xs text-slate-500 mt-1">
                   Insured: <strong>{selectedDetail.allocation.INSURED_NAME}</strong> &bull; Treaty:{' '}
                   <strong>{selectedDetail.allocation.TREATY_CODE}</strong> &bull; Policy SA:{' '}
-                  <strong>OMR {Number(selectedDetail.allocation.POLICY_SUM_ASSURED).toLocaleString('en-US')}</strong> &bull; Policy Premium:{' '}
-                  <strong>OMR {Number(selectedDetail.allocation.POLICY_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  <strong>{getCurrencyCode()} {Number(selectedDetail.allocation.POLICY_SUM_ASSURED).toLocaleString('en-US')}</strong> &bull; Policy Premium:{' '}
+                  <strong>{getCurrencyCode()} {Number(selectedDetail.allocation.POLICY_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
                 </p>
               </div>
 
@@ -575,15 +576,15 @@ export const ReinsurancePage: React.FC = () => {
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <span className="text-slate-500 font-semibold">Gross Ceded Prem</span>
-                <p className="text-base font-black text-navy mt-0.5">OMR {Number(selectedDetail.allocation.GROSS_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                <p className="text-base font-black text-navy mt-0.5">{getCurrencyCode()} {Number(selectedDetail.allocation.GROSS_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
               </div>
               <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
                 <span className="text-emerald-800 font-semibold">RI Commission</span>
-                <p className="text-base font-black text-emerald-700 mt-0.5">OMR {Number(selectedDetail.allocation.TOTAL_RI_COMMISSION).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                <p className="text-base font-black text-emerald-700 mt-0.5">{getCurrencyCode()} {Number(selectedDetail.allocation.TOTAL_RI_COMMISSION).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
               </div>
               <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200">
                 <span className="text-teal-800 font-bold">Net Payable to RI</span>
-                <p className="text-base font-black text-teal-800 mt-0.5">OMR {Number(selectedDetail.allocation.NET_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                <p className="text-base font-black text-teal-800 mt-0.5">{getCurrencyCode()} {Number(selectedDetail.allocation.NET_CEDED_PREMIUM).toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
               </div>
             </div>
           </div>
@@ -603,7 +604,7 @@ export const ReinsurancePage: React.FC = () => {
                     <th className="py-3 px-4">#</th>
                     <th className="py-3 px-4">Layer Type &amp; Name</th>
                     <th className="py-3 px-4">Reinsurer</th>
-                    <th className="py-3 px-4 text-right">Allocated SA (OMR)</th>
+                    <th className="py-3 px-4 text-right">Allocated SA ({getCurrencyCode()})</th>
                     <th className="py-3 px-4 text-right">Share %</th>
                     <th className="py-3 px-4 text-right">Allocated Prem</th>
                     <th className="py-3 px-4 text-right">RI Comm % / Amt</th>
@@ -661,8 +662,8 @@ export const ReinsurancePage: React.FC = () => {
                       <th className="py-3 px-4">GL Account Code</th>
                       <th className="py-3 px-4">GL Account Name</th>
                       <th className="py-3 px-4">Narration</th>
-                      <th className="py-3 px-4 text-right">Debit (OMR)</th>
-                      <th className="py-3 px-4 text-right">Credit (OMR)</th>
+                      <th className="py-3 px-4 text-right">Debit ({getCurrencyCode()})</th>
+                      <th className="py-3 px-4 text-right">Credit ({getCurrencyCode()})</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -681,10 +682,10 @@ export const ReinsurancePage: React.FC = () => {
                     <tr>
                       <td colSpan={4} className="py-3 px-4 uppercase text-[11px]">Balanced Double-Entry RI Voucher Totals (DR = CR)</td>
                       <td className="py-3 px-4 text-right text-rose-800">
-                        OMR {selectedDetail.journalEntries.filter((j) => j.DR_CR_FLAG === 'D').reduce((a, b) => a + Number(b.AMOUNT), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {selectedDetail.journalEntries.filter((j) => j.DR_CR_FLAG === 'D').reduce((a, b) => a + Number(b.AMOUNT), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-4 text-right text-emerald-800">
-                        OMR {selectedDetail.journalEntries.filter((j) => j.DR_CR_FLAG === 'C').reduce((a, b) => a + Number(b.AMOUNT), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {selectedDetail.journalEntries.filter((j) => j.DR_CR_FLAG === 'C').reduce((a, b) => a + Number(b.AMOUNT), 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </td>
                     </tr>
                   </tfoot>

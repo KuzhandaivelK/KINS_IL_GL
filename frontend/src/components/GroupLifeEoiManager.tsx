@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -203,7 +204,7 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
       setSuccessMsg(
         newFlag === 'Y'
           ? `EOI set to YES for ${empId}: Full Sum Assured is now active and cover-wise premiums have been recalculated.`
-          : `EOI set to NO for ${empId}: Sum Assured is capped at FCL (OMR ${fcl.toLocaleString('en-US')}) and premiums recalculated.`
+          : `EOI set to NO for ${empId}: Sum Assured is capped at FCL (${getCurrencyCode()} ${fcl.toLocaleString('en-US')}) and premiums recalculated.`
       );
       if (onDataUpdated) onDataUpdated();
       setTimeout(() => setSuccessMsg(null), 5000);
@@ -346,14 +347,14 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
               <span className="font-bold text-slate-500">Sponsor:</span>
               <span className="font-extrabold text-navy">{corpName}</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                Free Cover Limit (FCL): OMR {fcl.toLocaleString('en-US')}
+                Free Cover Limit (FCL): {getCurrencyCode()} {fcl.toLocaleString('en-US')}
               </span>
             </div>
             <div className="text-[11px] text-slate-500">
               Effective In-Force SA:{' '}
-              <strong className="text-navy">OMR {stats.totalEffectiveSa.toLocaleString('en-US')}</strong>{' '}
+              <strong className="text-navy">{getCurrencyCode()} {stats.totalEffectiveSa.toLocaleString('en-US')}</strong>{' '}
               <span className="text-slate-400">
-                (Requested Full SA: OMR {stats.totalFullSa.toLocaleString('en-US')})
+                (Requested Full SA: {getCurrencyCode()} {stats.totalFullSa.toLocaleString('en-US')})
               </span>
             </div>
           </div>
@@ -393,7 +394,7 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
               <span>Free Cover Limit</span>
               <Award className="w-4 h-4 text-navy" />
             </div>
-            <p className="mt-1.5 text-lg font-black text-navy">OMR {fcl.toLocaleString('en-US')}</p>
+            <p className="mt-1.5 text-lg font-black text-navy">{getCurrencyCode()} {fcl.toLocaleString('en-US')}</p>
             <span className="text-[10px] text-slate-400">Automatic cover without EOI</span>
           </div>
 
@@ -484,7 +485,7 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
                 <tr>
                   <th className="py-3 px-3">Emp ID</th>
                   <th className="py-3 px-3">Employee Name</th>
-                  <th className="py-3 px-3 text-right">Full SA (OMR)</th>
+                  <th className="py-3 px-3 text-right">Full SA ({getCurrencyCode()})</th>
                   <th className="py-3 px-3 text-right">Excess &gt; FCL</th>
                   <th className="py-3 px-3 text-right">Effective Rated SA</th>
                   <th className="py-3 px-3 text-right">Total Net Prem</th>
@@ -551,7 +552,7 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-teal-700 whitespace-nowrap">
-                        OMR {totalNetPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        {getCurrencyCode()} {totalNetPrem.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
                         {!isAboveFcl ? (
@@ -652,8 +653,8 @@ export const GroupLifeEoiManager: React.FC<GroupLifeEoiManagerProps> = ({
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Ref: <strong>{selectedNo}</strong> &bull; Full SA:{' '}
-                    <strong>OMR {docModalMember.sumAssured.toLocaleString('en-US')}</strong> &bull; FCL:{' '}
-                    <strong>OMR {fcl.toLocaleString('en-US')}</strong>
+                    <strong>{getCurrencyCode()} {docModalMember.sumAssured.toLocaleString('en-US')}</strong> &bull; FCL:{' '}
+                    <strong>{getCurrencyCode()} {fcl.toLocaleString('en-US')}</strong>
                   </p>
                 </div>
               </div>

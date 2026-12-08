@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { workflowService } from '../services/workflowService';
@@ -329,11 +330,11 @@ export const WorkbasketPage: React.FC = () => {
                   <div>
                     <div className="text-[11px] text-gray-400 uppercase tracking-wider font-medium">Sum Assured</div>
                     <div className="text-sm font-bold text-gray-900">
-                      ${item.amount.toLocaleString()}
+                      {getCurrencyCode()} {item.amount.toLocaleString()}
                     </div>
                     {item.totalPayable > 0 && (
                       <div className="text-[11px] text-emerald-600 font-medium">
-                        Prem: ${item.totalPayable.toLocaleString()}
+                        Prem: {getCurrencyCode()} {item.totalPayable.toLocaleString()}
                       </div>
                     )}
                   </div>

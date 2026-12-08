@@ -26,6 +26,7 @@ import portalRoutes from './routes/portalRoutes';
 import medicalTestPaymentRoutes from './routes/medicalTestPaymentRoutes';
 import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
+import { getSystemCurrency } from './config/currency';
 
 const app = express();
 
@@ -56,6 +57,16 @@ app.use((req, _res, next) => {
 
 // Full System Audit Middleware (controlled by STBL_SYS_PARAM.AUDIT_LOG_ENABLED)
 app.use(systemAuditMiddleware);
+
+// Public System Currency endpoint driven from STBL_SYS_PARAM (SYS_PARAM_CODE = 'INR')
+app.get('/api/system-currency', async (_req, res) => {
+  try {
+    const currency = await getSystemCurrency();
+    res.json({ success: true, data: currency });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Failed to resolve system currency' });
+  }
+});
 
 // Mount API routes
 app.use('/api', authRoutes);

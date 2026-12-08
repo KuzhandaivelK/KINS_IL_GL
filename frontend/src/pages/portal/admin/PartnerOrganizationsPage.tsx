@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getCurrencyCode } from '../../../utils/currency';
 import {
   Building2,
   RefreshCw,
@@ -510,7 +511,7 @@ export const PartnerOrganizationsPage: React.FC = () => {
                       <th className="py-2.5 px-3">Product Code &amp; Name</th>
                       <th className="py-2.5 px-3 text-center">Can Quote</th>
                       <th className="py-2.5 px-3 text-center">Can Submit / Issue</th>
-                      <th className="py-2.5 px-3 text-right">Max Sum Assured ($)</th>
+                      <th className="py-2.5 px-3 text-right">Max Sum Assured ({getCurrencyCode()})</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">

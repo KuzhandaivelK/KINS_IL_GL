@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { Printer, X, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { PolicyEndorsementRecord } from '../types/endorsement';
 
@@ -203,10 +204,10 @@ export const EndorsementSlipModal: React.FC<EndorsementSlipModalProps> = ({
               <div className="text-[10px] font-bold uppercase text-indigo-700">Premium Adjustment Impact</div>
               <div className="text-lg font-extrabold font-mono text-indigo-900 mt-0.5">
                 {Number(endorsement.PREMIUM_IMPACT || 0) > 0
-                  ? `+ OMR ${Number(endorsement.PREMIUM_IMPACT).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                  ? `+ ${getCurrencyCode()} ${Number(endorsement.PREMIUM_IMPACT).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
                   : Number(endorsement.PREMIUM_IMPACT || 0) < 0
-                    ? `- OMR ${Math.abs(Number(endorsement.PREMIUM_IMPACT)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
-                    : 'OMR 0.00 (No Financial Impact)'}
+                    ? `- ${getCurrencyCode()} ${Math.abs(Number(endorsement.PREMIUM_IMPACT)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                    : '{getCurrencyCode()} 0.00 (No Financial Impact)'}
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getCurrencyCode } from '../../../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield,
@@ -394,7 +395,7 @@ export const B2CDashboardPage: React.FC = () => {
                     <DollarSign className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-emerald-700 font-mono mt-1">
-                    ${Number(kpis.totalPremiumPaid || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(kpis.totalPremiumPaid || 0).toLocaleString()}
                   </div>
                   <div className="text-[11px] text-gray-500">Live from premium receipts</div>
                 </div>
@@ -404,7 +405,7 @@ export const B2CDashboardPage: React.FC = () => {
                     <Calendar className="w-4 h-4 text-amber-600" />
                   </div>
                   <div className="text-2xl font-extrabold text-amber-700 font-mono mt-1">
-                    ${Number(kpis.upcomingPremiumDue || 0).toLocaleString()}
+                    {getCurrencyCode()} {Number(kpis.upcomingPremiumDue || 0).toLocaleString()}
                   </div>
                   <div className="text-[11px] text-gray-500">
                     Due: {kpis.upcomingDueDate || 'None'} &bull; Maturity: {kpis.nearestMaturityDate || '-'}
@@ -443,7 +444,7 @@ export const B2CDashboardPage: React.FC = () => {
                             <td className="py-2 px-2 font-mono">{t.POL_NO}</td>
                             <td className="py-2 px-2 font-mono text-gray-600">{t.PAID_DATE}</td>
                             <td className="py-2 px-2 text-right font-mono font-bold text-emerald-700">
-                              ${Number(t.TOTAL_PAID || 0).toLocaleString()}
+                              {getCurrencyCode()} {Number(t.TOTAL_PAID || 0).toLocaleString()}
                             </td>
                           </tr>
                         ))}
@@ -507,8 +508,8 @@ export const B2CDashboardPage: React.FC = () => {
                         <tr key={p.POL_NO} className="hover:bg-blue-50/30">
                           <td className="py-3 px-4 font-mono font-bold text-blue-700">{p.POL_NO}</td>
                           <td className="py-3 px-4 font-medium text-gray-900">{p.PROD_NAME}</td>
-                          <td className="py-3 px-4 text-right font-mono font-bold">${Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
-                          <td className="py-3 px-4 text-right font-mono text-emerald-700">${Number(p.INSTALLMENT_PREM || 0).toLocaleString()}</td>
+                          <td className="py-3 px-4 text-right font-mono font-bold">{getCurrencyCode()} {Number(p.SUM_ASSURED || 0).toLocaleString()}</td>
+                          <td className="py-3 px-4 text-right font-mono text-emerald-700">{getCurrencyCode()} {Number(p.INSTALLMENT_PREM || 0).toLocaleString()}</td>
                           <td className="py-3 px-4 font-mono">{p.NEXT_DUE_DATE || '-'}</td>
                           <td className="py-3 px-4 font-mono">{p.MATURITY_DATE || '-'}</td>
                           <td className="py-3 px-4 text-center">
@@ -641,7 +642,7 @@ export const B2CDashboardPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
+                      <label className="block font-bold text-gray-700 mb-1">Sum Assured ({getCurrencyCode()})</label>
                       <input type="number" min={10000} step={10000} value={calcSA} onChange={e => setCalcSA(Number(e.target.value))} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
                     </div>
                     <div>
@@ -660,10 +661,10 @@ export const B2CDashboardPage: React.FC = () => {
                   {calcResult && (
                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5">
                       <div className="flex justify-between"><span>Tariff Rate:</span><strong className="font-mono">{calcResult.tariffRate ?? calcResult.baseRate} / {calcResult.ratePer || 1000}</strong></div>
-                      <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">${Number(calcResult.netAnnualPremium || 0).toLocaleString()}</strong></div>
+                      <div className="flex justify-between"><span>Annual Premium:</span><strong className="font-mono">{getCurrencyCode()} {Number(calcResult.netAnnualPremium || 0).toLocaleString()}</strong></div>
                       <div className="flex justify-between text-sm pt-1 border-t border-emerald-200">
                         <span className="font-bold text-emerald-900">Installment Payable:</span>
-                        <strong className="font-mono text-emerald-700">${Number(calcResult.totalPayable || 0).toLocaleString()}</strong>
+                        <strong className="font-mono text-emerald-700">{getCurrencyCode()} {Number(calcResult.totalPayable || 0).toLocaleString()}</strong>
                       </div>
                       <button
                         type="button"

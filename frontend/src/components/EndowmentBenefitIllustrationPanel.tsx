@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   FileSpreadsheet,
   Download,
@@ -152,7 +153,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <span>Yearly Premium</span>
                 <DollarSign className="w-3.5 h-3.5" />
               </div>
-              <div className="text-lg font-extrabold font-mono text-blue-900 mt-1">${fmt(illustration.summary.yearlyPremium)}</div>
+              <div className="text-lg font-extrabold font-mono text-blue-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.yearlyPremium)}</div>
               <div className="text-[11px] text-blue-700/80">Total Paid ({illustration.policyTerm} yrs): ${fmt(illustration.summary.totalPaidPremium)}</div>
             </div>
 
@@ -161,7 +162,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <span>Death Benefit</span>
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
-              <div className="text-lg font-extrabold font-mono text-purple-900 mt-1">${fmt(illustration.summary.peakDeathBenefit)}</div>
+              <div className="text-lg font-extrabold font-mono text-purple-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</div>
               <div className="text-[11px] text-purple-700/80">Guaranteed life protection</div>
             </div>
 
@@ -170,7 +171,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <span>Surrender Value (Final Yr)</span>
                 <TrendingUp className="w-3.5 h-3.5" />
               </div>
-              <div className="text-lg font-extrabold font-mono text-amber-900 mt-1">${fmt(illustration.summary.finalSurrenderValue)}</div>
+              <div className="text-lg font-extrabold font-mono text-amber-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</div>
               <div className="text-[11px] text-amber-800/80">Paid Premium &times; {illustration.surrenderFactor} (65%)</div>
             </div>
 
@@ -179,7 +180,7 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <span>Maturity Value</span>
                 <Award className="w-3.5 h-3.5" />
               </div>
-              <div className="text-lg font-extrabold font-mono text-emerald-800 mt-1">${fmt(illustration.summary.maturityValue)}</div>
+              <div className="text-lg font-extrabold font-mono text-emerald-800 mt-1">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</div>
               <div className="text-[11px] text-emerald-700/80">Payable at end of Year {illustration.policyTerm}</div>
             </div>
           </div>
@@ -191,11 +192,11 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                 <tr>
                   <th className="py-2.5 px-3 text-center">Policy Year</th>
                   <th className="py-2.5 px-3 text-center">Attained Age</th>
-                  <th className="py-2.5 px-3 text-right">Yearly Premium ($)</th>
-                  <th className="py-2.5 px-3 text-right">Cumulative Paid ($)</th>
-                  <th className="py-2.5 px-3 text-right">Death Benefit ($)</th>
+                  <th className="py-2.5 px-3 text-right">Yearly Premium ({getCurrencyCode()})</th>
+                  <th className="py-2.5 px-3 text-right">Cumulative Paid ({getCurrencyCode()})</th>
+                  <th className="py-2.5 px-3 text-right">Death Benefit ({getCurrencyCode()})</th>
                   <th className="py-2.5 px-3 text-right">Surrender Value (Paid &times; 0.65)</th>
-                  <th className="py-2.5 px-3 text-right">Maturity Value ($)</th>
+                  <th className="py-2.5 px-3 text-right">Maturity Value ({getCurrencyCode()})</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -208,10 +209,10 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                     >
                       <td className="py-2 px-3 text-center font-mono font-bold text-indigo-700">Year {r.policyYear}</td>
                       <td className="py-2 px-3 text-center font-mono text-gray-700">{r.attainedAge}</td>
-                      <td className="py-2 px-3 text-right font-mono">${fmt(r.yearlyPremium)}</td>
-                      <td className="py-2 px-3 text-right font-mono text-gray-700">${fmt(r.cumulativePaidPremium)}</td>
-                      <td className="py-2 px-3 text-right font-mono font-semibold text-purple-700">${fmt(r.deathBenefit)}</td>
-                      <td className="py-2 px-3 text-right font-mono font-semibold text-amber-800">${fmt(r.surrenderValue)}</td>
+                      <td className="py-2 px-3 text-right font-mono">{getCurrencyCode()} {fmt(r.yearlyPremium)}</td>
+                      <td className="py-2 px-3 text-right font-mono text-gray-700">{getCurrencyCode()} {fmt(r.cumulativePaidPremium)}</td>
+                      <td className="py-2 px-3 text-right font-mono font-semibold text-purple-700">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
+                      <td className="py-2 px-3 text-right font-mono font-semibold text-amber-800">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                       <td className="py-2 px-3 text-right font-mono font-extrabold text-emerald-700">
                         {r.maturityValue > 0 ? `$${fmt(r.maturityValue)}` : '—'}
                       </td>
@@ -222,11 +223,11 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
               <tfoot className="bg-indigo-50 border-t-2 border-indigo-200 font-extrabold text-indigo-950">
                 <tr>
                   <td className="py-2.5 px-3 text-center" colSpan={2}>TOTAL / MATURITY</td>
-                  <td className="py-2.5 px-3 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-purple-800">${fmt(illustration.summary.peakDeathBenefit)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-amber-900">${fmt(illustration.summary.finalSurrenderValue)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-emerald-800">${fmt(illustration.summary.maturityValue)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-purple-800">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-amber-900">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-emerald-800">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -364,11 +365,11 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
             <tr className="bg-gray-900 text-white uppercase">
               <th className="py-2 px-2.5 border border-gray-600 text-center">Year</th>
               <th className="py-2 px-2.5 border border-gray-600 text-center">Age</th>
-              <th className="py-2 px-2.5 border border-gray-600 text-right">Yearly Premium ($)</th>
-              <th className="py-2 px-2.5 border border-gray-600 text-right">Cumulative Paid ($)</th>
-              <th className="py-2 px-2.5 border border-gray-600 text-right">Death Benefit ($)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Yearly Premium ({getCurrencyCode()})</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Cumulative Paid ({getCurrencyCode()})</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Death Benefit ({getCurrencyCode()})</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Surrender Value (Paid &times; 0.65)</th>
-              <th className="py-2 px-2.5 border border-gray-600 text-right">Maturity Value ($)</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Maturity Value ({getCurrencyCode()})</th>
             </tr>
           </thead>
           <tbody>
@@ -378,10 +379,10 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
                 <tr key={r.policyYear} className={isMaturity ? 'bg-emerald-50 font-bold' : r.policyYear % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-center font-mono font-bold">{r.policyYear}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-center font-mono">{r.attainedAge}</td>
-                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.yearlyPremium)}</td>
-                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.cumulativePaidPremium)}</td>
-                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.deathBenefit)}</td>
-                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">${fmt(r.surrenderValue)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.yearlyPremium)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.cumulativePaidPremium)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono text-emerald-800">
                     {r.maturityValue > 0 ? `$${fmt(r.maturityValue)}` : '—'}
                   </td>
@@ -392,11 +393,11 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
           <tfoot>
             <tr className="bg-gray-100 font-extrabold text-gray-900">
               <td className="py-2 px-2.5 border border-gray-400 text-center" colSpan={2}>TOTAL / MATURITY</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.totalPaidPremium)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.peakDeathBenefit)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">${fmt(illustration.summary.finalSurrenderValue)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono text-emerald-800">${fmt(illustration.summary.maturityValue)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</td>
+              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono text-emerald-800">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</td>
             </tr>
           </tfoot>
         </table>

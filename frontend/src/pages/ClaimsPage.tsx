@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FileWarning,
@@ -305,7 +306,7 @@ export const ClaimsPage: React.FC = () => {
       setSelectedClaim(detail);
       syncFormsFromDetail(detail);
       setSuccessMsg(
-        `Claim Assessed successfully! Net Payable: OMR ${Number(
+        `Claim Assessed successfully! Net Payable: ${getCurrencyCode()} ${Number(
           detail.assessment?.NET_PAYABLE_AMOUNT || 0
         ).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
       );
@@ -516,7 +517,7 @@ export const ClaimsPage: React.FC = () => {
             <div className="bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 shadow-xs">
               <span className="text-xs font-bold text-emerald-800">Total Settled Payout</span>
               <p className="text-lg font-black text-emerald-700 mt-1 truncate">
-                OMR {metrics.totalSettledAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {getCurrencyCode()} {metrics.totalSettledAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -612,7 +613,7 @@ export const ClaimsPage: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="font-black text-navy">
-                            OMR {Number(c.SETTLED_AMOUNT ?? c.NET_PAYABLE_AMOUNT ?? c.CLAIMED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            {getCurrencyCode()} {Number(c.SETTLED_AMOUNT ?? c.NET_PAYABLE_AMOUNT ?? c.CLAIMED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                           </div>
                           {c.GL_VOUCHER_NO && (
                             <div className="text-[10px] font-mono text-emerald-700 font-semibold">{c.GL_VOUCHER_NO}</div>
@@ -695,10 +696,10 @@ export const ClaimsPage: React.FC = () => {
                   </span>
                   <div className="text-emerald-800 mt-0.5">
                     Product: <strong>{policyLookup.prodName}</strong> &bull; Sum Assured:{' '}
-                    <strong>OMR {policyLookup.sumAssured.toLocaleString('en-US')}</strong>
+                    <strong>{getCurrencyCode()} {policyLookup.sumAssured.toLocaleString('en-US')}</strong>
                     {policyLookup.activeLoanBalance > 0 && (
                       <span className="ml-2 text-amber-800 font-bold">
-                        (Active Loan Balance: OMR {policyLookup.activeLoanBalance.toLocaleString('en-US')})
+                        (Active Loan Balance: {getCurrencyCode()} {policyLookup.activeLoanBalance.toLocaleString('en-US')})
                       </span>
                     )}
                   </div>
@@ -793,7 +794,7 @@ export const ClaimsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Claimed Amount (OMR) *</label>
+                <label className="block font-bold text-slate-700 mb-1">Claimed Amount ({getCurrencyCode()}) *</label>
                 <input
                   type="number"
                   required
@@ -912,14 +913,14 @@ export const ClaimsPage: React.FC = () => {
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">Claimed Amount</span>
                 <span className="text-base font-black text-navy">
-                  OMR {Number(selectedClaim.master.CLAIMED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {getCurrencyCode()} {Number(selectedClaim.master.CLAIMED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
               </div>
               {selectedClaim.assessment && (
                 <div className="pl-4 border-l border-slate-200">
                   <span className="text-[10px] uppercase font-bold text-teal-600 block">Assessed Net Payable</span>
                   <span className="text-base font-black text-teal-700">
-                    OMR {Number(selectedClaim.assessment.NET_PAYABLE_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {getCurrencyCode()} {Number(selectedClaim.assessment.NET_PAYABLE_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               )}
@@ -965,7 +966,7 @@ export const ClaimsPage: React.FC = () => {
                 <h3 className="text-sm font-extrabold text-navy border-b border-slate-100 pb-2">FNOL Intimation Summary</h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div><span className="text-slate-400 block">Policy No</span><strong className="font-mono">{selectedClaim.master.POL_NO}</strong></div>
-                  <div><span className="text-slate-400 block">Policy Sum Assured</span><strong>OMR {Number(selectedClaim.master.POLICY_SUM_ASSURED).toLocaleString('en-US')}</strong></div>
+                  <div><span className="text-slate-400 block">Policy Sum Assured</span><strong>{getCurrencyCode()} {Number(selectedClaim.master.POLICY_SUM_ASSURED).toLocaleString('en-US')}</strong></div>
                   <div><span className="text-slate-400 block">Date of Loss</span><strong>{selectedClaim.master.DATE_OF_LOSS}</strong></div>
                   <div><span className="text-slate-400 block">Date of Intimation</span><strong>{selectedClaim.master.DATE_OF_INTIMATION}</strong></div>
                   <div><span className="text-slate-400 block">Intimant Name</span><strong>{selectedClaim.master.INTIMANT_NAME}</strong></div>
@@ -1112,7 +1113,7 @@ export const ClaimsPage: React.FC = () => {
                 {/* Valuation Inputs */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Base Sum Assured (OMR)</label>
+                    <label className="block font-bold text-slate-700 mb-1">Base Sum Assured ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1123,7 +1124,7 @@ export const ClaimsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">+ Rider Benefit Amount (OMR)</label>
+                    <label className="block font-bold text-slate-700 mb-1">+ Rider Benefit Amount ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1134,7 +1135,7 @@ export const ClaimsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">+ Vested / Terminal Bonus (OMR)</label>
+                    <label className="block font-bold text-slate-700 mb-1">+ Vested / Terminal Bonus ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1145,7 +1146,7 @@ export const ClaimsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-rose-700 mb-1">− Policy Loan Deduction (OMR)</label>
+                    <label className="block font-bold text-rose-700 mb-1">− Policy Loan Deduction ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1156,7 +1157,7 @@ export const ClaimsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-rose-700 mb-1">− Unpaid Premium Deduction (OMR)</label>
+                    <label className="block font-bold text-rose-700 mb-1">− Unpaid Premium Deduction ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1167,7 +1168,7 @@ export const ClaimsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-rose-700 mb-1">− Other Deductions (OMR)</label>
+                    <label className="block font-bold text-rose-700 mb-1">− Other Deductions ({getCurrencyCode()})</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1183,15 +1184,15 @@ export const ClaimsPage: React.FC = () => {
                 <div className="grid grid-cols-3 gap-4 p-4 rounded-xl bg-teal-50/70 border border-teal-200 text-center">
                   <div>
                     <span className="text-[11px] font-bold text-slate-600 uppercase">Gross Admissible</span>
-                    <p className="text-lg font-black text-navy mt-0.5">OMR {liveGross.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-lg font-black text-navy mt-0.5">{getCurrencyCode()} {liveGross.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
                     <span className="text-[11px] font-bold text-rose-700 uppercase">Total Deductions</span>
-                    <p className="text-lg font-black text-rose-700 mt-0.5">− OMR {liveDed.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-lg font-black text-rose-700 mt-0.5">− {getCurrencyCode()} {liveDed.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
                     <span className="text-[11px] font-bold text-teal-800 uppercase">Net Payable Amount</span>
-                    <p className="text-xl font-black text-teal-700 mt-0.5">OMR {liveNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-xl font-black text-teal-700 mt-0.5">{getCurrencyCode()} {liveNet.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
                   </div>
                 </div>
 
@@ -1292,7 +1293,7 @@ export const ClaimsPage: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div><span className="text-emerald-700 block">Payee Name</span><strong className="text-navy">{selectedClaim.settlement.PAYEE_NAME}</strong></div>
                     <div><span className="text-emerald-700 block">Payment Mode &amp; Ref</span><strong>{selectedClaim.settlement.PAYMENT_MODE} / {selectedClaim.settlement.PAYMENT_REF_NO || '—'}</strong></div>
-                    <div><span className="text-emerald-700 block">Net Settled Amount</span><strong className="text-base text-emerald-800">OMR {Number(selectedClaim.settlement.SETTLED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
+                    <div><span className="text-emerald-700 block">Net Settled Amount</span><strong className="text-base text-emerald-800">{getCurrencyCode()} {Number(selectedClaim.settlement.SETTLED_AMOUNT).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
                     <div><span className="text-emerald-700 block">GL Journal Voucher</span><strong className="font-mono text-blue-700">{selectedClaim.settlement.GL_VOUCHER_NO}</strong></div>
                   </div>
                 </div>
@@ -1440,8 +1441,8 @@ export const ClaimsPage: React.FC = () => {
                           <th className="py-3 px-4">GL Account Code</th>
                           <th className="py-3 px-4">GL Account Name</th>
                           <th className="py-3 px-4">Narration</th>
-                          <th className="py-3 px-4 text-right">Debit (OMR)</th>
-                          <th className="py-3 px-4 text-right">Credit (OMR)</th>
+                          <th className="py-3 px-4 text-right">Debit ({getCurrencyCode()})</th>
+                          <th className="py-3 px-4 text-right">Credit ({getCurrencyCode()})</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1469,14 +1470,14 @@ export const ClaimsPage: React.FC = () => {
                             Balanced Double-Entry Voucher Totals (DR = CR)
                           </td>
                           <td className="py-3 px-4 text-right text-rose-800">
-                            OMR{' '}
+                            {getCurrencyCode()}{' '}
                             {selectedClaim.journalEntries
                               .filter((j) => j.DR_CR_FLAG === 'D')
                               .reduce((acc, j) => acc + Number(j.AMOUNT), 0)
                               .toLocaleString('en-US', { minimumFractionDigits: 2 })}
                           </td>
                           <td className="py-3 px-4 text-right text-emerald-800">
-                            OMR{' '}
+                            {getCurrencyCode()}{' '}
                             {selectedClaim.journalEntries
                               .filter((j) => j.DR_CR_FLAG === 'C')
                               .reduce((acc, j) => acc + Number(j.AMOUNT), 0)

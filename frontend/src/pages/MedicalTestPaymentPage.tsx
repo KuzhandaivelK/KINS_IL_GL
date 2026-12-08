@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCurrencyCode } from '../utils/currency';
 import {
   HeartPulse,
   ClipboardList,
@@ -655,7 +656,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3">
                             <div className="font-semibold text-slate-700">{r.VENDOR_NAME}</div>
-                            <div className="text-[10px] text-slate-400">Est. OMR {Number(r.ESTIMATED_FEE || 0).toFixed(2)}</div>
+                            <div className="text-[10px] text-slate-400">Est. {getCurrencyCode()} {Number(r.ESTIMATED_FEE || 0).toFixed(2)}</div>
                           </td>
                           <td className="py-2.5 px-3 max-w-[220px] truncate text-slate-600" title={r.REQUIRED_TESTS}>
                             {r.REQUIRED_TESTS}
@@ -800,7 +801,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
                 <Receipt className="w-4 h-4 text-slate-600" />
               </div>
               <p className="mt-1.5 text-xl font-black text-navy">
-                OMR {(summary?.vendorPayment.totalBilledAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {getCurrencyCode()} {(summary?.vendorPayment.totalBilledAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </div>
             <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -809,7 +810,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
                 <DollarSign className="w-4 h-4 text-indigo-600" />
               </div>
               <p className="mt-1.5 text-xl font-black text-indigo-700">
-                OMR {(summary?.vendorPayment.totalApprovedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {getCurrencyCode()} {(summary?.vendorPayment.totalApprovedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </div>
             <div className="bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 shadow-xs">
@@ -818,7 +819,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
                 <CreditCard className="w-4 h-4 text-emerald-700" />
               </div>
               <p className="mt-1.5 text-xl font-black text-emerald-700">
-                OMR {(summary?.vendorPayment.totalPaidAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                {getCurrencyCode()} {(summary?.vendorPayment.totalPaidAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -891,8 +892,8 @@ export const MedicalTestPaymentPage: React.FC = () => {
                     <th className="py-3 px-3">Invoice Ref / Vendor Bill</th>
                     <th className="py-3 px-3">Medical Vendor</th>
                     <th className="py-3 px-3">Linked Request / Proposal</th>
-                    <th className="py-3 px-3 text-right">Billed (OMR)</th>
-                    <th className="py-3 px-3 text-right">Payable (OMR)</th>
+                    <th className="py-3 px-3 text-right">Billed ({getCurrencyCode()})</th>
+                    <th className="py-3 px-3 text-right">Payable ({getCurrencyCode()})</th>
                     <th className="py-3 px-3 text-center">Payment Stage</th>
                     <th className="py-3 px-3 text-center">GL / Payment Ref</th>
                     <th className="py-3 px-3 text-right">Next Action</th>
@@ -1092,9 +1093,9 @@ export const MedicalTestPaymentPage: React.FC = () => {
                       <div className="font-semibold text-slate-700">{v.BANK_NAME || '—'}</div>
                       <div className="font-mono text-[10px] text-slate-500">{v.IBAN || '—'}</div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-navy">OMR {Number(v.STANDARD_FEE_MER).toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-navy">OMR {Number(v.STANDARD_FEE_BLOOD).toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-teal-700">OMR {Number(v.STANDARD_FEE_CARDIAC).toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-navy">{getCurrencyCode()} {Number(v.STANDARD_FEE_MER).toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-navy">{getCurrencyCode()} {Number(v.STANDARD_FEE_BLOOD).toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold text-teal-700">{getCurrencyCode()} {Number(v.STANDARD_FEE_CARDIAC).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1132,7 +1133,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
                   <option value="">-- Choose Proposal --</option>
                   {proposals.map((p) => (
                     <option key={p.PROP_NO} value={p.PROP_NO}>
-                      {p.PROP_NO} — {p.PAS_NAME || 'Assured'} (SA: OMR {Number(p.PROP_SUM_ASSURED || 0).toLocaleString()})
+                      {p.PROP_NO} — {p.PAS_NAME || 'Assured'} (SA: {getCurrencyCode()} {Number(p.PROP_SUM_ASSURED || 0).toLocaleString()})
                     </option>
                   ))}
                 </select>
@@ -1214,7 +1215,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Estimated Fee (OMR)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Estimated Fee ({getCurrencyCode()})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1419,11 +1420,11 @@ export const MedicalTestPaymentPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Invoice Amount (OMR) *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Invoice Amount ({getCurrencyCode()}) *</label>
                   <input type="number" step="0.5" value={invAmount} onChange={(e) => setInvAmount(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">VAT / Tax Amount (OMR)</label>
+                  <label className="block font-bold text-slate-700 mb-1">VAT / Tax Amount ({getCurrencyCode()})</label>
                   <input type="number" step="0.5" value={invTaxAmount} onChange={(e) => setInvTaxAmount(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
                 </div>
               </div>
@@ -1482,7 +1483,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Total Payable:</span>
-                <span className="font-mono font-black text-teal-700">OMR {Number(payActionModal.record.TOTAL_PAYABLE).toFixed(2)}</span>
+                <span className="font-mono font-black text-teal-700">{getCurrencyCode()} {Number(payActionModal.record.TOTAL_PAYABLE).toFixed(2)}</span>
               </div>
               {payActionModal.record.IBAN && (
                 <div className="flex justify-between">
@@ -1495,7 +1496,7 @@ export const MedicalTestPaymentPage: React.FC = () => {
             <div className="space-y-3 text-xs">
               {payActionModal.type === 'approve' && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Approved Net Amount (OMR) *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Approved Net Amount ({getCurrencyCode()}) *</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1636,15 +1637,15 @@ export const MedicalTestPaymentPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">MER Fee (OMR)</label>
+                  <label className="block font-bold text-slate-700 mb-1">MER Fee ({getCurrencyCode()})</label>
                   <input type="number" value={vFeeMer} onChange={(e) => setVFeeMer(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Blood Panel (OMR)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Blood Panel ({getCurrencyCode()})</label>
                   <input type="number" value={vFeeBlood} onChange={(e) => setVFeeBlood(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Cardiac (OMR)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Cardiac ({getCurrencyCode()})</label>
                   <input type="number" value={vFeeCardiac} onChange={(e) => setVFeeCardiac(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono" />
                 </div>
               </div>
