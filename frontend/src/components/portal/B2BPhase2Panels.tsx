@@ -283,7 +283,7 @@ export const B2BQuoteProposalPanel: React.FC<{
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-gray-100">
           <div>
             <label className="block font-bold text-gray-700 mb-1">Sum Assured ($)</label>
-            <input type="number" min={10000} step={10000} required value={sumAssured} onChange={e => setSumAssured(Number(e.target.value))} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg font-mono" />
+            <input type="number" min={1} step="any" required value={sumAssured} onChange={e => setSumAssured(Number(e.target.value))} className="w-full px-2.5 py-2 border border-gray-300 rounded-lg font-mono" />
           </div>
           <div>
             <label className="block font-bold text-gray-700 mb-1">Term (Yrs)</label>

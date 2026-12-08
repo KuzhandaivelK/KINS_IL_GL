@@ -165,7 +165,18 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
         PROS_SUM_ASSURED: Number(sumAssured),
         riders: riderPayload
       });
-      setCalcResult(res);
+      const calc = res?.calculation || res;
+      const riderList = Array.isArray(calc?.riderPremiums)
+        ? calc.riderPremiums
+        : Array.isArray(calc?.riderBreakdown)
+        ? calc.riderBreakdown.map((r: any) => ({ riderCode: r.PRIDER_CODE, premium: Number(r.PRIDER_PREMIUM || 0) }))
+        : [];
+      const totalRiderPremium = riderList.reduce((sum: number, r: any) => sum + Number(r.premium || 0), 0);
+      setCalcResult({
+        ...calc,
+        riderPremiums: riderList,
+        totalRiderPremium: Math.round(totalRiderPremium * 100) / 100
+      });
     } catch (err: any) {
       setCalcResult(null);
       onError(err.message || 'Premium calculation failed');
@@ -231,12 +242,12 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
       const activeRiders = Object.entries(selectedRiders)
         .filter(([, cfg]) => cfg.enabled && cfg.sa > 0)
         .map(([code, cfg]) => {
-          const calcRider = (calcResult?.riderBreakdown || []).find((r: any) => r.PRIDER_CODE === code);
+          const calcRider = (calcResult?.riderPremiums || []).find((r: any) => r.riderCode === code);
           return {
             PRIDER_CODE: code,
             PRIDER_NAME: cfg.name,
             PRIDER_SUM_ASSURED: Number(cfg.sa),
-            PRIDER_PREMIUM: calcRider ? Number(calcRider.PRIDER_PREMIUM || 0) : 0
+            PRIDER_PREMIUM: calcRider ? Number(calcRider.premium || 0) : 0
           };
         });
 
@@ -403,8 +414,8 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
               <label className="block font-bold text-slate-700 mb-1">Sum Assured *</label>
               <input
                 type="number"
-                step={5000}
-                min={1000}
+                step="any"
+                min={1}
                 value={sumAssured}
                 onChange={(e) => setSumAssured(Number(e.target.value))}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono font-bold"
@@ -427,7 +438,8 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
                 <label className="block font-bold text-slate-700 mb-1">Annual Income</label>
                 <input
                   type="number"
-                  step={1000}
+                  step="any"
+                  min={0}
                   value={annSalary}
                   onChange={(e) => setAnnSalary(Number(e.target.value))}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
@@ -470,8 +482,8 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
                     {cfg.enabled && (
                       <input
                         type="number"
-                        step={1000}
-                        min={1000}
+                        step="any"
+                        min={1}
                         value={cfg.sa}
                         onChange={(e) =>
                           setSelectedRiders((prev) => ({
@@ -555,9 +567,9 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
                 {/* Modal Installment Estimates */}
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { label: 'Semi-Annual', val: Number(calcResult.totalPremium || 0) * 0.51 },
-                    { label: 'Quarterly', val: Number(calcResult.totalPremium || 0) * 0.26 },
-                    { label: 'Monthly', val: Number(calcResult.totalPremium || 0) * 0.0875 }
+                    { label: 'Semi-Annual', val: Number(calcResult.modalPremiums?.semiAnnual ?? Number(calcResult.totalPremium || 0) * 0.52) },
+                    { label: 'Quarterly', val: Number(calcResult.modalPremiums?.quarterly ?? Number(calcResult.totalPremium || 0) * 0.265) },
+                    { label: 'Monthly', val: Number(calcResult.modalPremiums?.monthly ?? Number(calcResult.totalPremium || 0) * 0.088) }
                   ].map((m) => (
                     <div key={m.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
                       <div className="text-[10px] font-bold text-slate-500 uppercase">{m.label}</div>
@@ -569,17 +581,17 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
                 </div>
 
                 {/* Rider Breakdown */}
-                {Array.isArray(calcResult.riderBreakdown) && calcResult.riderBreakdown.length > 0 && (
+                {Array.isArray(calcResult.riderPremiums) && calcResult.riderPremiums.length > 0 && (
                   <div className="border border-slate-200 rounded-xl overflow-hidden">
                     <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 font-bold text-slate-600 text-[11px]">
                       Selected Rider Premiums
                     </div>
                     <div className="divide-y divide-slate-100">
-                      {calcResult.riderBreakdown.map((rb: any) => (
-                        <div key={rb.PRIDER_CODE} className="px-3 py-2 flex items-center justify-between">
-                          <span className="font-semibold text-slate-700">{rb.PRIDER_CODE}</span>
+                      {calcResult.riderPremiums.map((rb: any) => (
+                        <div key={rb.riderCode} className="px-3 py-2 flex items-center justify-between">
+                          <span className="font-semibold text-slate-700">{rb.riderCode}</span>
                           <span className="font-mono font-bold text-slate-900">
-                            {Number(rb.PRIDER_PREMIUM || 0).toFixed(2)}
+                            {Number(rb.premium || 0).toFixed(2)}
                           </span>
                         </div>
                       ))}
