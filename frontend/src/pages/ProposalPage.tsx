@@ -62,6 +62,7 @@ import { CoverListItem } from '../types/cover';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep, PendingProposalCommissionSelection } from '../components/AgencyCommissionStep';
 import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
+import { TablePagination, usePagination } from '../components/TablePagination';
 
 const STATUS_BADGES: Record<ProposalStatus, { bg: string; text: string; border: string }> = {
   DRAFT: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200' },
@@ -172,6 +173,7 @@ export const ProposalPage: React.FC = () => {
 
   // Data states
   const [proposals, setProposals] = useState<ProposalInfoItem[]>([]);
+  const proposalPagination = usePagination(proposals, 10);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [covers, setCovers] = useState<CoverListItem[]>([]);
   const [mopOptions, setMopOptions] = useState<MopCodeOption[]>([]);
@@ -913,7 +915,7 @@ export const ProposalPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    proposals.map(p => {
+                    proposalPagination.pageItems.map(p => {
                       const st = STATUS_BADGES[p.PROP_STATUS] || STATUS_BADGES.DRAFT;
                       return (
                         <tr
@@ -1043,6 +1045,13 @@ export const ProposalPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={proposalPagination.page}
+              totalPages={proposalPagination.totalPages}
+              totalItems={proposalPagination.totalItems}
+              onPageChange={proposalPagination.setPage}
+              itemLabel="proposals"
+            />
           </div>
         </>
       )}

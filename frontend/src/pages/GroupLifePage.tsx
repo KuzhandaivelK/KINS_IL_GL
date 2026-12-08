@@ -55,6 +55,7 @@ import { ProductItem } from '../types/product';
 import { CoverListItem } from '../types/cover';
 import { GroupLifeMemberPremiums } from '../components/GroupLifeMemberPremiums';
 import { GroupLifeEoiManager } from '../components/GroupLifeEoiManager';
+import { TablePagination, usePagination } from '../components/TablePagination';
 
 const SAMPLE_MEMBERS = [
   { empId: 'EMP-1001', memberName: 'Ahmed Al-Harthy', dob: '1979-04-15', gender: 'M' as const, category: 'Executive', monthlySalary: 4500 },
@@ -518,6 +519,9 @@ export const GroupLifePage: React.FC = () => {
     });
   }, [policies, policyStatusFilter, policySearch]);
 
+  const glQuotePagination = usePagination(filteredQuotes, 10);
+  const glPolicyPagination = usePagination(filteredPolicies, 10);
+
   // Aggregate metrics
   const metrics = useMemo(() => {
     const totalQuotesCount = quotes.length;
@@ -802,7 +806,7 @@ export const GroupLifePage: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredQuotes.map((q) => (
+                  glQuotePagination.pageItems.map((q) => (
                     <tr key={q.GL_QUOTE_ID} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-navy whitespace-nowrap">
                         {q.GL_QUOTE_NO}
@@ -889,6 +893,13 @@ export const GroupLifePage: React.FC = () => {
                 )}
               </tbody>
             </table>
+            <TablePagination
+              page={glQuotePagination.page}
+              totalPages={glQuotePagination.totalPages}
+              totalItems={glQuotePagination.totalItems}
+              onPageChange={glQuotePagination.setPage}
+              itemLabel="quotations"
+            />
           </div>
         </div>
       )}
@@ -1777,7 +1788,7 @@ export const GroupLifePage: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredPolicies.map((p) => (
+                  glPolicyPagination.pageItems.map((p) => (
                     <tr key={p.GL_POL_ID} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-navy whitespace-nowrap">
                         {p.MASTER_POLICY_NO}
@@ -1874,6 +1885,13 @@ export const GroupLifePage: React.FC = () => {
                 )}
               </tbody>
             </table>
+            <TablePagination
+              page={glPolicyPagination.page}
+              totalPages={glPolicyPagination.totalPages}
+              totalItems={glPolicyPagination.totalItems}
+              onPageChange={glPolicyPagination.setPage}
+              itemLabel="master policies"
+            />
           </div>
         </div>
       )}

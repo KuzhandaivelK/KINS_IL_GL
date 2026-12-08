@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { productService } from '../services/productService';
 import { coverService } from '../services/coverService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   ProductItem,
   ProductDetail,
@@ -67,6 +68,7 @@ export const ProductsPage: React.FC = () => {
 
   // Products list state
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const productPagination = usePagination(products, 10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>('ALL');
@@ -699,7 +701,7 @@ export const ProductsPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    products.map((prod) => (
+                    productPagination.pageItems.map((prod) => (
                       <tr
                         key={prod.PROD_CODE}
                         className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors"
@@ -795,6 +797,13 @@ export const ProductsPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={productPagination.page}
+              totalPages={productPagination.totalPages}
+              totalItems={productPagination.totalItems}
+              onPageChange={productPagination.setPage}
+              itemLabel="products"
+            />
           </div>
         </>
       )}

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { customerService } from '../services/customerService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { CustomerListItem, CreateCustomerInput, UpdateCustomerInput } from '../types/customer';
 import {
   UserPlus,
@@ -20,6 +21,7 @@ import {
 export const CustomersPage: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [customers, setCustomers] = useState<CustomerListItem[]>([]);
+  const customerPagination = usePagination(customers, 10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -299,7 +301,7 @@ export const CustomersPage: React.FC = () => {
                   <td colSpan={6} className="py-10 text-center text-slate-400">No customers found.</td>
                 </tr>
               ) : (
-                customers.map(c => (
+                customerPagination.pageItems.map(c => (
                   <tr key={c.customerId} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-navy">{c.customerId}</td>
                     <td className="py-3 px-4">{c.customerName}</td>
@@ -335,6 +337,13 @@ export const CustomersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={customerPagination.page}
+          totalPages={customerPagination.totalPages}
+          totalItems={customerPagination.totalItems}
+          onPageChange={customerPagination.setPage}
+          itemLabel="customers"
+        />
       </div>
 
       {/* CREATE MODAL */}

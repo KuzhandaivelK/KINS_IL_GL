@@ -21,6 +21,7 @@ import {
   AgentCommissionStatementView,
   PolicyCommissionStatementView
 } from '../components/CommissionStatementReports';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   ResponsiveContainer,
   BarChart,
@@ -882,38 +883,48 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   return <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${cls}`}>{s.replace(/_/g, ' ')}</span>;
 };
 
-const ReportTable: React.FC<{ headers: string[]; rows: React.ReactNode[][] }> = ({ headers, rows }) => (
-  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs">
-        <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
-          <tr>
-            {headers.map((h, i) => (
-              <th key={i} className="px-3.5 py-2.5 text-left font-bold whitespace-nowrap">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((cells, rIdx) => (
-            <tr key={rIdx} className="hover:bg-slate-50/70">
-              {cells.map((cell, cIdx) => (
-                <td key={cIdx} className="px-3.5 py-2.5 text-slate-800 whitespace-nowrap">
-                  {cell}
-                </td>
+const ReportTable: React.FC<{ headers: string[]; rows: React.ReactNode[][] }> = ({ headers, rows }) => {
+  const { page, setPage, totalPages, totalItems, pageItems } = usePagination(rows, 10);
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+            <tr>
+              {headers.map((h, i) => (
+                <th key={i} className="px-3.5 py-2.5 text-left font-bold whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={headers.length} className="px-4 py-8 text-center text-slate-400">
-                No records found for the selected criteria.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {pageItems.map((cells, rIdx) => (
+              <tr key={rIdx} className="hover:bg-slate-50/70">
+                {cells.map((cell, cIdx) => (
+                  <td key={cIdx} className="px-3.5 py-2.5 text-slate-800 whitespace-nowrap">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={headers.length} className="px-4 py-8 text-center text-slate-400">
+                  No records found for the selected criteria.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        onPageChange={setPage}
+        itemLabel="records"
+      />
     </div>
-  </div>
-);
+  );
+};

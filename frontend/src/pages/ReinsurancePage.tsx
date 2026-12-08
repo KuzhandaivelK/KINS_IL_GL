@@ -15,6 +15,7 @@ import {
   Search
 } from 'lucide-react';
 import { reinsuranceService } from '../services/reinsuranceService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   RiTreatyMasterRecord,
   RiPolicyAllocationRecord,
@@ -38,6 +39,7 @@ export const ReinsurancePage: React.FC = () => {
 
   const [treaties, setTreaties] = useState<RiTreatyMasterRecord[]>([]);
   const [allocations, setAllocations] = useState<RiPolicyAllocationRecord[]>([]);
+  const allocPagination = usePagination(allocations, 10);
   const [eligiblePolicies, setEligiblePolicies] = useState<EligiblePolicyForRi[]>([]);
   const [selectedDetail, setSelectedDetail] = useState<RiAllocationDetail | null>(null);
 
@@ -433,7 +435,7 @@ export const ReinsurancePage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    allocations.map((a) => (
+                    allocPagination.pageItems.map((a) => (
                       <tr key={a.ALLOC_ID} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4 font-mono font-bold text-navy whitespace-nowrap">{a.ALLOC_NO}</td>
                         <td className="py-3 px-4">
@@ -483,6 +485,13 @@ export const ReinsurancePage: React.FC = () => {
                   )}
                 </tbody>
               </table>
+              <TablePagination
+                page={allocPagination.page}
+                totalPages={allocPagination.totalPages}
+                totalItems={allocPagination.totalItems}
+                onPageChange={allocPagination.setPage}
+                itemLabel="allocations"
+              />
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { workflowService } from '../services/workflowService';
 import { WorkbasketItem, WorkbasketSummary } from '../types/workflow';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   Inbox,
   CheckCircle,
@@ -79,6 +80,8 @@ export const WorkbasketPage: React.FC = () => {
       return true;
     });
   }, [data, activeTab, searchQuery]);
+
+  const wbPagination = usePagination(filteredItems, 10);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
@@ -274,7 +277,7 @@ export const WorkbasketPage: React.FC = () => {
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {filteredItems.map(item => (
+            {wbPagination.pageItems.map(item => (
               <div
                 key={item.id}
                 className="p-5 hover:bg-slate-50/70 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 group"
@@ -378,6 +381,13 @@ export const WorkbasketPage: React.FC = () => {
             ))}
           </div>
         )}
+        <TablePagination
+          page={wbPagination.page}
+          totalPages={wbPagination.totalPages}
+          totalItems={wbPagination.totalItems}
+          onPageChange={wbPagination.setPage}
+          itemLabel="tasks"
+        />
       </div>
     </div>
   );

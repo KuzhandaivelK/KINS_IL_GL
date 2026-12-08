@@ -26,6 +26,7 @@ import {
   X
 } from 'lucide-react';
 import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { quoteService } from '../services/quoteService';
 import { productService } from '../services/productService';
 import { coverService } from '../services/coverService';
@@ -59,6 +60,7 @@ export const QuickQuotePage: React.FC = () => {
 
   // Quotes list state
   const [quotes, setQuotes] = useState<ProspectItem[]>([]);
+  const quotePagination = usePagination(quotes, 10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedPlanFilter, setSelectedPlanFilter] = useState<string>('ALL');
@@ -788,7 +790,7 @@ export const QuickQuotePage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    quotes.map((q) => (
+                    quotePagination.pageItems.map((q) => (
                       <tr
                         key={q.PROS_UID}
                         className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors"
@@ -869,6 +871,13 @@ export const QuickQuotePage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={quotePagination.page}
+              totalPages={quotePagination.totalPages}
+              totalItems={quotePagination.totalItems}
+              onPageChange={quotePagination.setPage}
+              itemLabel="quotes"
+            />
           </div>
         </>
       )}

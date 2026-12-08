@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { coverService } from '../services/coverService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { CoverListItem, CoverTypeOption, CreateCoverInput, UpdateCoverInput } from '../types/cover';
 import {
   ShieldCheck,
@@ -26,6 +27,7 @@ import {
 export const CoversPage: React.FC = () => {
   // Data states
   const [covers, setCovers] = useState<CoverListItem[]>([]);
+  const coverPagination = usePagination(covers, 10);
   const [coverTypes, setCoverTypes] = useState<CoverTypeOption[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -470,7 +472,7 @@ export const CoversPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                covers.map((c) => {
+                coverPagination.pageItems.map((c) => {
                   const typeDesc = c.coverTypeDesc || (c.coverType === 'D' ? 'Basic Life Cover' : c.coverType === 'A' ? 'Ancillary' : c.coverType === 'W' ? 'WOP cover' : c.coverType || '-');
                   return (
                     <tr key={c.coverCode} className="hover:bg-slate-50/70 transition-colors">
@@ -599,6 +601,13 @@ export const CoversPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={coverPagination.page}
+          totalPages={coverPagination.totalPages}
+          totalItems={coverPagination.totalItems}
+          onPageChange={coverPagination.setPage}
+          itemLabel="covers"
+        />
       </div>
 
       {/* ========================================================================= */}

@@ -50,6 +50,7 @@ import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep } from '../components/AgencyCommissionStep';
 import { PolicyScheduleBenefitIllustrationPage } from '../components/EndowmentBenefitIllustrationPanel';
+import { TablePagination, usePagination } from '../components/TablePagination';
 
 const POLICY_STEPS = [
   { id: 1, title: 'Plan & Product', subtitle: 'Terms, SA & Inception', icon: Layers },
@@ -91,6 +92,7 @@ export const PolicyPage: React.FC = () => {
   // Data
   const [policies, setPolicies] = useState<PolicyInfoRecord[]>([]);
   const [policyDetail, setPolicyDetail] = useState<PolicyDetail | null>(null);
+  const policyPagination = usePagination(policies, 10);
 
   // Loading states
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -650,7 +652,7 @@ export const PolicyPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    policies.map(p => {
+                    policyPagination.pageItems.map(p => {
                       const st = STATUS_BADGES[p.POL_STATUS] || STATUS_BADGES.PENDING_APPROVAL;
                       return (
                         <tr
@@ -734,6 +736,13 @@ export const PolicyPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={policyPagination.page}
+              totalPages={policyPagination.totalPages}
+              totalItems={policyPagination.totalItems}
+              onPageChange={policyPagination.setPage}
+              itemLabel="policies"
+            />
           </div>
         </>
       )}

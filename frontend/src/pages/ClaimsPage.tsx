@@ -24,6 +24,7 @@ import {
   Eye
 } from 'lucide-react';
 import { claimService } from '../services/claimService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   ClaimMasterRecord,
   ClaimDetail,
@@ -63,6 +64,7 @@ export const ClaimsPage: React.FC = () => {
 
   // Data
   const [claims, setClaims] = useState<ClaimMasterRecord[]>([]);
+  const claimPagination = usePagination(claims, 10);
   const [selectedClaim, setSelectedClaim] = useState<ClaimDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -587,7 +589,7 @@ export const ClaimsPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    claims.map((c) => (
+                    claimPagination.pageItems.map((c) => (
                       <tr key={c.CLAIM_ID} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4 font-mono font-bold text-navy whitespace-nowrap">
                           {c.CLAIM_NO}
@@ -637,6 +639,13 @@ export const ClaimsPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={claimPagination.page}
+              totalPages={claimPagination.totalPages}
+              totalItems={claimPagination.totalItems}
+              onPageChange={claimPagination.setPage}
+              itemLabel="claims"
+            />
           </div>
         </>
       )}

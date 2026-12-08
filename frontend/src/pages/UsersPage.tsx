@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { userService } from '../services/userService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { UserListItem, CreateUserInput, UpdateUserInput } from '../types/user';
 import {
   UserPlus,
@@ -80,6 +81,7 @@ export const UsersPage: React.FC = () => {
     if (statusFilter === 'DISABLED') return u.disableFlag === 'Y';
     return true;
   });
+  const userPagination = usePagination(filteredUsers, 10);
 
   const handleOpenCreateModal = () => {
     setFormData({
@@ -375,7 +377,7 @@ export const UsersPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((u) => (
+                userPagination.pageItems.map((u) => (
                   <tr key={u.userId} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-navy">
                       {u.userId}
@@ -436,6 +438,13 @@ export const UsersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={userPagination.page}
+          totalPages={userPagination.totalPages}
+          totalItems={userPagination.totalItems}
+          onPageChange={userPagination.setPage}
+          itemLabel="users"
+        />
       </div>
 
       {/* CREATE USER MODAL */}

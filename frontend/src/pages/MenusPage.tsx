@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { menuService } from '../services/menuService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { MenuListItem, CreateMenuInput, UpdateMenuInput } from '../types/menu';
 import {
   Menu as MenuIcon,
@@ -121,6 +122,7 @@ export const MenusPage: React.FC = () => {
       (m.MENU_PATH && m.MENU_PATH.toLowerCase().includes(term))
     );
   });
+  const menuPagination = usePagination(filteredMenus, 10);
 
   const handleOpenCreateModal = (parentId?: string) => {
     // Determine next sequence number
@@ -393,7 +395,7 @@ export const MenusPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredMenus.map((m) => {
+                menuPagination.pageItems.map((m) => {
                   const Icon = getIconComponent(m.MENU_ICON);
                   return (
                     <tr key={m.MENU_ID} className="hover:bg-slate-50/70 transition-colors">
@@ -467,6 +469,13 @@ export const MenusPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={menuPagination.page}
+          totalPages={menuPagination.totalPages}
+          totalItems={menuPagination.totalItems}
+          onPageChange={menuPagination.setPage}
+          itemLabel="menus"
+        />
       </div>
 
       {/* CREATE MENU MODAL */}

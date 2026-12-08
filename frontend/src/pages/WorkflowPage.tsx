@@ -28,6 +28,7 @@ import {
   X
 } from 'lucide-react';
 import { workflowService } from '../services/workflowService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   WorkflowHead,
   WorkflowLevel,
@@ -79,6 +80,7 @@ export const WorkflowPage: React.FC = () => {
 
   // Data states
   const [workflows, setWorkflows] = useState<WorkflowHead[]>([]);
+  const workflowPagination = usePagination(workflows, 10);
   const [categories, setCategories] = useState<LookupItem[]>([]);
   const [roles, setRoles] = useState<LookupItem[]>([]);
   const [userGroups, setUserGroups] = useState<UserGroupItem[]>([]);
@@ -639,7 +641,7 @@ export const WorkflowPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    workflows.map(wf => {
+                    workflowPagination.pageItems.map(wf => {
                       const catStyle = CATEGORY_COLORS[wf.WF_CATEGORY] || {
                         bg: 'bg-gray-50',
                         text: 'text-gray-700',
@@ -740,6 +742,13 @@ export const WorkflowPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={workflowPagination.page}
+              totalPages={workflowPagination.totalPages}
+              totalItems={workflowPagination.totalItems}
+              onPageChange={workflowPagination.setPage}
+              itemLabel="workflows"
+            />
           </div>
         </>
       )}

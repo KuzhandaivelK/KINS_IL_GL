@@ -14,6 +14,7 @@ import {
   Search
 } from 'lucide-react';
 import { auditService, AuditConfig } from '../services/auditService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 
 const REPORT_OPTIONS = [
   { code: 'ALL', name: 'All Reports' },
@@ -51,6 +52,8 @@ export const AuditInfoPage: React.FC = () => {
 
   const [reportData, setReportData] = useState<any>(null);
   const [systemData, setSystemData] = useState<any>(null);
+  const reportAuditPagination = usePagination<any>(reportData?.rows || [], 10);
+  const systemAuditPagination = usePagination<any>(systemData?.rows || [], 10);
 
   const [loading, setLoading] = useState(false);
   const [toggling, setToggling] = useState(false);
@@ -330,7 +333,7 @@ export const AuditInfoPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(reportData.rows || []).map((r: any) => (
+                      {reportAuditPagination.pageItems.map((r: any) => (
                         <tr key={r.AUDIT_ID} className="hover:bg-slate-50/70">
                           <td className="px-3.5 py-2.5 font-mono text-slate-500">#{r.AUDIT_ID}</td>
                           <td className="px-3.5 py-2.5 font-mono text-slate-800 whitespace-nowrap">{r.RUN_ON}</td>
@@ -370,6 +373,13 @@ export const AuditInfoPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                <TablePagination
+                  page={reportAuditPagination.page}
+                  totalPages={reportAuditPagination.totalPages}
+                  totalItems={reportAuditPagination.totalItems}
+                  onPageChange={reportAuditPagination.setPage}
+                  itemLabel="audit entries"
+                />
               </div>
             </div>
           )}
@@ -440,7 +450,7 @@ export const AuditInfoPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(systemData.rows || []).map((s: any) => (
+                      {systemAuditPagination.pageItems.map((s: any) => (
                         <tr key={s.AUDIT_ID} className="hover:bg-slate-50/70">
                           <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">{s.EVENT_TIME}</td>
                           <td className="px-3 py-2.5">
@@ -487,6 +497,13 @@ export const AuditInfoPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                <TablePagination
+                  page={systemAuditPagination.page}
+                  totalPages={systemAuditPagination.totalPages}
+                  totalItems={systemAuditPagination.totalItems}
+                  onPageChange={systemAuditPagination.setPage}
+                  itemLabel="system events"
+                />
               </div>
             </div>
           )}

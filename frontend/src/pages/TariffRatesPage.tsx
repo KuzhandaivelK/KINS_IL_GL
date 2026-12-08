@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tariffService } from '../services/tariffService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   TariffParamRecord,
   CreateTariffParamInput,
@@ -39,6 +40,8 @@ export const TariffRatesPage: React.FC = () => {
   const [headers, setHeaders] = useState<TariffHeadRecord[]>([]);
   const [selectedHeader, setSelectedHeader] = useState<TariffHeadRecord | null>(null);
   const [details, setDetails] = useState<TariffDetailRecord[]>([]);
+  const detailPagination = usePagination(details, 10);
+  const paramPagination = usePagination(params, 10);
 
   // Loading & alerts
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -830,7 +833,7 @@ export const TariffRatesPage: React.FC = () => {
                             </td>
                           </tr>
                         ) : (
-                          details.map((d, index) => {
+                          detailPagination.pageItems.map((d, index) => {
                             const isSimMatched = simResult?.matchedDetailId === d.detailId;
                             return (
                               <tr
@@ -895,6 +898,13 @@ export const TariffRatesPage: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
+                  <TablePagination
+                    page={detailPagination.page}
+                    totalPages={detailPagination.totalPages}
+                    totalItems={detailPagination.totalItems}
+                    onPageChange={detailPagination.setPage}
+                    itemLabel="rate bands"
+                  />
                 </div>
               </div>
 
@@ -1000,7 +1010,7 @@ export const TariffRatesPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-text-main">
-                  {params.map((p) => (
+                  {paramPagination.pageItems.map((p) => (
                     <tr key={p.paramCode} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3 px-4 font-mono text-slate-400">{p.paramSrNo || '-'}</td>
                       <td className="py-3 px-4 font-mono font-bold text-navy">{p.paramCode}</td>
@@ -1040,6 +1050,13 @@ export const TariffRatesPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              page={paramPagination.page}
+              totalPages={paramPagination.totalPages}
+              totalItems={paramPagination.totalItems}
+              onPageChange={paramPagination.setPage}
+              itemLabel="parameters"
+            />
           </div>
         </div>
       )}

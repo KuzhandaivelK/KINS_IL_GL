@@ -47,6 +47,7 @@ import {
 import { ProposalInfoItem } from '../types/proposal';
 import { PolicyInfoRecord } from '../types/policy';
 import { BulkPayrollCollectionPanel } from '../components/BulkPayrollCollectionPanel';
+import { TablePagination, usePagination } from '../components/TablePagination';
 
 export const PolicyServicingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -178,6 +179,36 @@ export const PolicyServicingPage: React.FC = () => {
   }, [policies]);
 
   // Aggregate Metrics
+  const filteredReceiptsList = useMemo(() => {
+    return receipts.filter((r) => {
+      if (!receiptSearch) return true;
+      const q = receiptSearch.toLowerCase();
+      return (
+        r.RECEIPT_NO.toLowerCase().includes(q) ||
+        (r.POL_NO && r.POL_NO.toLowerCase().includes(q)) ||
+        (r.PROP_NO && r.PROP_NO.toLowerCase().includes(q)) ||
+        (r.CUSTOMER_NAME && r.CUSTOMER_NAME.toLowerCase().includes(q))
+      );
+    });
+  }, [receipts, receiptSearch]);
+  const receiptPagination = usePagination(filteredReceiptsList, 10);
+
+  const filteredJournalList = useMemo(() => {
+    return journalEntries.filter((j) => {
+      const matchSource = journalTxnFilter === 'ALL' || j.TXN_SOURCE === journalTxnFilter;
+      const matchSearch =
+        !journalSearch ||
+        j.JOURNAL_VOUCHER_NO.toLowerCase().includes(journalSearch.toLowerCase()) ||
+        j.SOURCE_REF_NO.toLowerCase().includes(journalSearch.toLowerCase()) ||
+        j.GL_ACCOUNT_NAME.toLowerCase().includes(journalSearch.toLowerCase());
+      return matchSource && matchSearch;
+    });
+  }, [journalEntries, journalTxnFilter, journalSearch]);
+  const journalPagination = usePagination(filteredJournalList, 10);
+  const loanPagination = usePagination(loans, 10);
+  const surrenderPagination = usePagination(surrenders, 10);
+  const maturityPagination = usePagination(maturities, 10);
+
   const metrics = useMemo(() => {
     const totalCollected = receipts
       .filter((r) => r.STATUS !== 'REVERSED')
@@ -1098,18 +1129,7 @@ export const PolicyServicingPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {receipts
-                      .filter((r) => {
-                        if (!receiptSearch) return true;
-                        const q = receiptSearch.toLowerCase();
-                        return (
-                          r.RECEIPT_NO.toLowerCase().includes(q) ||
-                          (r.POL_NO && r.POL_NO.toLowerCase().includes(q)) ||
-                          (r.PROP_NO && r.PROP_NO.toLowerCase().includes(q)) ||
-                          (r.CUSTOMER_NAME && r.CUSTOMER_NAME.toLowerCase().includes(q))
-                        );
-                      })
-                      .map((r) => {
+                    {receiptPagination.pageItems.map((r) => {
                         const isReversed = r.STATUS === 'REVERSED';
                         const canReverse = r.STATUS === 'ACTIVE' && r.IS_LATEST_RECEIPT === 'Y';
                         return (
@@ -1187,6 +1207,13 @@ export const PolicyServicingPage: React.FC = () => {
                       })}
                   </tbody>
                 </table>
+                <TablePagination
+                  page={receiptPagination.page}
+                  totalPages={receiptPagination.totalPages}
+                  totalItems={receiptPagination.totalItems}
+                  onPageChange={receiptPagination.setPage}
+                  itemLabel="receipts"
+                />
               </div>
             </div>
           )}
@@ -1499,7 +1526,7 @@ export const PolicyServicingPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {surrenders.map((s) => (
+                    {surrenderPagination.pageItems.map((s) => (
                       <tr key={s.SURRENDER_ID} className="hover:bg-slate-50/60">
                         <td className="py-2.5 px-3 font-mono font-bold text-navy">{s.SURRENDER_NO}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-700">{s.POL_NO}</td>
@@ -1533,6 +1560,13 @@ export const PolicyServicingPage: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+                <TablePagination
+                  page={surrenderPagination.page}
+                  totalPages={surrenderPagination.totalPages}
+                  totalItems={surrenderPagination.totalItems}
+                  onPageChange={surrenderPagination.setPage}
+                  itemLabel="surrenders"
+                />
               </div>
             </div>
           </div>
@@ -1629,7 +1663,7 @@ export const PolicyServicingPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {maturities.map((m) => (
+                    {maturityPagination.pageItems.map((m) => (
                       <tr key={m.MATURITY_ID} className="hover:bg-slate-50/60">
                         <td className="py-2.5 px-3 font-mono font-bold text-navy">{m.MATURITY_NO}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-700">{m.POL_NO}</td>
@@ -1654,6 +1688,13 @@ export const PolicyServicingPage: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+                <TablePagination
+                  page={maturityPagination.page}
+                  totalPages={maturityPagination.totalPages}
+                  totalItems={maturityPagination.totalItems}
+                  onPageChange={maturityPagination.setPage}
+                  itemLabel="maturities"
+                />
               </div>
             </div>
           </div>
@@ -1797,7 +1838,7 @@ export const PolicyServicingPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {loans.map((l) => (
+                    {loanPagination.pageItems.map((l) => (
                       <tr key={l.LOAN_ID} className="hover:bg-slate-50/60">
                         <td className="py-2.5 px-3 font-mono font-bold text-navy">{l.LOAN_NO}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-700">{l.POL_NO}</td>
@@ -1835,6 +1876,13 @@ export const PolicyServicingPage: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+                <TablePagination
+                  page={loanPagination.page}
+                  totalPages={loanPagination.totalPages}
+                  totalItems={loanPagination.totalItems}
+                  onPageChange={loanPagination.setPage}
+                  itemLabel="loans"
+                />
               </div>
             </div>
           </div>
@@ -1899,17 +1947,7 @@ export const PolicyServicingPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {journalEntries
-                  .filter((j) => {
-                    const matchSource = journalTxnFilter === 'ALL' || j.TXN_SOURCE === journalTxnFilter;
-                    const matchSearch =
-                      !journalSearch ||
-                      j.JOURNAL_VOUCHER_NO.toLowerCase().includes(journalSearch.toLowerCase()) ||
-                      j.SOURCE_REF_NO.toLowerCase().includes(journalSearch.toLowerCase()) ||
-                      j.GL_ACCOUNT_NAME.toLowerCase().includes(journalSearch.toLowerCase());
-                    return matchSource && matchSearch;
-                  })
-                  .map((j) => (
+                {journalPagination.pageItems.map((j) => (
                     <tr key={j.ENTRY_ID} className="hover:bg-slate-50/60 font-mono text-[11px]">
                       <td className="py-2 px-3 font-bold text-navy">{j.JOURNAL_VOUCHER_NO}</td>
                       <td className="py-2 px-3 text-slate-500">{j.VOUCHER_DATE}</td>
@@ -1940,6 +1978,13 @@ export const PolicyServicingPage: React.FC = () => {
                   ))}
               </tbody>
             </table>
+            <TablePagination
+              page={journalPagination.page}
+              totalPages={journalPagination.totalPages}
+              totalItems={journalPagination.totalItems}
+              onPageChange={journalPagination.setPage}
+              itemLabel="journal entries"
+            />
           </div>
         </div>
       )}

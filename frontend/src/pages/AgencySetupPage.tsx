@@ -19,6 +19,7 @@ import {
   Globe
 } from 'lucide-react';
 import { agencyService } from '../services/agencyService';
+import { TablePagination, usePagination } from '../components/TablePagination';
 import { productService } from '../services/productService';
 import { AgencyRecord, AgencyCommRateRecord, DistributionChannelType } from '../types/agency';
 
@@ -165,6 +166,8 @@ export const AgencySetupPage: React.FC = () => {
       return true;
     });
   }, [entities, channelFilter, search]);
+
+  const entityPagination = usePagination(filteredEntities, 10);
 
   const channelCounts = useMemo(() => {
     const map: Record<string, number> = { AGENCY: 0, BROKER: 0, PARTNER: 0, OTHER: 0 };
@@ -499,7 +502,7 @@ export const AgencySetupPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {filteredEntities.map(e => (
+                  {entityPagination.pageItems.map(e => (
                     <tr key={e.AGENCY_ID} className="hover:bg-indigo-50/20">
                       <td className="py-3 px-4">
                         <div className="font-mono font-bold text-indigo-700">{e.AGENCY_CODE}</div>
@@ -539,6 +542,13 @@ export const AgencySetupPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              <TablePagination
+                page={entityPagination.page}
+                totalPages={entityPagination.totalPages}
+                totalItems={entityPagination.totalItems}
+                onPageChange={entityPagination.setPage}
+                itemLabel="agencies"
+              />
             </div>
           </div>
         )
