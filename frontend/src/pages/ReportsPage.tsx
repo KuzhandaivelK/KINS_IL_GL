@@ -71,7 +71,9 @@ const fmt = (val: any, decimals = 2) =>
 export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType }) => {
   const navigate = useNavigate();
 
-  const [data, setData] = useState<any>(null);
+  const [rawData, setRawData] = useState<any>(null);
+  const [loadedType, setLoadedType] = useState<ReportTabKey | null>(null);
+  const data = loadedType === reportType ? rawData : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +133,8 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
           res = await reportService.getPremiumStatement(filters);
           break;
       }
-      setData(res);
+      setRawData(res);
+      setLoadedType(reportType);
     } catch (err: any) {
       setError(err.message || 'Failed to generate report');
     } finally {
@@ -538,7 +541,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               Form L-2: General Ledger Control & Trial Balance Reconciliation (T_GL_JOURNAL_ENTRY)
             </div>
             <ReportTable
-              headers={['Transaction Source', 'Vouchers Posted', 'Total Debit ({getCurrencyCode()})', 'Total Credit ({getCurrencyCode()})', 'Balance Status']}
+              headers={['Transaction Source', 'Vouchers Posted', `Total Debit (${getCurrencyCode()})`, `Total Credit (${getCurrencyCode()})`, 'Balance Status']}
               rows={(data.glReconciliation || []).map((g: any) => [
                 <span className="font-bold text-slate-800">{g.TXN_SOURCE}</span>,
                 g.VOUCHER_COUNT,
@@ -667,7 +670,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
       {/* ================================================================= */}
       {/* 7. MANAGEMENT DASHBOARDS                                          */}
       {/* ================================================================= */}
-      {reportType === 'management-dashboard' && data && (
+      {reportType === 'management-dashboard' && data?.kpis && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <KpiCard title="Gross Written Premium" value={`${getCurrencyCode()} ${fmt(data.kpis.grossWrittenPremium)}`} color="text-indigo-700" sub={`Net Retained: ${getCurrencyCode()} ${fmt(data.kpis.netRetainedPremium)}`} />
@@ -729,7 +732,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                 Distribution Channel Commission Performance
               </div>
               <ReportTable
-                headers={['Channel', 'Policies', 'Direct Commission ({getCurrencyCode()})', 'Hierarchy ORC ({getCurrencyCode()})', 'Total Commission ({getCurrencyCode()})']}
+                headers={['Channel', 'Policies', `Direct Commission (${getCurrencyCode()})`, `Hierarchy ORC (${getCurrencyCode()})`, `Total Commission (${getCurrencyCode()})`]}
                 rows={data.commissionByChannel.map((c: any) => [
                   <span className="font-bold text-indigo-700">{c.CHANNEL_CODE}</span>,
                   c.POLICY_COUNT,
@@ -800,7 +803,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
                 Policy-wise Premium Summary (As of {data.asOfDate})
               </div>
               <ReportTable
-                headers={['LOB', 'Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', 'Paid Amount ({getCurrencyCode()})', 'Unpaid Balance ({getCurrencyCode()})', 'Max(Paid / Due Date)']}
+                headers={['LOB', 'Policy No', 'Life Assured', 'Product', 'Mode', 'Paid Dues', 'Unpaid Dues', `Paid Amount (${getCurrencyCode()})`, `Unpaid Balance (${getCurrencyCode()})`, 'Max(Paid / Due Date)']}
                 rows={data.policySummary.map((p: any) => [
                   <LobBadge lob={p.LOB_TYPE || 'IL'} />,
                   <span className="font-mono font-bold text-indigo-700">{p.POL_NO}</span>,
@@ -823,7 +826,7 @@ export const ReportsPage: React.FC<{ reportType: ReportTabKey }> = ({ reportType
               Detailed Paid &amp; Unpaid Premium Statement — Sorted by Max(Paid Date, Due Date) Descending
             </div>
             <ReportTable
-              headers={['LOB', 'Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', 'Installment ({getCurrencyCode()})', 'Paid Amt ({getCurrencyCode()})', 'Unpaid Bal ({getCurrencyCode()})', 'Receipt / GL Voucher', 'Status']}
+              headers={['LOB', 'Policy No', 'Insured', 'Inst #', 'Type', 'Scheduled Due Date', 'Paid Date', 'Max(Due / Paid Date)', `Installment (${getCurrencyCode()})`, `Paid Amt (${getCurrencyCode()})`, `Unpaid Bal (${getCurrencyCode()})`, 'Receipt / GL Voucher', 'Status']}
               rows={(data.rows || []).map((r: any) => [
                 <LobBadge lob={r.LOB_TYPE || 'IL'} />,
                 <span className="font-mono font-bold text-indigo-700">{r.POL_NO}</span>,

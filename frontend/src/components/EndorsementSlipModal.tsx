@@ -207,7 +207,7 @@ export const EndorsementSlipModal: React.FC<EndorsementSlipModalProps> = ({
                   ? `+ ${getCurrencyCode()} ${Number(endorsement.PREMIUM_IMPACT).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
                   : Number(endorsement.PREMIUM_IMPACT || 0) < 0
                     ? `- ${getCurrencyCode()} ${Math.abs(Number(endorsement.PREMIUM_IMPACT)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
-                    : '{getCurrencyCode()} 0.00 (No Financial Impact)'}
+                    : `${getCurrencyCode()} 0.00 (No Financial Impact)`}
               </div>
             </div>
           </div>
