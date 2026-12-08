@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { portalController } from '../controllers/portalController';
 import { portalPhase2Controller } from '../controllers/portalPhase2Controller';
+import { portalQuickQuoteController } from '../controllers/portalQuickQuoteController';
 import { requirePortalAuth } from '../middleware/portalAuthMiddleware';
 import { authMiddleware } from '../middleware/authMiddleware';
 
@@ -50,6 +51,17 @@ router.post('/b2c/tickets', requirePortalAuth(['B2C']), portalController.b2cCrea
 
 // Shared secure document download (ownership checked inside controller)
 router.get('/documents/:docId/download', requirePortalAuth(['B2C', 'B2B']), portalPhase2Controller.downloadPortalDocument);
+
+// =========================================================================
+// INDIVIDUAL LIFE (IL) QUICK QUOTE ROUTES FOR B2C & B2B PORTALS
+// =========================================================================
+router.get('/quick-quote/products', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.getProducts);
+router.post('/quick-quote/calculate', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.calculate);
+router.post('/quick-quote/benefit-illustration', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.getBenefitIllustration);
+router.post('/quick-quote/benefit-illustration/pdf', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.downloadBenefitIllustrationPdf);
+router.get('/quick-quote/quotes', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.getQuotes);
+router.post('/quick-quote/quotes', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.createQuote);
+router.delete('/quick-quote/quotes/:id', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.deleteQuote);
 
 // =========================================================================
 // B2B PARTNER PORTAL ROUTES (Strictly Isolated to Authenticated ORG_ID)

@@ -19,13 +19,15 @@ import {
   FilePlus2,
   Upload,
   HeartHandshake,
-  Download
+  Download,
+  Calculator
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import { B2BQuoteProposalPanel, B2BGroupUploadPanel } from '../../../components/portal/B2BPhase2Panels';
 import { PortalClaimsAndDocsPanel } from '../../../components/portal/B2CPhase2Panels';
+import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 
-type B2BTab = 'dashboard' | 'quote_proposal' | 'group_upload' | 'policies' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
+type B2BTab = 'dashboard' | 'quick_quote' | 'quote_proposal' | 'group_upload' | 'policies' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
 
 export const B2BDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -164,6 +166,7 @@ export const B2BDashboardPage: React.FC = () => {
 
   const navItems: Array<{ id: B2BTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Partner Dashboard', icon: LayoutDashboard },
+    { id: 'quick_quote', label: 'IL Quick Quote', icon: Calculator },
     { id: 'quote_proposal', label: 'Quote & New Proposal', icon: FilePlus2 },
     { id: 'group_upload', label: 'Group Bulk Upload', icon: Upload },
     { id: 'policies', label: 'Policies & Endorsements', icon: Briefcase },
@@ -419,6 +422,16 @@ export const B2BDashboardPage: React.FC = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* TAB 1A: INDIVIDUAL LIFE (IL) QUICK QUOTE */}
+          {activeTab === 'quick_quote' && (
+            <PortalQuickQuotePanel
+              channel="B2B"
+              onSuccess={setSuccess}
+              onError={setError}
+              onProceedToProposal={() => setActiveTab('quote_proposal')}
+            />
           )}
 
           {/* TAB 1B: AUTHORIZED QUOTE & INDIVIDUAL PROPOSAL SUBMISSION */}

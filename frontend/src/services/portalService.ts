@@ -538,5 +538,132 @@ export const portalService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to update service request');
     return data;
+  },
+
+  // =========================================================================
+  // INDIVIDUAL LIFE (IL) QUICK QUOTE (B2C & B2B PORTALS)
+  // =========================================================================
+  async getQuickQuoteProducts(channel: 'B2C' | 'B2B'): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/quick-quote/products`, {
+      headers: authHeaders(channel)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load Individual Life products');
+    return data.data || [];
+  },
+
+  async calculateQuickQuote(
+    channel: 'B2C' | 'B2B',
+    payload: {
+      PROS_PLAN: string;
+      PROS_AGE: number;
+      PROS_GENDER: string;
+      PROS_TERM: number;
+      PROS_SUM_ASSURED: number;
+      riders: Array<{ PRIDER_CODE: string; PRIDER_SUM_ASSURED: number }>;
+    }
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/quick-quote/calculate`, {
+      method: 'POST',
+      headers: authHeaders(channel),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Premium calculation failed');
+    return data;
+  },
+
+  async getQuickQuoteBenefitIllustration(
+    channel: 'B2C' | 'B2B',
+    payload: {
+      PROS_PLAN: string;
+      PROS_FULL_NAME?: string;
+      PROS_AGE: number;
+      PROS_GENDER?: string;
+      PROS_TERM: number;
+      PROS_SUM_ASSURED: number;
+      YEARLY_PREMIUM?: number;
+      PROS_UID?: number | null;
+    }
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/quick-quote/benefit-illustration`, {
+      method: 'POST',
+      headers: authHeaders(channel),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to generate Benefit Illustration');
+    return data.illustration;
+  },
+
+  async downloadQuickQuoteBenefitIllustrationPdf(
+    channel: 'B2C' | 'B2B',
+    payload: {
+      PROS_PLAN: string;
+      PROS_FULL_NAME?: string;
+      PROS_AGE: number;
+      PROS_GENDER?: string;
+      PROS_TERM: number;
+      PROS_SUM_ASSURED: number;
+      YEARLY_PREMIUM?: number;
+      PROS_UID?: number | null;
+    }
+  ): Promise<void> {
+    const headers = authHeaders(channel);
+    headers['Accept'] = 'application/pdf';
+    const res = await fetch(`${API_BASE}/quick-quote/benefit-illustration/pdf`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      let msg = 'Failed to download Benefit Illustration PDF';
+      try {
+        const err = await res.json();
+        if (err?.message) msg = err.message;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Endowment_Benefit_Illustration_${payload.PROS_PLAN}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  async getPortalQuickQuotes(channel: 'B2C' | 'B2B'): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/quick-quote/quotes`, {
+      headers: authHeaders(channel)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load saved quick quotes');
+    return data.data || [];
+  },
+
+  async savePortalQuickQuote(channel: 'B2C' | 'B2B', payload: any): Promise<any> {
+    const res = await fetch(`${API_BASE}/quick-quote/quotes`, {
+      method: 'POST',
+      headers: authHeaders(channel),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to save quick quote');
+    return data;
+  },
+
+  async deletePortalQuickQuote(channel: 'B2C' | 'B2B', prosUid: number): Promise<any> {
+    const res = await fetch(`${API_BASE}/quick-quote/quotes/${prosUid}`, {
+      method: 'DELETE',
+      headers: authHeaders(channel)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to delete quick quote');
+    return data;
   }
 };

@@ -34,8 +34,9 @@ import {
   B2CPaymentCheckoutModal,
   B2CPolicyScheduleModal
 } from '../../../components/portal/B2CPhase2Panels';
+import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 
-type B2CTab = 'dashboard' | 'policies' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
+type B2CTab = 'dashboard' | 'quick_quote' | 'policies' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
 
 export const B2CDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -230,6 +231,7 @@ export const B2CDashboardPage: React.FC = () => {
 
   const navItems: Array<{ id: B2CTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Customer Dashboard', icon: LayoutDashboard },
+    { id: 'quick_quote', label: 'IL Quick Quote', icon: Calculator },
     { id: 'policies', label: 'My Policies & Benefits', icon: FileText },
     { id: 'catalogue', label: 'Products & Compare', icon: Calculator },
     { id: 'proposals', label: 'Apply Online & Track', icon: FilePlus2 },
@@ -662,6 +664,21 @@ export const B2CDashboardPage: React.FC = () => {
                 }}
               />
             </div>
+          )}
+
+          {/* TAB 1B: INDIVIDUAL LIFE (IL) QUICK QUOTE */}
+          {activeTab === 'quick_quote' && (
+            <PortalQuickQuotePanel
+              channel="B2C"
+              defaultProspectName={data?.profile?.FULL_NAME || ''}
+              defaultGender={(data?.profile?.GENDER as 'M' | 'F' | 'O') || 'M'}
+              onSuccess={setSuccess}
+              onError={setError}
+              onProceedToProposal={code => {
+                setPreselectedProd(code);
+                setActiveTab('proposals');
+              }}
+            />
           )}
 
           {/* TAB 3B: ONLINE PROPOSAL SUBMISSION, TRACKING & FPR CHECKOUT */}
