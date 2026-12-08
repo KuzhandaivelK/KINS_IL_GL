@@ -58,10 +58,11 @@ app.use((req, _res, next) => {
 // Full System Audit Middleware (controlled by STBL_SYS_PARAM.AUDIT_LOG_ENABLED)
 app.use(systemAuditMiddleware);
 
-// Public System Currency endpoint driven from STBL_SYS_PARAM (SYS_PARAM_CODE = 'INR')
+// Public System Currency endpoint driven live from STBL_SYS_PARAM (SYS_SUB_PARAM = 'BASE_CURRENCY')
 app.get('/api/system-currency', async (_req, res) => {
   try {
-    const currency = await getSystemCurrency();
+    const currency = await getSystemCurrency(true);
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, data: currency });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err?.message || 'Failed to resolve system currency' });

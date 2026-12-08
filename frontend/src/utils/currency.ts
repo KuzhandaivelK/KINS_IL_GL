@@ -20,9 +20,9 @@ let initPromise: Promise<SystemCurrency> | null = null;
 /**
  * Loads the authoritative common system currency from STBL_SYS_PARAM via /api/system-currency.
  */
-export async function initSystemCurrency(): Promise<SystemCurrency> {
-  if (!initPromise) {
-    initPromise = fetch('/api/system-currency')
+export async function initSystemCurrency(forceRefresh: boolean = false): Promise<SystemCurrency> {
+  if (!initPromise || forceRefresh) {
+    initPromise = fetch('/api/system-currency', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (payload?.success && payload?.data?.code) {

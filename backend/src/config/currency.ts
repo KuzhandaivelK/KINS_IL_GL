@@ -20,11 +20,11 @@ const CURRENCY_META: Record<string, { symbol: string; name: string; locale: stri
 
 let cachedCurrency: SystemCurrencyConfig | null = null;
 let cacheTimestamp = 0;
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 5_000;
 
 /**
- * Resolves the common system currency from STBL_SYS_PARAM (SYS_PARAM_CODE = 'INR').
- * Cached for 60s to avoid repeated DB roundtrips while still reflecting live DB updates.
+ * Resolves the common system currency from STBL_SYS_PARAM
+ * (matches SYS_SUB_PARAM = 'BASE_CURRENCY', or SYS_PARAM_CODE = 'CURR_CODE' / 'INR').
  */
 export async function getSystemCurrency(forceRefresh: boolean = false): Promise<SystemCurrencyConfig> {
   const now = Date.now();
@@ -43,12 +43,12 @@ export async function getSystemCurrency(forceRefresh: boolean = false): Promise<
     }>(
       `SELECT SYS_PARAM_CODE, SYS_SUB_PARAM, SYS_PARAM_DESC, CODE_SUB_CODE_DESC
        FROM STBL_SYS_PARAM
-       WHERE UPPER(SYS_PARAM_CODE) = 'INR'
-          OR (UPPER(SYS_PARAM_CODE) = 'CURR_CODE' AND UPPER(SYS_SUB_PARAM) = 'INR')
+       WHERE UPPER(SYS_SUB_PARAM) = 'BASE_CURRENCY'
           OR UPPER(SYS_PARAM_CODE) = 'CURR_CODE'
+          OR UPPER(SYS_PARAM_CODE) = 'INR'
        ORDER BY CASE
-         WHEN UPPER(SYS_PARAM_CODE) = 'INR' THEN 1
-         WHEN UPPER(SYS_PARAM_CODE) = 'CURR_CODE' AND UPPER(SYS_SUB_PARAM) = 'INR' THEN 2
+         WHEN UPPER(SYS_SUB_PARAM) = 'BASE_CURRENCY' THEN 1
+         WHEN UPPER(SYS_PARAM_CODE) = 'CURR_CODE' THEN 2
          ELSE 3
        END
        FETCH FIRST 1 ROWS ONLY`,
