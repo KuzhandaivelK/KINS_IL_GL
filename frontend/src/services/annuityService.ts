@@ -6,7 +6,14 @@ import {
   AnnuityValuationRunRecord,
   AnnuityValuationDetailRecord,
   AnnuityPayoutFreq,
-  AnnuityContractStatus
+  AnnuityContractStatus,
+  AnnuityCustomerRecord,
+  AnnuityProposalRecord,
+  AnnuityBeneficiaryRecord,
+  AnnuitySurvivalVerifRecord,
+  AnnuityDeathClaimRecord,
+  AnnuityPayoutAuditRecord,
+  AnnuityPaymentHistoryRecord
 } from '../types/annuity';
 
 const API_BASE = '/api/annuity';
@@ -169,5 +176,169 @@ export const annuityService = {
     });
     const data = await handleJson(res, 'Failed to load valuation details');
     return data.data;
+  },
+
+  // 5. Annuity Lifecycle Screens & 10-Step Payout Engine
+  async getCustomers(search?: string): Promise<AnnuityCustomerRecord[]> {
+    const q = search && search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    const res = await fetch(`${API_BASE}/lifecycle/customers${q}`, { headers: getAuthHeaders(), credentials: 'include' });
+    const data = await handleJson(res, 'Failed to load annuity customers');
+    return data.data || [];
+  },
+
+  async createCustomer(payload: any): Promise<{ message: string; data: AnnuityCustomerRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/customers`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to register customer');
+  },
+
+  async getProposals(status?: string): Promise<AnnuityProposalRecord[]> {
+    const q = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await fetch(`${API_BASE}/lifecycle/proposals${q}`, { headers: getAuthHeaders(), credentials: 'include' });
+    const data = await handleJson(res, 'Failed to load annuity proposals');
+    return data.data || [];
+  },
+
+  async createProposal(payload: any): Promise<{ message: string; data: AnnuityProposalRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/proposals`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to create annuity proposal');
+  },
+
+  async collectPayment(
+    propNo: string,
+    payload: { paymentMethod: string; transactionRef: string; paymentDate?: string }
+  ): Promise<{ message: string; data: AnnuityProposalRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/proposals/${encodeURIComponent(propNo)}/collect-payment`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to collect payment');
+  },
+
+  async issuePolicy(
+    propNo: string,
+    payload: { commencementDate?: string }
+  ): Promise<{ message: string; data: { proposal: AnnuityProposalRecord; contractNo: string } }> {
+    const res = await fetch(`${API_BASE}/lifecycle/proposals/${encodeURIComponent(propNo)}/issue-policy`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to issue annuity policy');
+  },
+
+  async getBeneficiaries(contractNo?: string, propNo?: string): Promise<AnnuityBeneficiaryRecord[]> {
+    const params = new URLSearchParams();
+    if (contractNo) params.append('contractNo', contractNo);
+    if (propNo) params.append('propNo', propNo);
+    const q = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE}/lifecycle/beneficiaries${q}`, { headers: getAuthHeaders(), credentials: 'include' });
+    const data = await handleJson(res, 'Failed to load beneficiaries');
+    return data.data || [];
+  },
+
+  async addBeneficiary(payload: any): Promise<{ message: string; data: AnnuityBeneficiaryRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/beneficiaries`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to add beneficiary');
+  },
+
+  async deleteBeneficiary(benefId: number): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/lifecycle/beneficiaries/${benefId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    return handleJson(res, 'Failed to delete beneficiary');
+  },
+
+  async getSurvivalVerifications(contractNo?: string): Promise<AnnuitySurvivalVerifRecord[]> {
+    const q = contractNo ? `?contractNo=${encodeURIComponent(contractNo)}` : '';
+    const res = await fetch(`${API_BASE}/lifecycle/survival-verifications${q}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await handleJson(res, 'Failed to load survival verifications');
+    return data.data || [];
+  },
+
+  async recordSurvivalVerification(payload: any): Promise<{ message: string; data: AnnuitySurvivalVerifRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/survival-verifications`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to record survival verification');
+  },
+
+  async getDeathClaims(): Promise<AnnuityDeathClaimRecord[]> {
+    const res = await fetch(`${API_BASE}/lifecycle/death-claims`, { headers: getAuthHeaders(), credentials: 'include' });
+    const data = await handleJson(res, 'Failed to load death claims');
+    return data.data || [];
+  },
+
+  async processDeathClaim(payload: {
+    contractNo: string;
+    dateOfDeath: string;
+    causeOfDeath?: string;
+    payeeName?: string;
+    remarks?: string;
+  }): Promise<{ message: string; data: AnnuityDeathClaimRecord }> {
+    const res = await fetch(`${API_BASE}/lifecycle/death-claims`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Failed to process death claim');
+  },
+
+  async executePayoutEngine(
+    payoutId: number,
+    payload: { gatewayChannel?: string; bankReference?: string; taxDeducted?: number }
+  ): Promise<{
+    message: string;
+    data: {
+      adviceNo: string;
+      glVoucherNo: string;
+      nextDueDate: string;
+      netPaidAmt: number;
+      audit: AnnuityPayoutAuditRecord | null;
+    };
+  }> {
+    const res = await fetch(`${API_BASE}/lifecycle/payout-engine/execute/${payoutId}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    return handleJson(res, 'Annuity Payout Engine blocked execution');
+  },
+
+  async getPaymentHistory(contractNo?: string): Promise<AnnuityPaymentHistoryRecord[]> {
+    const q = contractNo ? `?contractNo=${encodeURIComponent(contractNo)}` : '';
+    const res = await fetch(`${API_BASE}/lifecycle/payment-history${q}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await handleJson(res, 'Failed to load payment history');
+    return data.data || [];
   }
 };

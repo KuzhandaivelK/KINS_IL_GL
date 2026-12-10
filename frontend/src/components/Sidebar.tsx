@@ -32,7 +32,8 @@ import {
   Inbox,
   Building2,
   HeartPulse,
-  Landmark
+  Landmark,
+  ClipboardList
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -68,7 +69,8 @@ const iconDictionary: Record<string, React.ComponentType<{ className?: string }>
   Inbox,
   Building2,
   HeartPulse,
-  Landmark
+  Landmark,
+  ClipboardList
 };
 
 // Default fallback items in case API is loading or network is offline
@@ -211,8 +213,9 @@ const defaultFallbackMenus: MenuListItem[] = [
     IS_ACTIVE: 'Y',
     children: [
       { MENU_ID: 'ANNUITY_PRODUCTS', MENU_NAME: 'Annuity Product Config', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 1, MENU_PATH: '/annuity/products', MENU_ICON: 'Settings2', IS_ACTIVE: 'Y' },
-      { MENU_ID: 'ANNUITY_TRANSACTIONS', MENU_NAME: 'Annuity Transactions', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 2, MENU_PATH: '/annuity/transactions', MENU_ICON: 'Coins', IS_ACTIVE: 'Y' },
-      { MENU_ID: 'ANNUITY_VALUATION', MENU_NAME: 'Annuity Valuation Reports', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 3, MENU_PATH: '/annuity/valuation', MENU_ICON: 'BarChart3', IS_ACTIVE: 'Y' }
+      { MENU_ID: 'ANNUITY_LIFECYCLE', MENU_NAME: 'Annuity Lifecycle & Payouts', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 2, MENU_PATH: '/annuity/lifecycle', MENU_ICON: 'ClipboardList', IS_ACTIVE: 'Y' },
+      { MENU_ID: 'ANNUITY_TRANSACTIONS', MENU_NAME: 'Annuity Transactions', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 3, MENU_PATH: '/annuity/transactions', MENU_ICON: 'Coins', IS_ACTIVE: 'Y' },
+      { MENU_ID: 'ANNUITY_VALUATION', MENU_NAME: 'Annuity Valuation Reports', MENU_PARENT_ID: 'ANNUITY', MENU_SEQ_NO: 4, MENU_PATH: '/annuity/valuation', MENU_ICON: 'BarChart3', IS_ACTIVE: 'Y' }
     ]
   },
   { MENU_ID: 'CLAIMS_MGMT', MENU_NAME: 'Claims Management', MENU_PARENT_ID: null, MENU_SEQ_NO: 8, MENU_PATH: '/claims-management', MENU_ICON: 'ShieldAlert', IS_ACTIVE: 'Y' },

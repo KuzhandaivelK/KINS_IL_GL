@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { annuityController } from '../controllers/annuityController';
+import { annuityLifecycleController } from '../controllers/annuityLifecycleController';
 import { authMiddleware } from '../middleware/authMiddleware';
 
 const router = Router();
@@ -25,5 +26,27 @@ router.post('/payouts/:payoutId/disburse', annuityController.disbursePayout);
 router.get('/valuations', annuityController.getValuationRuns);
 router.post('/valuations/run', annuityController.runValuation);
 router.get('/valuations/:valRunId', annuityController.getValuationById);
+
+// 5. Annuity Lifecycle Screens & 10-Step Payout Engine
+router.get('/lifecycle/customers', annuityLifecycleController.getCustomers);
+router.post('/lifecycle/customers', annuityLifecycleController.createCustomer);
+
+router.get('/lifecycle/proposals', annuityLifecycleController.getProposals);
+router.post('/lifecycle/proposals', annuityLifecycleController.createProposal);
+router.post('/lifecycle/proposals/:propNo/collect-payment', annuityLifecycleController.collectPayment);
+router.post('/lifecycle/proposals/:propNo/issue-policy', annuityLifecycleController.issuePolicy);
+
+router.get('/lifecycle/beneficiaries', annuityLifecycleController.getBeneficiaries);
+router.post('/lifecycle/beneficiaries', annuityLifecycleController.addBeneficiary);
+router.delete('/lifecycle/beneficiaries/:benefId', annuityLifecycleController.deleteBeneficiary);
+
+router.get('/lifecycle/survival-verifications', annuityLifecycleController.getSurvivalVerifications);
+router.post('/lifecycle/survival-verifications', annuityLifecycleController.recordSurvivalVerification);
+
+router.get('/lifecycle/death-claims', annuityLifecycleController.getDeathClaims);
+router.post('/lifecycle/death-claims', annuityLifecycleController.processDeathClaim);
+
+router.post('/lifecycle/payout-engine/execute/:payoutId', annuityLifecycleController.executePayoutEngine);
+router.get('/lifecycle/payment-history', annuityLifecycleController.getPaymentHistory);
 
 export default router;

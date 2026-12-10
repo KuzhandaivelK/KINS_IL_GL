@@ -144,3 +144,156 @@ export interface AnnuityValuationDetailRecord {
   MATHEMATICAL_RESERVE: number;
   STATUTORY_RESERVE: number;
 }
+
+export type AnnuityOptionType =
+  | 'LIFE_ONLY'
+  | 'JOINT_LIFE'
+  | 'RETURN_OF_PURCHASE_PRICE'
+  | 'PERIOD_CERTAIN';
+
+export interface AnnuityCustomerRecord {
+  CUST_ID: number;
+  CUSTOMER_CODE: string;
+  FULL_NAME: string;
+  DOB: string;
+  AGE: number;
+  GENDER: 'M' | 'F' | 'O';
+  NATIONAL_ID: string | null;
+  MOBILE: string | null;
+  EMAIL: string | null;
+  ADDRESS: string;
+  CITY: string | null;
+  BANK_NAME: string | null;
+  IBAN: string | null;
+  KYC_STATUS: string;
+  CREATED_BY: string;
+  CREATED_ON: string;
+}
+
+export interface AnnuityProposalRecord {
+  ANN_PROP_ID: number;
+  ANN_PROP_NO: string;
+  CUST_ID: number;
+  CUSTOMER_CODE: string;
+  CUSTOMER_NAME: string;
+  PROD_CODE: string;
+  PROD_NAME: string;
+  ANNUITY_TYPE: string;
+  ANNUITY_OPTION: AnnuityOptionType;
+  PURCHASE_PRICE: number;
+  DEFERMENT_YEARS: number;
+  PAYOUT_FREQ: AnnuityPayoutFreq;
+  JOINT_ANNUITANT_NAME: string | null;
+  JOINT_ANNUITANT_DOB: string | null;
+  JOINT_ANNUITANT_AGE: number | null;
+  GUARANTEE_PERIOD_YRS: number;
+  ROP_PCT: number;
+  QUOTATION_NO: string;
+  ANNUITY_RATE_PCT: number;
+  ANNUAL_INCOME_AMT: number;
+  MONTHLY_INCOME_AMT: number;
+  INSTALLMENT_AMT: number;
+  DEATH_BENEFIT_AMT: number;
+  VESTING_DATE: string;
+  PAYMENT_STATUS: 'PENDING' | 'COLLECTED';
+  PAYMENT_METHOD: string | null;
+  TRANSACTION_REF: string | null;
+  PAYMENT_DATE: string | null;
+  RECEIPT_NO: string | null;
+  GL_RECEIPT_VOUCHER_NO: string | null;
+  PROPOSAL_STATUS: 'QUOTED' | 'PAYMENT_COLLECTED' | 'ISSUED';
+  ISSUED_CONTRACT_NO: string | null;
+  COMMENCEMENT_DATE: string | null;
+  CREATED_BY: string;
+  CREATED_ON: string;
+}
+
+export interface AnnuityBeneficiaryRecord {
+  BENEF_ID: number;
+  ANN_PROP_NO: string | null;
+  CONTRACT_NO: string | null;
+  NOMINEE_NAME: string;
+  RELATIONSHIP: string;
+  SHARE_PCT: number;
+  CONTACT_NO: string | null;
+  ID_NO: string | null;
+  CREATED_BY: string;
+  CREATED_ON: string;
+}
+
+export interface AnnuitySurvivalVerifRecord {
+  SURV_ID: number;
+  SURV_REF_NO: string;
+  CONTRACT_ID: number;
+  CONTRACT_NO: string;
+  ANNUITANT_NAME: string;
+  VERIFICATION_DATE: string;
+  VERIFICATION_METHOD: string;
+  CERTIFICATE_REF: string | null;
+  VERIFICATION_STATUS: 'VERIFIED' | 'PENDING' | 'EXPIRED' | 'FAILED';
+  VALID_UNTIL_DATE: string;
+  VERIFIED_BY: string;
+  REMARKS: string | null;
+}
+
+export interface AnnuityDeathClaimRecord {
+  DEATH_CLAIM_ID: number;
+  DEATH_CLAIM_NO: string;
+  CONTRACT_ID: number;
+  CONTRACT_NO: string;
+  ANNUITANT_NAME: string;
+  ANNUITY_OPTION: string;
+  DATE_OF_DEATH: string;
+  INTIMATION_DATE: string;
+  CAUSE_OF_DEATH: string | null;
+  APPLICABLE_BENEFIT_TYPE: string;
+  APPLICABLE_BENEFIT_AMT: number;
+  PAYEE_NAME: string | null;
+  CLAIM_STATUS: string;
+  GL_VOUCHER_NO: string | null;
+  SETTLED_ON: string | null;
+  REMARKS: string | null;
+}
+
+export interface AnnuityPayoutAuditRecord {
+  AUDIT_ID: number;
+  ADVICE_NO: string;
+  PAYOUT_ID: number;
+  PAYOUT_NO: string;
+  CONTRACT_NO: string;
+  ANNUITANT_NAME: string;
+  ANNUITY_OPTION: string;
+  APPROVED_AMOUNT: number;
+  PAYOUT_FREQ: string;
+  NEXT_DUE_DATE: string | null;
+  ELIGIBILITY_STATUS: string;
+  SURVIVAL_VERIF_STATUS: string;
+  GATEWAY_CHANNEL: string;
+  BANK_REFERENCE: string;
+  PAYMENT_STATUS: string;
+  GL_VOUCHER_NO: string;
+  AUDIT_SUMMARY: string;
+  GENERATED_BY: string;
+  GENERATED_ON: string;
+}
+
+export interface AnnuityPaymentHistoryRecord {
+  PAYOUT_ID: number;
+  PAYOUT_NO: string;
+  CONTRACT_NO: string;
+  ANNUITANT_NAME: string;
+  INSTALLMENT_NO: number;
+  DUE_DATE: string;
+  PAYMENT_DATE: string;
+  GROSS_PAYOUT_AMT: number;
+  TAX_DEDUCTED_AMT: number;
+  AMOUNT: number;
+  STATUS: string;
+  PAY_MODE: string | null;
+  BANK_REFERENCE: string | null;
+  GL_VOUCHER_NO: string | null;
+  ADVICE_NO: string | null;
+  SURVIVAL_VERIF_STATUS: string | null;
+  ELIGIBILITY_STATUS: string | null;
+  AUDIT_SUMMARY: string | null;
+}
