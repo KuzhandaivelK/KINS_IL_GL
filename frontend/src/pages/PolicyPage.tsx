@@ -290,14 +290,14 @@ export const PolicyPage: React.FC = () => {
     setBeneficiaryFields(
       policyDetail.beneficiaries && policyDetail.beneficiaries.length > 0
         ? policyDetail.beneficiaries.map(b => ({
-            name: b.PBEN_NAME || '',
-            relation: b.PBEN_RELATION || 'SPOUSE',
-            dob: b.PBEN_DOB ? String(b.PBEN_DOB).split('T')[0] : '',
-            sharePct: Number(b.PBEN_SHARE_PCT) || 100,
-            idType: b.PBEN_ID_TYPE || 'NATIONAL_ID',
-            idNo: b.PBEN_ID_NO || '',
-            contact: b.PBEN_CONTACT || ''
-          }))
+          name: b.PBEN_NAME || '',
+          relation: b.PBEN_RELATION || 'SPOUSE',
+          dob: b.PBEN_DOB ? String(b.PBEN_DOB).split('T')[0] : '',
+          sharePct: Number(b.PBEN_SHARE_PCT) || 100,
+          idType: b.PBEN_ID_TYPE || 'NATIONAL_ID',
+          idNo: b.PBEN_ID_NO || '',
+          contact: b.PBEN_CONTACT || ''
+        }))
         : [{ name: '', relation: 'SPOUSE', sharePct: 100, idType: 'NATIONAL_ID', idNo: '', contact: '' }]
     );
     setSumAssuredField(Number(policyDetail.info.POL_SUM_ASSURED) || 100000);
@@ -498,13 +498,12 @@ export const PolicyPage: React.FC = () => {
       {/* Global Feedback Banner */}
       {feedback && (
         <div
-          className={`print:hidden p-4 rounded-xl flex items-start justify-between border ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : feedback.type === 'error'
+          className={`print:hidden p-4 rounded-xl flex items-start justify-between border ${feedback.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : feedback.type === 'error'
               ? 'bg-red-50 border-red-200 text-red-800'
               : 'bg-blue-50 border-blue-200 text-blue-800'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-3">
             {feedback.type === 'success' ? (
@@ -598,11 +597,10 @@ export const PolicyPage: React.FC = () => {
                   <button
                     key={st}
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                      statusFilter === st
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${statusFilter === st
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
                   >
                     {st.replace('_', ' ')}
                   </button>
@@ -762,11 +760,9 @@ export const PolicyPage: React.FC = () => {
                     {policyDetail.info.POL_NO}
                   </h2>
                   <span
-                    className={`px-3 py-1 text-xs font-bold rounded-full border ${
-                      STATUS_BADGES[policyDetail.info.POL_STATUS]?.bg || 'bg-blue-50'
-                    } ${STATUS_BADGES[policyDetail.info.POL_STATUS]?.text || 'text-blue-800'} ${
-                      STATUS_BADGES[policyDetail.info.POL_STATUS]?.border || 'border-blue-200'
-                    }`}
+                    className={`px-3 py-1 text-xs font-bold rounded-full border ${STATUS_BADGES[policyDetail.info.POL_STATUS]?.bg || 'bg-blue-50'
+                      } ${STATUS_BADGES[policyDetail.info.POL_STATUS]?.text || 'text-blue-800'} ${STATUS_BADGES[policyDetail.info.POL_STATUS]?.border || 'border-blue-200'
+                      }`}
                   >
                     {policyDetail.info.POL_STATUS.replace(/_/g, ' ')}
                   </span>
@@ -868,22 +864,20 @@ export const PolicyPage: React.FC = () => {
                     key={s.id}
                     type="button"
                     onClick={() => setCurrentStep(s.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/30'
-                        : isPassed
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all ${isActive
+                      ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/30'
+                      : isPassed
                         ? 'bg-blue-50/80 text-blue-800 hover:bg-blue-100/60'
                         : 'text-gray-500 hover:bg-gray-100'
-                    }`}
+                      }`}
                   >
                     <div
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${
-                        isActive
-                          ? 'bg-white text-blue-600'
-                          : isPassed
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${isActive
+                        ? 'bg-white text-blue-600'
+                        : isPassed
                           ? 'bg-blue-600 text-white'
                           : 'bg-gray-200 text-gray-700'
-                      }`}
+                        }`}
                     >
                       {isPassed ? <Check className="w-3.5 h-3.5" /> : s.id}
                     </div>
@@ -1095,9 +1089,8 @@ export const PolicyPage: React.FC = () => {
                             {policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'Smoker (Rating Loading Applied)' : 'Non-Smoker (Standard Preferred)'}
                           </span>
                         </div>
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
-                          policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}>
                           {policyDetail.assured?.PAS_SMOKER_YN === 'Y' ? 'Loaded' : 'Standard'}
                         </span>
                       </div>
@@ -1267,11 +1260,10 @@ export const PolicyPage: React.FC = () => {
                           <tr key={d.PDL_ID || i} className="hover:bg-amber-50/20 transition-colors">
                             <td className="py-3 px-4 text-gray-400 font-mono">{i + 1}</td>
                             <td className="py-3 px-4">
-                              <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                                d.PDL_TYPE === 'LOADING'
-                                  ? 'bg-red-50 text-red-700 border-red-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              }`}>
+                              <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${d.PDL_TYPE === 'LOADING'
+                                ? 'bg-red-50 text-red-700 border-red-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}>
                                 {d.PDL_TYPE}
                               </span>
                             </td>
@@ -1280,9 +1272,8 @@ export const PolicyPage: React.FC = () => {
                             <td className="py-3 px-4 text-right font-mono font-medium text-gray-800">
                               {Number(d.PDL_RATE_VALUE || 0).toFixed(2)}
                             </td>
-                            <td className={`py-3 px-4 text-right font-mono font-bold ${
-                              d.PDL_TYPE === 'LOADING' ? 'text-red-600' : 'text-emerald-600'
-                            }`}>
+                            <td className={`py-3 px-4 text-right font-mono font-bold ${d.PDL_TYPE === 'LOADING' ? 'text-red-600' : 'text-emerald-600'
+                              }`}>
                               {d.PDL_TYPE === 'LOADING' ? '+' : '-'}${Number(d.PDL_AMOUNT || 0).toLocaleString()}
                             </td>
                             <td className="py-3 px-4 text-gray-500 italic">{d.PDL_REMARKS || '-'}</td>
@@ -1790,9 +1781,8 @@ export const PolicyPage: React.FC = () => {
                     </h3>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-gray-500">Operator:</span>
-                      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
-                        isPolicyAdmin ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-700 border-gray-200'
-                      }`}>
+                      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${isPolicyAdmin ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-700 border-gray-200'
+                        }`}>
                         {user?.userName || user?.userId} [{userGroup}]
                       </span>
                     </div>
@@ -1957,11 +1947,10 @@ export const PolicyPage: React.FC = () => {
                                       {end.ENDORSEMENT_TYPE.replace(/_/g, ' ')}
                                     </span>
                                     <span
-                                      className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                        isFinancial
-                                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                          : 'bg-blue-50 text-blue-800 border border-blue-200'
-                                      }`}
+                                      className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold ${isFinancial
+                                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                        : 'bg-blue-50 text-blue-800 border border-blue-200'
+                                        }`}
                                     >
                                       {end.ENDORSEMENT_CATEGORY}
                                     </span>
@@ -2431,8 +2420,8 @@ export const PolicyPage: React.FC = () => {
                               {end.PREMIUM_IMPACT > 0
                                 ? `+{getCurrencyCode()} {end.PREMIUM_IMPACT.toLocaleString()}`
                                 : end.PREMIUM_IMPACT < 0
-                                ? `-{getCurrencyCode()} {Math.abs(end.PREMIUM_IMPACT).toLocaleString()}`
-                                : `${getCurrencyCode()} 0.00`}
+                                  ? `-{getCurrencyCode()} {Math.abs(end.PREMIUM_IMPACT).toLocaleString()}`
+                                  : `${getCurrencyCode()} 0.00`}
                             </td>
                             <td className="py-1 px-2 text-gray-700">{end.REASON}</td>
                           </tr>
@@ -2525,400 +2514,396 @@ export const PolicyPage: React.FC = () => {
 
             <form onSubmit={handleApplyEndorsement} className="flex flex-col flex-1 min-h-0">
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              {/* Context Notice */}
-              <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold">Contractual Immutability Notice:</span> Direct modifications to an in-force policy are restricted. Alterations are executed as formal endorsements with an audit trail, historical state snapshot, and automated premium recalculation.
+                {/* Context Notice */}
+                <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Contractual Immutability Notice:</span> Direct modifications to an in-force policy are restricted. Alterations are executed as formal endorsements with an audit trail, historical state snapshot, and automated premium recalculation.
+                  </div>
                 </div>
-              </div>
 
-              {/* Endorsement Type Selector */}
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Endorsement Alteration Type *
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {[
-                    { id: 'ADDRESS_CONTACT', label: 'Address & Contact', cat: 'Non-Financial' },
-                    { id: 'BENEFICIARY_CHANGE', label: 'Nominee / Beneficiary', cat: 'Non-Financial' },
-                    { id: 'SUM_ASSURED_CHANGE', label: 'Sum Assured Alteration', cat: 'Financial' },
-                    { id: 'FREQUENCY_CHANGE', label: 'Payment Frequency', cat: 'Financial' },
-                    { id: 'GENERAL', label: 'General Clause / Memo', cat: 'Non-Financial' }
-                  ].map(t => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setEndorsementType(t.id as EndorsementType)}
-                      className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                        endorsementType === t.id
+                {/* Endorsement Type Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                    Endorsement Alteration Type *
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: 'ADDRESS_CONTACT', label: 'Address & Contact', cat: 'Non-Financial' },
+                      { id: 'BENEFICIARY_CHANGE', label: 'Nominee / Beneficiary', cat: 'Non-Financial' },
+                      { id: 'SUM_ASSURED_CHANGE', label: 'Sum Assured Alteration', cat: 'Financial' },
+                      { id: 'FREQUENCY_CHANGE', label: 'Payment Frequency', cat: 'Financial' },
+                      { id: 'GENERAL', label: 'General Clause / Memo', cat: 'Non-Financial' }
+                    ].map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setEndorsementType(t.id as EndorsementType)}
+                        className={`p-2.5 rounded-lg border text-left text-xs transition-all ${endorsementType === t.id
                           ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-500/20 text-blue-900 font-bold shadow-xs'
                           : 'border-gray-200 hover:border-gray-300 text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      <div>{t.label}</div>
-                      <span className={`text-[10px] font-semibold ${t.cat === 'Financial' ? 'text-amber-700' : 'text-blue-700'}`}>
-                        {t.cat}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Date & Reason Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Effective Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={endorsementEffectiveDate}
-                    onChange={e => setEndorsementEffectiveDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Endorsement Reason / Justification *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Policyholder relocated / Added newborn child"
-                    value={endorsementReason}
-                    onChange={e => setEndorsementReason(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
-              {/* Dynamic Sub-forms based on Endorsement Type */}
-
-              {/* 1. Address & Contact */}
-              {endorsementType === 'ADDRESS_CONTACT' && (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-blue-600" />
-                    Updated Life Assured Particulars
-                  </h4>
-                  <div>
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">Residential Address</label>
-                    <textarea
-                      rows={2}
-                      value={addressFields.address}
-                      onChange={e => setAddressFields({ ...addressFields, address: e.target.value })}
-                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Enter updated postal address..."
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-medium text-gray-600 mb-1">Mobile Number</label>
-                      <input
-                        type="tel"
-                        value={addressFields.mobile}
-                        onChange={e => setAddressFields({ ...addressFields, mobile: e.target.value })}
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-gray-600 mb-1">Email Address</label>
-                      <input
-                        type="email"
-                        value={addressFields.email}
-                        onChange={e => setAddressFields({ ...addressFields, email: e.target.value })}
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-gray-600 mb-1">Occupation</label>
-                      <input
-                        type="text"
-                        value={addressFields.occupation}
-                        onChange={e => setAddressFields({ ...addressFields, occupation: e.target.value })}
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 2. Beneficiary / Nominee Apportionment */}
-              {endorsementType === 'BENEFICIARY_CHANGE' && (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-blue-600" />
-                      Apportioned Nominees & Shares (Must equal 100%)
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBeneficiaryFields([
-                          ...beneficiaryFields,
-                          { name: '', relation: 'SPOUSE', sharePct: 0, idType: 'NATIONAL_ID', idNo: '', contact: '' }
-                        ])
-                      }
-                      className="text-xs text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" /> Add Nominee
-                    </button>
-                  </div>
-
-                  <div className="space-y-2">
-                    {beneficiaryFields.map((b, idx) => (
-                      <div key={idx} className="p-2.5 bg-white rounded-lg border border-gray-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <div className="sm:col-span-4">
-                          <input
-                            type="text"
-                            placeholder="Nominee Full Name *"
-                            value={b.name}
-                            onChange={e => {
-                              const updated = [...beneficiaryFields];
-                              updated[idx].name = e.target.value;
-                              setBeneficiaryFields(updated);
-                            }}
-                            className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs"
-                          />
-                        </div>
-                        <div className="sm:col-span-3">
-                          <select
-                            value={b.relation}
-                            onChange={e => {
-                              const updated = [...beneficiaryFields];
-                              updated[idx].relation = e.target.value;
-                              setBeneficiaryFields(updated);
-                            }}
-                            className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs"
-                          >
-                            <option value="SPOUSE">Spouse</option>
-                            <option value="CHILD">Child</option>
-                            <option value="PARENT">Parent</option>
-                            <option value="SIBLING">Sibling</option>
-                            <option value="OTHER">Other</option>
-                          </select>
-                        </div>
-                        <div className="sm:col-span-3">
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="number"
-                              min={1}
-                              max={100}
-                              placeholder="Share %"
-                              value={b.sharePct}
-                              onChange={e => {
-                                const updated = [...beneficiaryFields];
-                                updated[idx].sharePct = Number(e.target.value) || 0;
-                                setBeneficiaryFields(updated);
-                              }}
-                              className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs text-right font-bold"
-                            />
-                            <span className="text-xs text-gray-500 font-bold">%</span>
-                          </div>
-                        </div>
-                        <div className="sm:col-span-2 text-right">
-                          {beneficiaryFields.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setBeneficiaryFields(beneficiaryFields.filter((_, i) => i !== idx));
-                              }}
-                              className="text-red-500 hover:text-red-700 p-1 rounded"
-                              title="Remove nominee"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                          }`}
+                      >
+                        <div>{t.label}</div>
+                        <span className={`text-[10px] font-semibold ${t.cat === 'Financial' ? 'text-amber-700' : 'text-blue-700'}`}>
+                          {t.cat}
+                        </span>
+                      </button>
                     ))}
                   </div>
-
-                  {/* Share % Counter */}
-                  {(() => {
-                    const total = beneficiaryFields.reduce((sum, b) => sum + (Number(b.sharePct) || 0), 0);
-                    const isValid = Math.abs(total - 100) < 0.01;
-                    return (
-                      <div className={`p-2 rounded text-xs font-bold flex items-center justify-between ${
-                        isValid ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
-                      }`}>
-                        <span>Total Apportioned Share:</span>
-                        <span>{total}% {isValid ? '✓ Valid' : '✗ Must equal 100%'}</span>
-                      </div>
-                    );
-                  })()}
                 </div>
-              )}
 
-              {/* 3. Sum Assured Change */}
-              {endorsementType === 'SUM_ASSURED_CHANGE' && (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                    <DollarSign className="w-3.5 h-3.5 text-amber-600" />
-                    Financial Alteration: Basic Sum Assured
-                  </h4>
-                  <div className="grid grid-cols-2 gap-4 text-xs">
-                    <div className="p-3 bg-white rounded-lg border border-gray-200">
-                      <span className="text-gray-500 block">Current Sum Assured:</span>
-                      <span className="text-base font-bold text-gray-900 font-mono">
-                        {getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="p-3 bg-white rounded-lg border border-gray-200">
-                      <span className="text-gray-500 block">Current Installment Premium:</span>
-                      <span className="text-base font-bold text-emerald-600 font-mono">
-                        {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
+                {/* Date & Reason Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      New Basic Sum Assured ({getCurrencyCode()}) *
+                      Effective Date *
                     </label>
                     <input
-                      type="number"
-                      min={1000}
-                      step={5000}
-                      value={sumAssuredField}
-                      onChange={e => setSumAssuredField(Number(e.target.value) || 0)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      type="date"
+                      required
+                      value={endorsementEffectiveDate}
+                      onChange={e => setEndorsementEffectiveDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
-
-                  {/* Impact preview from rating engine */}
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs space-y-1.5">
-                    <div className="flex items-center justify-between font-semibold">
-                      <span className="text-amber-900 flex items-center gap-1.5">
-                        {isCalculatingDb ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-700" /> : null}
-                        <span>Estimated New Installment Premium:</span>
-                      </span>
-                      <span className="font-mono text-gray-900 font-bold">
-                        {getCurrencyCode()} {dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-amber-800">Net Periodic Premium Impact:</span>
-                      <span className={`font-mono font-bold ${
-                        (dbCalculation?.premiumImpact || 0) > 0
-                          ? 'text-red-600'
-                          : (dbCalculation?.premiumImpact || 0) < 0
-                          ? 'text-emerald-600'
-                          : 'text-gray-600'
-                      }`}>
-                        {dbCalculation
-                          ? (dbCalculation.premiumImpact > 0
-                              ? `+{getCurrencyCode()} {dbCalculation.premiumImpact.toLocaleString()}`
-                              : `${dbCalculation.premiumImpact.toLocaleString()}`)
-                          : '...'}
-                      </span>
-                    </div>
-                    {dbCalculation && (
-                      <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-amber-200/60">
-                        <span>Total Payable per Installment (incl. 18% Tax):</span>
-                        <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {dbCalculation.newTotalPayable.toLocaleString()}</span>
-                      </div>
-                    )}
-                    <p className="text-[10px] text-amber-700 italic pt-0.5">
-                      ⚡ Calculated dynamically by Endorsement Rating Engine
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Payment Frequency Change */}
-              {endorsementType === 'FREQUENCY_CHANGE' && (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-blue-600" />
-                    Payment Frequency Alteration
-                  </h4>
-                  <p className="text-xs text-gray-600">
-                    Current Mode: <strong>{policyDetail.info.POL_PAY_FREQ}</strong> &bull; Current Installment: <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}</strong>
-                  </p>
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      New Payment Frequency *
+                      Endorsement Reason / Justification *
                     </label>
-                    <select
-                      value={payFreqField}
-                      onChange={e => setPayFreqField(e.target.value as any)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
-                    >
-                      <option value="ANNUAL">Annual (Factor 1.00)</option>
-                      <option value="SEMI_ANNUAL">Semi-Annual (Factor 0.52)</option>
-                      <option value="QUARTERLY">Quarterly (Factor 0.265)</option>
-                      <option value="MONTHLY">Monthly (Factor 0.088)</option>
-                    </select>
-                    
-                    {/* Live impact preview for Frequency change */}
-                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs space-y-1.5">
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Policyholder relocated / Added newborn child"
+                      value={endorsementReason}
+                      onChange={e => setEndorsementReason(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Dynamic Sub-forms based on Endorsement Type */}
+
+                {/* 1. Address & Contact */}
+                {endorsementType === 'ADDRESS_CONTACT' && (
+                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-blue-600" />
+                      Updated Life Assured Particulars
+                    </h4>
+                    <div>
+                      <label className="block text-[11px] font-medium text-gray-600 mb-1">Residential Address</label>
+                      <textarea
+                        rows={2}
+                        value={addressFields.address}
+                        onChange={e => setAddressFields({ ...addressFields, address: e.target.value })}
+                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter updated postal address..."
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-gray-600 mb-1">Mobile Number</label>
+                        <input
+                          type="tel"
+                          value={addressFields.mobile}
+                          onChange={e => setAddressFields({ ...addressFields, mobile: e.target.value })}
+                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-gray-600 mb-1">Email Address</label>
+                        <input
+                          type="email"
+                          value={addressFields.email}
+                          onChange={e => setAddressFields({ ...addressFields, email: e.target.value })}
+                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-gray-600 mb-1">Occupation</label>
+                        <input
+                          type="text"
+                          value={addressFields.occupation}
+                          onChange={e => setAddressFields({ ...addressFields, occupation: e.target.value })}
+                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Beneficiary / Nominee Apportionment */}
+                {endorsementType === 'BENEFICIARY_CHANGE' && (
+                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-blue-600" />
+                        Apportioned Nominees & Shares (Must equal 100%)
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBeneficiaryFields([
+                            ...beneficiaryFields,
+                            { name: '', relation: 'SPOUSE', sharePct: 0, idType: 'NATIONAL_ID', idNo: '', contact: '' }
+                          ])
+                        }
+                        className="text-xs text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" /> Add Nominee
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {beneficiaryFields.map((b, idx) => (
+                        <div key={idx} className="p-2.5 bg-white rounded-lg border border-gray-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                          <div className="sm:col-span-4">
+                            <input
+                              type="text"
+                              placeholder="Nominee Full Name *"
+                              value={b.name}
+                              onChange={e => {
+                                const updated = [...beneficiaryFields];
+                                updated[idx].name = e.target.value;
+                                setBeneficiaryFields(updated);
+                              }}
+                              className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-3">
+                            <select
+                              value={b.relation}
+                              onChange={e => {
+                                const updated = [...beneficiaryFields];
+                                updated[idx].relation = e.target.value;
+                                setBeneficiaryFields(updated);
+                              }}
+                              className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs"
+                            >
+                              <option value="SPOUSE">Spouse</option>
+                              <option value="CHILD">Child</option>
+                              <option value="PARENT">Parent</option>
+                              <option value="SIBLING">Sibling</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </div>
+                          <div className="sm:col-span-3">
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                min={1}
+                                max={100}
+                                placeholder="Share %"
+                                value={b.sharePct}
+                                onChange={e => {
+                                  const updated = [...beneficiaryFields];
+                                  updated[idx].sharePct = Number(e.target.value) || 0;
+                                  setBeneficiaryFields(updated);
+                                }}
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs text-right font-bold"
+                              />
+                              <span className="text-xs text-gray-500 font-bold">%</span>
+                            </div>
+                          </div>
+                          <div className="sm:col-span-2 text-right">
+                            {beneficiaryFields.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBeneficiaryFields(beneficiaryFields.filter((_, i) => i !== idx));
+                                }}
+                                className="text-red-500 hover:text-red-700 p-1 rounded"
+                                title="Remove nominee"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Share % Counter */}
+                    {(() => {
+                      const total = beneficiaryFields.reduce((sum, b) => sum + (Number(b.sharePct) || 0), 0);
+                      const isValid = Math.abs(total - 100) < 0.01;
+                      return (
+                        <div className={`p-2 rounded text-xs font-bold flex items-center justify-between ${isValid ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
+                          }`}>
+                          <span>Total Apportioned Share:</span>
+                          <span>{total}% {isValid ? '✓ Valid' : '✗ Must equal 100%'}</span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {/* 3. Sum Assured Change */}
+                {endorsementType === 'SUM_ASSURED_CHANGE' && (
+                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                      <DollarSign className="w-3.5 h-3.5 text-amber-600" />
+                      Financial Alteration: Basic Sum Assured
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div className="p-3 bg-white rounded-lg border border-gray-200">
+                        <span className="text-gray-500 block">Current Sum Assured:</span>
+                        <span className="text-base font-bold text-gray-900 font-mono">
+                          {getCurrencyCode()} {Number(policyDetail.info.POL_SUM_ASSURED).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="p-3 bg-white rounded-lg border border-gray-200">
+                        <span className="text-gray-500 block">Current Installment Premium:</span>
+                        <span className="text-base font-bold text-emerald-600 font-mono">
+                          {getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        New Basic Sum Assured ({getCurrencyCode()}) *
+                      </label>
+                      <input
+                        type="number"
+                        min={1000}
+                        step={5000}
+                        value={sumAssuredField}
+                        onChange={e => setSumAssuredField(Number(e.target.value) || 0)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    {/* Impact preview from rating engine */}
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs space-y-1.5">
                       <div className="flex items-center justify-between font-semibold">
-                        <span className="text-blue-900 flex items-center gap-1.5">
-                          {isCalculatingDb ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-700" /> : null}
-                          <span>New Modal Installment:</span>
+                        <span className="text-amber-900 flex items-center gap-1.5">
+                          {isCalculatingDb ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-700" /> : null}
+                          <span>Estimated New Installment Premium:</span>
                         </span>
                         <span className="font-mono text-gray-900 font-bold">
                           {getCurrencyCode()} {dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-blue-800">Installment Premium Impact:</span>
-                        <span className={`font-mono font-bold ${
-                          (dbCalculation?.premiumImpact || 0) > 0
-                            ? 'text-red-600'
-                            : (dbCalculation?.premiumImpact || 0) < 0
+                        <span className="text-amber-800">Net Periodic Premium Impact:</span>
+                        <span className={`font-mono font-bold ${(dbCalculation?.premiumImpact || 0) > 0
+                          ? 'text-red-600'
+                          : (dbCalculation?.premiumImpact || 0) < 0
                             ? 'text-emerald-600'
                             : 'text-gray-600'
-                        }`}>
+                          }`}>
                           {dbCalculation
                             ? (dbCalculation.premiumImpact > 0
-                                ? `+{getCurrencyCode()} {dbCalculation.premiumImpact.toLocaleString()}`
-                                : `${dbCalculation.premiumImpact.toLocaleString()}`)
+                              ? `+{getCurrencyCode()} {dbCalculation.premiumImpact.toLocaleString()}`
+                              : `${dbCalculation.premiumImpact.toLocaleString()}`)
                             : '...'}
                         </span>
                       </div>
                       {dbCalculation && (
-                        <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-blue-200/60">
-                          <span>Total Payable (incl. Tax):</span>
+                        <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-amber-200/60">
+                          <span>Total Payable per Installment (incl. 18% Tax):</span>
                           <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {dbCalculation.newTotalPayable.toLocaleString()}</span>
                         </div>
                       )}
-                      <p className="text-[10px] text-blue-700 italic pt-0.5">
-                        ⚡ Modal factor ({dbCalculation?.newModalFactor || '...'}) and tax computed dynamically by Endorsement Rating Engine.
+                      <p className="text-[10px] text-amber-700 italic pt-0.5">
+                        ⚡ Calculated dynamically by Endorsement Rating Engine
                       </p>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 5. General Clause */}
-              {endorsementType === 'GENERAL' && (
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800">
-                    General Contractual Clause / Policy Memo
-                  </h4>
-                  <p className="text-xs text-gray-500">
-                    Specify official endorsement text, special provisions, or administrative annotations.
-                  </p>
-                </div>
-              )}
+                {/* 4. Payment Frequency Change */}
+                {endorsementType === 'FREQUENCY_CHANGE' && (
+                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-blue-600" />
+                      Payment Frequency Alteration
+                    </h4>
+                    <p className="text-xs text-gray-600">
+                      Current Mode: <strong>{policyDetail.info.POL_PAY_FREQ}</strong> &bull; Current Installment: <strong>{getCurrencyCode()} {Number(policyDetail.premiumSummary?.PPS_INSTALLMENT_PREM || policyDetail.info.TOTAL_PAYABLE || 0).toLocaleString()}</strong>
+                    </p>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        New Payment Frequency *
+                      </label>
+                      <select
+                        value={payFreqField}
+                        onChange={e => setPayFreqField(e.target.value as any)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
+                      >
+                        <option value="ANNUAL">Annual (Factor 1.00)</option>
+                        <option value="SEMI_ANNUAL">Semi-Annual (Factor 0.52)</option>
+                        <option value="QUARTERLY">Quarterly (Factor 0.265)</option>
+                        <option value="MONTHLY">Monthly (Factor 0.088)</option>
+                      </select>
 
-              {/* General Remarks */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Additional Underwriting Audit Remarks (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Additional notes for regulatory compliance..."
-                  value={endorsementRemarks}
-                  onChange={e => setEndorsementRemarks(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+                      {/* Live impact preview for Frequency change */}
+                      <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs space-y-1.5">
+                        <div className="flex items-center justify-between font-semibold">
+                          <span className="text-blue-900 flex items-center gap-1.5">
+                            {isCalculatingDb ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-700" /> : null}
+                            <span>New Modal Installment:</span>
+                          </span>
+                          <span className="font-mono text-gray-900 font-bold">
+                            {getCurrencyCode()} {dbCalculation ? dbCalculation.newInstallment.toLocaleString() : '...'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-blue-800">Installment Premium Impact:</span>
+                          <span className={`font-mono font-bold ${(dbCalculation?.premiumImpact || 0) > 0
+                            ? 'text-red-600'
+                            : (dbCalculation?.premiumImpact || 0) < 0
+                              ? 'text-emerald-600'
+                              : 'text-gray-600'
+                            }`}>
+                            {dbCalculation
+                              ? (dbCalculation.premiumImpact > 0
+                                ? `+{getCurrencyCode()} {dbCalculation.premiumImpact.toLocaleString()}`
+                                : `${dbCalculation.premiumImpact.toLocaleString()}`)
+                              : '...'}
+                          </span>
+                        </div>
+                        {dbCalculation && (
+                          <div className="flex justify-between text-[11px] text-gray-600 pt-1 border-t border-blue-200/60">
+                            <span>Total Payable (incl. Tax):</span>
+                            <span className="font-mono font-bold text-gray-900">{getCurrencyCode()} {dbCalculation.newTotalPayable.toLocaleString()}</span>
+                          </div>
+                        )}
+                        <p className="text-[10px] text-blue-700 italic pt-0.5">
+                          ⚡ Modal factor ({dbCalculation?.newModalFactor || '...'}) and tax computed dynamically by Endorsement Rating Engine.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. General Clause */}
+                {endorsementType === 'GENERAL' && (
+                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                      General Contractual Clause / Policy Memo
+                    </h4>
+                    <p className="text-xs text-gray-500">
+                      Specify official endorsement text, special provisions, or administrative annotations.
+                    </p>
+                  </div>
+                )}
+
+                {/* General Remarks */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Additional Underwriting Audit Remarks (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Additional notes for regulatory compliance..."
+                    value={endorsementRemarks}
+                    onChange={e => setEndorsementRemarks(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
 
               </div>
 
