@@ -3,6 +3,7 @@ import multer from 'multer';
 import { portalController } from '../controllers/portalController';
 import { portalPhase2Controller } from '../controllers/portalPhase2Controller';
 import { portalQuickQuoteController } from '../controllers/portalQuickQuoteController';
+import { annuityController } from '../controllers/annuityController';
 import { requirePortalAuth } from '../middleware/portalAuthMiddleware';
 import { authMiddleware } from '../middleware/authMiddleware';
 
@@ -63,6 +64,15 @@ router.post('/quick-quote/benefit-illustration/pdf', requirePortalAuth(['B2C', '
 router.get('/quick-quote/quotes', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.getQuotes);
 router.post('/quick-quote/quotes', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.createQuote);
 router.delete('/quick-quote/quotes/:id', requirePortalAuth(['B2C', 'B2B']), portalQuickQuoteController.deleteQuote);
+
+// =========================================================================
+// ANNUITY MODULE ROUTES FOR B2C & B2B PORTALS
+// =========================================================================
+router.get('/annuity/products', requirePortalAuth(['B2C', 'B2B']), annuityController.portalGetProducts);
+router.post('/annuity/calculate', requirePortalAuth(['B2C', 'B2B']), annuityController.calculateQuote);
+router.get('/annuity/contracts', requirePortalAuth(['B2C', 'B2B']), annuityController.portalGetContracts);
+router.post('/annuity/contracts', requirePortalAuth(['B2C', 'B2B']), annuityController.portalCreateContract);
+router.get('/annuity/contracts/:contractNo/payouts', requirePortalAuth(['B2C', 'B2B']), annuityController.portalGetContractPayouts);
 
 // =========================================================================
 // B2B PARTNER PORTAL ROUTES (Strictly Isolated to Authenticated ORG_ID)

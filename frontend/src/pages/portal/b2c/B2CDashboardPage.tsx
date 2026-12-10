@@ -25,7 +25,8 @@ import {
   CreditCard,
   Printer,
   Download,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Landmark
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import {
@@ -38,8 +39,9 @@ import {
 } from '../../../components/portal/B2CPhase2Panels';
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
+import { PortalAnnuityPanel } from '../../../components/portal/PortalAnnuityPanel';
 
-type B2CTab = 'dashboard' | 'quick_quote' | 'policies' | 'premium_statement' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
+type B2CTab = 'dashboard' | 'quick_quote' | 'annuity' | 'policies' | 'premium_statement' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
 
 export const B2CDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -236,6 +238,7 @@ export const B2CDashboardPage: React.FC = () => {
   const navItems: Array<{ id: B2CTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Customer Dashboard', icon: LayoutDashboard },
     { id: 'quick_quote', label: 'IL Quick Quote', icon: Calculator },
+    { id: 'annuity', label: 'Annuity Plans', icon: Landmark },
     { id: 'policies', label: 'My Policies & Benefits', icon: FileText },
     { id: 'premium_statement', label: 'Premium Statement', icon: FileSpreadsheet },
     { id: 'catalogue', label: 'Products & Compare', icon: Calculator },
@@ -564,6 +567,16 @@ export const B2CDashboardPage: React.FC = () => {
                 </table>
               </div>
             </div>
+          )}
+
+          {/* TAB 1C: ANNUITY PLANS */}
+          {activeTab === 'annuity' && (
+            <PortalAnnuityPanel
+              channel="B2C"
+              defaultAnnuitantName={data?.profile?.FULL_NAME || ''}
+              onSuccess={setSuccess}
+              onError={setError}
+            />
           )}
 
           {/* TAB 2B: MY POLICY PREMIUM STATEMENT */}

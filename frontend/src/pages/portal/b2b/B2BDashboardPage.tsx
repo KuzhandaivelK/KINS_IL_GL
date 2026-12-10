@@ -22,15 +22,17 @@ import {
   HeartHandshake,
   Download,
   Calculator,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Landmark
 } from 'lucide-react';
 import { portalService, portalSession } from '../../../services/portalService';
 import { B2BQuoteProposalPanel, B2BGroupUploadPanel } from '../../../components/portal/B2BPhase2Panels';
 import { PortalClaimsAndDocsPanel } from '../../../components/portal/B2CPhase2Panels';
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
+import { PortalAnnuityPanel } from '../../../components/portal/PortalAnnuityPanel';
 
-type B2BTab = 'dashboard' | 'quick_quote' | 'quote_proposal' | 'group_upload' | 'policies' | 'premium_statement' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
+type B2BTab = 'dashboard' | 'quick_quote' | 'annuity' | 'quote_proposal' | 'group_upload' | 'policies' | 'premium_statement' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
 
 export const B2BDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -172,6 +174,7 @@ export const B2BDashboardPage: React.FC = () => {
   const navItems: Array<{ id: B2BTab; label: string; icon: any }> = [
     { id: 'dashboard', label: 'Partner Dashboard', icon: LayoutDashboard },
     { id: 'quick_quote', label: 'IL Quick Quote', icon: Calculator },
+    { id: 'annuity', label: 'Annuity Plans', icon: Landmark },
     { id: 'quote_proposal', label: 'Quote & New Proposal', icon: FilePlus2 },
     { id: 'group_upload', label: 'Group Bulk Upload', icon: Upload },
     { id: 'policies', label: 'Policies & Endorsements', icon: Briefcase },
@@ -437,6 +440,15 @@ export const B2BDashboardPage: React.FC = () => {
               onSuccess={setSuccess}
               onError={setError}
               onProceedToProposal={() => setActiveTab('quote_proposal')}
+            />
+          )}
+
+          {/* TAB 1A2: ANNUITY PLANS */}
+          {activeTab === 'annuity' && (
+            <PortalAnnuityPanel
+              channel="B2B"
+              onSuccess={setSuccess}
+              onError={setError}
             />
           )}
 

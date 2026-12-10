@@ -705,5 +705,53 @@ export const portalService = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to load Policy Premium Statement');
     return data.data;
+  },
+
+  // =========================================================================
+  // ANNUITY MODULE (B2C & B2B PORTALS)
+  // =========================================================================
+  async getPortalAnnuityProducts(channel: 'B2C' | 'B2B'): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/annuity/products`, { headers: authHeaders(channel) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load annuity plans');
+    return data.data || [];
+  },
+
+  async calculatePortalAnnuity(channel: 'B2C' | 'B2B', payload: any): Promise<any> {
+    const res = await fetch(`${API_BASE}/annuity/calculate`, {
+      method: 'POST',
+      headers: authHeaders(channel),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Annuity quote calculation failed');
+    return data.data;
+  },
+
+  async getPortalAnnuityContracts(channel: 'B2C' | 'B2B'): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/annuity/contracts`, { headers: authHeaders(channel) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load annuity contracts');
+    return data.data || [];
+  },
+
+  async createPortalAnnuityContract(channel: 'B2C' | 'B2B', payload: any): Promise<any> {
+    const res = await fetch(`${API_BASE}/annuity/contracts`, {
+      method: 'POST',
+      headers: authHeaders(channel),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to enroll annuity contract');
+    return data;
+  },
+
+  async getPortalAnnuityPayouts(channel: 'B2C' | 'B2B', contractNo: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/annuity/contracts/${encodeURIComponent(contractNo)}/payouts`, {
+      headers: authHeaders(channel)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load annuity payout schedule');
+    return data.data || [];
   }
 };
