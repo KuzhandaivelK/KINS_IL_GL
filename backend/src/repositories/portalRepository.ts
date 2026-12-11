@@ -1264,8 +1264,7 @@ export const portalRepository = {
         custAuthId = Number(existRes.rows[0].CUST_AUTH_ID);
       } else {
         isNewAccount = true;
-        const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
-        tempPassword = `Kins@${randomCode}`;
+        tempPassword = process.env.B2C_DEFAULT_PASSWORD || 'Portal@123';
         const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
 
         const seqRes = await connection.execute<{ NEXTVAL: number }>(
