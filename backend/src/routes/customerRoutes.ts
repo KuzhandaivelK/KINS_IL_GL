@@ -31,6 +31,7 @@ router.use(authMiddleware);
 
 router.get('/', (req, res, next) => customerController.listCustomers(req, res, next));
 router.post('/ocr-scan', kycUpload.single('document'), (req, res) => customerController.scanKycDocument(req, res));
+router.get('/:customerId/proposal-assured', (req, res, next) => customerController.getCustomerForProposal(req, res, next));
 router.get('/:customerId', (req, res, next) => customerController.getCustomer(req, res, next));
 router.post('/', (req, res, next) => customerController.createCustomer(req, res, next));
 router.put('/:customerId', (req, res, next) => customerController.updateCustomer(req, res, next));

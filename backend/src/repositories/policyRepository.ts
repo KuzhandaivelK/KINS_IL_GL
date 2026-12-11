@@ -469,14 +469,14 @@ export const policyRepository = {
       const ass = proposal.assured;
       const insertAssuredSql = `
         INSERT INTO T_POLICY_ASSURED (
-          PAS_ID, POL_NO, POL_UID, PAS_NAME, PAS_DOB, PAS_AGE,
+          PAS_ID, POL_NO, POL_UID, CUST_CODE, PAS_NAME, PAS_DOB, PAS_AGE,
           PAS_GENDER, PAS_OCCUPATION, PAS_ANN_INCOME, PAS_ID_TYPE, PAS_ID_NO,
           PAS_MOBILE, PAS_EMAIL, PAS_ADDRESS, PAS_SMOKER_YN, PAS_HIV_YN,
           PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY, PAS_PAYROLL_CODE,
           IS_ACTIVE, CREATED_BY, CREATED_ON
         )
         VALUES (
-          SEQ_POL_PAS_ID.NEXTVAL, :polNo, :polUid, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
+          SEQ_POL_PAS_ID.NEXTVAL, :polNo, :polUid, :custCode, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
           :gender, :occupation, :income, :idType, :idNo,
           :mobile, :email, :address, :smokerYn, :hivYn,
           :heightCm, :weightKg, :bmi, :medHistory, :payrollCode,
@@ -486,6 +486,7 @@ export const policyRepository = {
       await connection.execute(insertAssuredSql, {
         polNo,
         polUid,
+        custCode: (ass as any).CUST_CODE ? String((ass as any).CUST_CODE).trim().toUpperCase() : null,
         pasName: ass.PAS_NAME,
         dob: ass.PAS_DOB ? String(ass.PAS_DOB).split('T')[0] : '1995-01-01',
         age: ass.PAS_AGE,

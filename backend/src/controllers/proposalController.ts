@@ -17,6 +17,7 @@ async function resolveIlMedicalUploadDir(): Promise<string> {
 }
 
 const assuredInputSchema = z.object({
+  CUST_CODE: z.string().max(20).optional().nullable(),
   PAS_NAME: z.string().min(1, 'Life Assured name is required').max(150),
   PAS_DOB: z.string().min(1, 'Date of Birth is required'),
   PAS_AGE: z.number().int().min(0).max(120),

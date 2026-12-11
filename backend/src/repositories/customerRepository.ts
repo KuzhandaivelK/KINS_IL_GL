@@ -382,6 +382,90 @@ export class CustomerRepository {
   }
 
   /**
+   * Fetches assured information for Proposal Entry via DB Procedure SP_GET_CUSTOMER_FOR_PROPOSAL
+   */
+  async fetchCustomerForProposal(customerCode: string): Promise<{
+    customerCode: string;
+    fullName: string;
+    dob: string | null;
+    age: number;
+    gender: 'M' | 'F' | 'O';
+    occupation: string | null;
+    annualIncome: number;
+    idType: string;
+    idNo: string | null;
+    mobile: string | null;
+    email: string | null;
+    address: string | null;
+    kycStatus: string;
+  } | null> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const res = await connection.execute<any>(
+        `BEGIN
+           SP_GET_CUSTOMER_FOR_PROPOSAL(
+             p_cust_code  => :custCode,
+             p_found      => :found,
+             p_full_name  => :fullName,
+             p_dob        => :dob,
+             p_age        => :age,
+             p_gender     => :gender,
+             p_occupation => :occupation,
+             p_ann_income => :annIncome,
+             p_id_type    => :idType,
+             p_id_no      => :idNo,
+             p_mobile     => :mobile,
+             p_email      => :email,
+             p_address    => :address,
+             p_kyc_status => :kycStatus
+           );
+         END;`,
+        {
+          custCode: customerCode.trim().toUpperCase(),
+          found: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 4 },
+          fullName: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 220 },
+          dob: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
+          age: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          gender: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 4 },
+          occupation: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 120 },
+          annIncome: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+          idType: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 40 },
+          idNo: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 80 },
+          mobile: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 40 },
+          email: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 200 },
+          address: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 800 },
+          kycStatus: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 40 }
+        }
+      );
+
+      const out = res.outBinds || {};
+      if (out.found !== 'Y') return null;
+
+      const rawGender = String(out.gender || 'M').toUpperCase();
+      const gender = (rawGender === 'F' || rawGender === 'O' ? rawGender : 'M') as 'M' | 'F' | 'O';
+
+      return {
+        customerCode: customerCode.trim().toUpperCase(),
+        fullName: out.fullName || '',
+        dob: out.dob || null,
+        age: Number(out.age || 30),
+        gender,
+        occupation: out.occupation || null,
+        annualIncome: Number(out.annIncome || 0),
+        idType: out.idType || 'NATIONAL_ID',
+        idNo: out.idNo || null,
+        mobile: out.mobile || null,
+        email: out.email || null,
+        address: out.address || null,
+        kycStatus: out.kycStatus || 'PENDING'
+      };
+    } finally {
+      await releaseConnection(connection);
+    }
+  }
+
+  /**
    * Deletes a customer from MTBL_CUSTOMER
    */
   async delete(customerId: string): Promise<boolean> {

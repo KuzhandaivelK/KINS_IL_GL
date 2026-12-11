@@ -51,16 +51,22 @@ const baseCustomerFields = {
 };
 
 const createCustomerSchema = z.object({
-  customerId: z.string().min(1, 'Customer ID is required').max(20, 'Customer ID cannot exceed 20 characters'),
-  customerName: z.string().min(1, 'Customer Name is required').max(200),
+  customerId: z.string().trim().min(1, 'Customer ID is required').max(20, 'Customer ID cannot exceed 20 characters'),
+  customerName: z.string().trim().min(1, 'Customer Name is required').max(200),
   status: z.enum(['Y', 'N']).default('Y'),
-  ...baseCustomerFields
+  ...baseCustomerFields,
+  firstName: z.string().trim().min(1, 'First Name is required').max(100),
+  dob: z.string().trim().min(1, 'Date of Birth is required').max(20),
+  phone: z.string().trim().min(1, 'Mobile Number is required').max(30)
 });
 
 const updateCustomerSchema = z.object({
-  customerName: z.string().min(1).max(200).optional(),
+  customerName: z.string().trim().min(1).max(200).optional(),
   status: z.enum(['Y', 'N']).optional(),
-  ...baseCustomerFields
+  ...baseCustomerFields,
+  firstName: z.string().trim().min(1, 'First Name is required').max(100).optional(),
+  dob: z.string().trim().min(1, 'Date of Birth is required').max(20).optional(),
+  phone: z.string().trim().min(1, 'Mobile Number is required').max(30).optional()
 });
 
 function sanitizeIncome(val: any): number | null | undefined {
@@ -108,6 +114,31 @@ export class CustomerController {
       res.status(200).json({
         success: true,
         data: { customer }
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * GET /api/customers/:customerId/proposal-assured
+   * Fetches assured details via SP_GET_CUSTOMER_FOR_PROPOSAL for Proposal Entry auto-fill
+   */
+  async getCustomerForProposal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const customerId = req.params.customerId.trim();
+      const assured = await customerRepository.fetchCustomerForProposal(customerId);
+      if (!assured) {
+        res.status(404).json({
+          success: false,
+          message: `Customer '${customerId}' not found in Customer Master.`
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        message: `Fetched assured details for customer '${assured.customerCode}'.`,
+        data: { assured }
       });
     } catch (err) {
       next(err);

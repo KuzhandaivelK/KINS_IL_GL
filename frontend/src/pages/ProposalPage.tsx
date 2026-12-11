@@ -45,6 +45,8 @@ import { policyService } from '../services/policyService';
 import { productService } from '../services/productService';
 import { coverService } from '../services/coverService';
 import { agencyService } from '../services/agencyService';
+import { customerService } from '../services/customerService';
+import { CustomerListItem } from '../types/customer';
 import {
   ProposalInfoItem,
   ProposalDetail,
@@ -99,6 +101,7 @@ const emptyFormData: ProposalFormData = {
     PROP_MOP: 'Y'
   },
   assured: {
+    CUST_CODE: '',
     PAS_NAME: '',
     PAS_DOB: '1995-01-01',
     PAS_AGE: 30,
@@ -158,6 +161,61 @@ export const ProposalPage: React.FC = () => {
   const isDEUser = userGroup === 'DEUSER' || userGroup === 'ADMIN';
   const isUWUser = userGroup === 'UWUSER' || userGroup === 'UWMGR' || userGroup === 'ADMIN';
   const isUWMgr = userGroup === 'UWMGR' || userGroup === 'POLICY_ADMIN' || userGroup === 'ADMIN';
+
+  // Customer Master Lookup for Step 2 (Life Assured auto-fill via SP_GET_CUSTOMER_FOR_PROPOSAL)
+  const [customerOptions, setCustomerOptions] = useState<CustomerListItem[]>([]);
+  const [customerCodeLookup, setCustomerCodeLookup] = useState<string>('');
+  const [fetchingCustomer, setFetchingCustomer] = useState<boolean>(false);
+  const [customerLookupMsg, setCustomerLookupMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    customerService.getCustomers().then((res) => {
+      if (res.success) setCustomerOptions(res.customers || []);
+    }).catch(() => {});
+  }, []);
+
+  const handleFetchCustomerForProposal = async (codeOverride?: string) => {
+    const code = (codeOverride ?? customerCodeLookup).trim().toUpperCase();
+    if (!code) {
+      setCustomerLookupMsg({ type: 'error', text: 'Please enter or select a Customer Code.' });
+      return;
+    }
+    setFetchingCustomer(true);
+    setCustomerLookupMsg(null);
+    try {
+      const res = await customerService.getCustomerForProposal(code);
+      if (!res.success || !res.assured) {
+        setCustomerLookupMsg({ type: 'error', text: res.message || `Customer '${code}' not found.` });
+        return;
+      }
+      const a = res.assured;
+      setCustomerCodeLookup(a.customerCode);
+      setFormData((prev) => ({
+        ...prev,
+        assured: {
+          ...prev.assured,
+          CUST_CODE: a.customerCode,
+          PAS_NAME: a.fullName || prev.assured.PAS_NAME,
+          PAS_DOB: a.dob || prev.assured.PAS_DOB,
+          PAS_AGE: a.age ?? prev.assured.PAS_AGE,
+          PAS_GENDER: a.gender || prev.assured.PAS_GENDER,
+          PAS_OCCUPATION: a.occupation || prev.assured.PAS_OCCUPATION,
+          PAS_ANN_INCOME: a.annualIncome || prev.assured.PAS_ANN_INCOME,
+          PAS_ID_TYPE: a.idType || prev.assured.PAS_ID_TYPE,
+          PAS_ID_NO: a.idNo || prev.assured.PAS_ID_NO,
+          PAS_MOBILE: a.mobile || prev.assured.PAS_MOBILE,
+          PAS_EMAIL: a.email || prev.assured.PAS_EMAIL,
+          PAS_ADDRESS: a.address || prev.assured.PAS_ADDRESS
+        }
+      }));
+      setCustomerLookupMsg({
+        type: 'success',
+        text: `Loaded '${a.fullName}' (${a.customerCode}) — Age ${a.age}, KYC: ${a.kycStatus}.`
+      });
+    } finally {
+      setFetchingCustomer(false);
+    }
+  };
 
   // Role permissions per workflow rules:
   // DEUSER: Proposal data entry & submit for verification
@@ -1333,6 +1391,76 @@ export const ProposalPage: React.FC = () => {
                     <h2 className="text-lg font-bold text-gray-900">Step 2: Life Assured Information & Health</h2>
                     <p className="text-xs text-gray-500">Demographic details, KYC identification, and medical disclosures</p>
                   </div>
+                </div>
+
+                {/* Customer Master Lookup Bar (SP_GET_CUSTOMER_FOR_PROPOSAL) */}
+                <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                        Fetch Assured Details from Customer Master
+                      </h3>
+                      <p className="text-[11px] text-indigo-700">
+                        Select a registered customer or enter Customer Code to auto-populate Name, DOB, Age, Gender, KYC ID, Contact &amp; Address.
+                      </p>
+                    </div>
+                    {formData.assured.CUST_CODE && (
+                      <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-mono font-bold self-start sm:self-center">
+                        Linked: {formData.assured.CUST_CODE}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <div className="md:col-span-5">
+                      <select
+                        value={customerCodeLookup}
+                        onChange={(e) => {
+                          const code = e.target.value;
+                          setCustomerCodeLookup(code);
+                          if (code) handleFetchCustomerForProposal(code);
+                        }}
+                        className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="">-- Select Registered Customer --</option>
+                        {customerOptions.map((c) => (
+                          <option key={c.customerId} value={c.customerId}>
+                            {c.customerId} — {c.customerName} {c.phone ? `(${c.phone})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="md:col-span-4">
+                      <input
+                        type="text"
+                        placeholder="Or enter Customer Code (e.g. CUST10001)"
+                        value={customerCodeLookup}
+                        onChange={(e) => setCustomerCodeLookup(e.target.value.toUpperCase())}
+                        className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+                    <div className="md:col-span-3">
+                      <button
+                        type="button"
+                        disabled={fetchingCustomer}
+                        onClick={() => handleFetchCustomerForProposal()}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                      >
+                        {fetchingCustomer ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                        {fetchingCustomer ? 'Fetching...' : 'Fetch Customer'}
+                      </button>
+                    </div>
+                  </div>
+                  {customerLookupMsg && (
+                    <div
+                      className={`text-xs px-3 py-2 rounded-lg font-medium ${
+                        customerLookupMsg.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          : 'bg-red-50 text-red-700 border border-red-200'
+                      }`}
+                    >
+                      {customerLookupMsg.text}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

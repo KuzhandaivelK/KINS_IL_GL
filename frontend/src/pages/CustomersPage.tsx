@@ -355,8 +355,24 @@ export const CustomersPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.customerId.trim() || !formData.customerName.trim()) {
-      setErrorMsg('Customer ID and Full Display Name are required.');
+    if (!formData.customerId.trim()) {
+      setErrorMsg('Customer ID is required.');
+      return;
+    }
+    if (!formData.firstName.trim()) {
+      setErrorMsg('First Name is required.');
+      return;
+    }
+    if (!formData.dob.trim()) {
+      setErrorMsg('Date of Birth is required.');
+      return;
+    }
+    if (!formData.phone.trim()) {
+      setErrorMsg('Mobile Number is required.');
+      return;
+    }
+    if (!formData.customerName.trim()) {
+      setErrorMsg('Full Display Name is required.');
       return;
     }
 
@@ -725,10 +741,11 @@ export const CustomersPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  First Name {autoBadge('firstName')}
+                  First Name <span className="text-red-500">*</span> {autoBadge('firstName')}
                 </label>
                 <input
                   type="text"
+                  required
                   value={formData.firstName}
                   onChange={(e) => updateField('firstName', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-lg text-sm ${fieldRing('firstName')}`}
@@ -775,10 +792,11 @@ export const CustomersPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Date of Birth {autoBadge('dob')}
+                  Date of Birth <span className="text-red-500">*</span> {autoBadge('dob')}
                 </label>
                 <input
                   type="date"
+                  required
                   value={formData.dob}
                   onChange={(e) => updateField('dob', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-lg text-sm ${fieldRing('dob')}`}
@@ -862,10 +880,11 @@ export const CustomersPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Mobile / Primary Phone {autoBadge('phone')}
+                  Mobile / Primary Phone <span className="text-red-500">*</span> {autoBadge('phone')}
                 </label>
                 <input
                   type="text"
+                  required
                   value={formData.phone}
                   onChange={(e) => updateField('phone', e.target.value)}
                   placeholder="+91 9876543210"

@@ -46,6 +46,7 @@ export interface ProposalAssured {
   PAS_ID?: number;
   PROP_NO?: string;
   PROP_UID?: string;
+  CUST_CODE?: string;
   PAS_NAME: string;
   PAS_DOB: string;
   PAS_AGE: number;

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { policyRepository } from '../repositories/policyRepository';
 import { workflowAuthService } from '../services/workflowAuthService';
+import { portalRepository } from '../repositories/portalRepository';
 
 const approvePolicySchema = z.object({
   decision: z.enum(['APPROVE', 'REJECT', 'REWORK']),
@@ -137,10 +138,32 @@ export const policyController = {
 
       const updated = await policyRepository.approvePolicy(polNo, validated, username, userGroup);
 
+      let b2cProvisioning: any = null;
+      let portalNotice = '';
+
+      if (validated.decision === 'APPROVE') {
+        try {
+          b2cProvisioning = await portalRepository.provisionB2CLoginForApprovedPolicy(polNo, username);
+          if (b2cProvisioning.provisioned) {
+            const actionText = b2cProvisioning.isNewAccount
+              ? `B2C portal login created for ${b2cProvisioning.loginEmail}`
+              : `Linked to existing B2C portal account (${b2cProvisioning.loginEmail})`;
+            const mailText =
+              b2cProvisioning.emailDeliveryStatus === 'SENT'
+                ? 'and credentials email sent.'
+                : 'and credentials email logged in outbox.';
+            portalNotice = ` ${actionText} ${mailText}`;
+          }
+        } catch (provErr: any) {
+          console.warn(`[PolicyApprove] B2C portal provisioning warning for ${polNo}:`, provErr?.message || provErr);
+        }
+      }
+
       res.json({
         success: true,
-        message: `Policy '${polNo}' successfully approved and placed IN FORCE.`,
-        policy: updated
+        message: `Policy '${polNo}' successfully approved and placed IN FORCE.${portalNotice}`,
+        policy: updated,
+        b2cProvisioning
       });
     } catch (error: any) {
       if (error instanceof z.ZodError) {

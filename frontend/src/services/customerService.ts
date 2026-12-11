@@ -71,6 +71,41 @@ export const customerService = {
     }
   },
 
+  async getCustomerForProposal(customerId: string): Promise<{
+    success: boolean;
+    assured?: {
+      customerCode: string;
+      fullName: string;
+      dob: string | null;
+      age: number;
+      gender: 'M' | 'F' | 'O';
+      occupation: string | null;
+      annualIncome: number;
+      idType: string;
+      idNo: string | null;
+      mobile: string | null;
+      email: string | null;
+      address: string | null;
+      kycStatus: string;
+    };
+    message?: string;
+  }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/customers/${encodeURIComponent(customerId.trim())}/proposal-assured`, {
+        method: 'GET',
+        headers: getAuthHeaders(false),
+        credentials: 'include'
+      });
+      const data = await parseResponse(response);
+      if (response.ok && data.success) {
+        return { success: true, assured: data.data?.assured, message: data.message };
+      }
+      return { success: false, message: data.message || 'Customer not found' };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
+    }
+  },
+
   async scanKycDocument(
     file: File
   ): Promise<{ success: boolean; data?: KycOcrScanResponse; message?: string }> {

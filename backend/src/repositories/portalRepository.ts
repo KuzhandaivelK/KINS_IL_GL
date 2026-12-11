@@ -1,7 +1,9 @@
 import oracledb from 'oracledb';
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { getConnection, releaseConnection } from '../config/database';
 import { getSystemCurrency } from '../config/currency';
+import { emailService } from '../utils/emailService';
 import {
   OrgApprovalStatus,
   PartnerType,
@@ -1190,6 +1192,185 @@ export const portalRepository = {
       const updated = await this.getOrganizationById(orgId);
       if (!updated) throw new Error(`Organization #${orgId} not found.`);
       return updated;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Auto-provisions a B2C Customer Portal login when a Proposal is converted to Policy
+   * and the Policy is Approved, links the policy to the B2C account, updates MTBL_CUSTOMER,
+   * and emails the login credentials to the customer's email address.
+   */
+  async provisionB2CLoginForApprovedPolicy(
+    polNo: string,
+    appUser: string = 'SYSTEM'
+  ): Promise<{
+    provisioned: boolean;
+    isNewAccount: boolean;
+    custAuthId?: number;
+    loginEmail?: string;
+    emailDeliveryStatus?: 'SENT' | 'QUEUED_LOCAL' | 'FAILED';
+    mailId?: number;
+    reason?: string;
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+
+      // 1. Read policy assured + linked customer master fallback
+      const assRes = await connection.execute<any>(
+        `SELECT
+           a.CUST_CODE,
+           a.PAS_NAME,
+           TO_CHAR(a.PAS_DOB, 'YYYY-MM-DD') AS PAS_DOB,
+           a.PAS_GENDER,
+           a.PAS_ID_NO,
+           COALESCE(NULLIF(TRIM(a.PAS_MOBILE), ''), c.CUST_MOBILE) AS MOBILE,
+           COALESCE(NULLIF(TRIM(a.PAS_EMAIL), ''), c.CUST_EMAIL) AS EMAIL,
+           COALESCE(NULLIF(TRIM(a.PAS_ADDRESS), ''), c.CUST_ADDRESS) AS ADDRESS,
+           NVL(c.KYC_STATUS, 'VERIFIED') AS KYC_STATUS
+         FROM T_POLICY_ASSURED a
+         LEFT JOIN MTBL_CUSTOMER c ON UPPER(TRIM(c.CUST_CODE)) = UPPER(TRIM(a.CUST_CODE))
+         WHERE a.POL_NO = :polNo AND ROWNUM = 1`,
+        { polNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const ass = assRes.rows?.[0];
+      if (!ass || !ass.EMAIL || !String(ass.EMAIL).includes('@')) {
+        return {
+          provisioned: false,
+          isNewAccount: false,
+          reason: 'No valid customer email found on approved policy.'
+        };
+      }
+
+      const email = String(ass.EMAIL).trim().toLowerCase();
+      const fullName = String(ass.PAS_NAME || 'Valued Policyholder').trim();
+
+      // 2. Check if B2C portal account already exists for this email
+      const existRes = await connection.execute<{ CUST_AUTH_ID: number }>(
+        `SELECT CUST_AUTH_ID FROM T_PORTAL_CUSTOMER_AUTH WHERE LOWER(EMAIL) = :email AND ROWNUM = 1`,
+        { email },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      let custAuthId: number;
+      let isNewAccount = false;
+      let tempPassword: string | undefined;
+
+      if (existRes.rows && existRes.rows.length > 0) {
+        custAuthId = Number(existRes.rows[0].CUST_AUTH_ID);
+      } else {
+        isNewAccount = true;
+        const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+        tempPassword = `Kins@${randomCode}`;
+        const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
+
+        const seqRes = await connection.execute<{ NEXTVAL: number }>(
+          `SELECT SEQ_PORTAL_CUST_AUTH_ID.NEXTVAL AS NEXTVAL FROM DUAL`,
+          {},
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        custAuthId = Number(seqRes.rows?.[0]?.NEXTVAL || 1);
+
+        await connection.execute(
+          `INSERT INTO T_PORTAL_CUSTOMER_AUTH (
+             CUST_AUTH_ID, EMAIL, MOBILE, PASSWORD_HASH, FULL_NAME,
+             DOB, GENDER, NATIONAL_ID, ADDRESS, COUNTRY_CODE,
+             KYC_STATUS, OTP_VERIFIED_YN, STATUS, TENANT_ID, CREATED_BY, CREATED_AT
+           ) VALUES (
+             :custAuthId, :email, :mobile, :passwordHash, :fullName,
+             ${ass.PAS_DOB ? "TO_DATE(:dob, 'YYYY-MM-DD')" : 'NULL'},
+             :gender, :nationalId, :address, 'IN',
+             :kycStatus, 'Y', 'ACTIVE', 'KINS_DEFAULT', :createdBy, SYSDATE
+           )`,
+          {
+            custAuthId,
+            email,
+            mobile: ass.MOBILE ? String(ass.MOBILE).trim().slice(0, 30) : null,
+            passwordHash,
+            fullName: fullName.slice(0, 150),
+            ...(ass.PAS_DOB ? { dob: String(ass.PAS_DOB).slice(0, 10) } : {}),
+            gender: ass.PAS_GENDER ? String(ass.PAS_GENDER).slice(0, 1) : null,
+            nationalId: ass.PAS_ID_NO ? String(ass.PAS_ID_NO).trim().slice(0, 60) : null,
+            address: ass.ADDRESS ? String(ass.ADDRESS).trim().slice(0, 400) : null,
+            kycStatus: ass.KYC_STATUS === 'VERIFIED' ? 'VERIFIED' : 'PENDING',
+            createdBy: appUser.slice(0, 30)
+          },
+          { autoCommit: false }
+        );
+      }
+
+      // 3. Link approved policy (and any other unlinked policies with same email) to B2C CUST_AUTH_ID
+      await connection.execute(
+        `UPDATE T_POLICY_INFO
+            SET CUST_AUTH_ID = :custAuthId
+          WHERE POL_NO = :polNo`,
+        { custAuthId, polNo },
+        { autoCommit: false }
+      );
+
+      // 4. Sync portal login info back to MTBL_CUSTOMER (matching by CUST_CODE or email)
+      await connection.execute(
+        `UPDATE MTBL_CUSTOMER
+            SET PORTAL_LOGIN_ID = SUBSTR(:email, 1, 20),
+                PORTAL_USER_ID  = SUBSTR(TO_CHAR(:custAuthId), 1, 20)
+          WHERE (UPPER(TRIM(CUST_CODE)) = UPPER(TRIM(:custCode)) AND :custCode IS NOT NULL)
+             OR LOWER(TRIM(CUST_EMAIL)) = :email`,
+        {
+          email,
+          custAuthId,
+          custCode: ass.CUST_CODE || null
+        },
+        { autoCommit: false }
+      );
+
+      // 5. In-portal notification
+      await connection.execute(
+        `INSERT INTO T_PORTAL_NOTIFICATION (
+           NOTIF_ID, PORTAL_TYPE, RECIPIENT_ID, CATEGORY, TITLE, MESSAGE, IS_READ_YN, CREATED_BY, CREATED_AT
+         ) VALUES (
+           SEQ_PORTAL_NOTIF_ID.NEXTVAL, 'B2C', TO_CHAR(:custAuthId), 'POLICY',
+           :title, :msg, 'N', :createdBy, SYSDATE
+         )`,
+        {
+          custAuthId,
+          title: `Policy ${polNo} Approved & Active`,
+          msg: isNewAccount
+            ? `Welcome to KINSURE LIFE! Your policy ${polNo} is now IN FORCE and your B2C portal account is active.`
+            : `Your policy ${polNo} has been approved and linked to your B2C Customer Portal.`,
+          createdBy: appUser.slice(0, 30)
+        },
+        { autoCommit: false }
+      );
+
+      await connection.commit();
+
+      // 6. Send credentials / activation email to customer email ID (and log in T_EMAIL_OUTBOX)
+      const mailRes = await emailService.sendB2CCredentialsEmail({
+        toEmail: email,
+        customerName: fullName,
+        policyNo: polNo,
+        tempPassword,
+        isNewAccount,
+        createdBy: appUser
+      });
+
+      return {
+        provisioned: true,
+        isNewAccount,
+        custAuthId,
+        loginEmail: email,
+        emailDeliveryStatus: mailRes.deliveryStatus,
+        mailId: mailRes.mailId
+      };
+    } catch (err) {
+      if (connection) {
+        try { await connection.rollback(); } catch { /* ignore */ }
+      }
+      throw err;
     } finally {
       if (connection) await releaseConnection(connection);
     }

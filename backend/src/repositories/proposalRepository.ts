@@ -636,14 +636,14 @@ export const proposalRepository = {
 
       const assuredSql = `
         INSERT INTO T_PROPOSAL_ASSURED (
-          PAS_ID, PROP_NO, PROP_UID, PAS_NAME, PAS_DOB, PAS_AGE,
+          PAS_ID, PROP_NO, PROP_UID, CUST_CODE, PAS_NAME, PAS_DOB, PAS_AGE,
           PAS_GENDER, PAS_OCCUPATION, PAS_ANN_INCOME, PAS_ID_TYPE, PAS_ID_NO,
           PAS_MOBILE, PAS_EMAIL, PAS_ADDRESS, PAS_SMOKER_YN, PAS_HIV_YN,
           PAS_HEIGHT_CM, PAS_WEIGHT_KG, PAS_BMI, PAS_MEDICAL_HISTORY, PAS_PAYROLL_CODE,
           IS_ACTIVE, CREATED_BY, CREATED_ON
         )
         VALUES (
-          SEQ_PAS_ID.NEXTVAL, :propNo, :propUid, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
+          SEQ_PAS_ID.NEXTVAL, :propNo, :propUid, :custCode, :pasName, TO_DATE(:dob, 'YYYY-MM-DD'), :age,
           :gender, :occupation, :income, :idType, :idNo,
           :mobile, :email, :address, :smokerYn, :hivYn,
           :heightCm, :weightKg, :bmi, :medHistory, :payrollCode,
@@ -653,6 +653,7 @@ export const proposalRepository = {
       await connection.execute(assuredSql, {
         propNo,
         propUid,
+        custCode: (ass as any).CUST_CODE ? String((ass as any).CUST_CODE).trim().toUpperCase() : null,
         pasName: ass.PAS_NAME.trim(),
         dob: ass.PAS_DOB ? ass.PAS_DOB.split('T')[0] : '1995-01-01',
         age: ass.PAS_AGE,
@@ -951,6 +952,7 @@ export const proposalRepository = {
       const updateAssuredSql = `
         UPDATE T_PROPOSAL_ASSURED
         SET 
+          CUST_CODE = :custCode,
           PAS_NAME = :pasName,
           PAS_DOB = TO_DATE(:dob, 'YYYY-MM-DD'),
           PAS_AGE = :age,
@@ -975,6 +977,7 @@ export const proposalRepository = {
       `;
       await connection.execute(updateAssuredSql, {
         propNo: code,
+        custCode: (ass as any).CUST_CODE ? String((ass as any).CUST_CODE).trim().toUpperCase() : null,
         pasName: ass.PAS_NAME.trim(),
         dob: ass.PAS_DOB ? ass.PAS_DOB.split('T')[0] : '1995-01-01',
         age: ass.PAS_AGE,
