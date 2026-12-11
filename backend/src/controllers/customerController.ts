@@ -1,25 +1,74 @@
 import { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
 import { z } from 'zod';
 import { customerRepository } from '../repositories/customerRepository';
+import { extractTextFromDocument, parseKycText } from '../utils/kycOcrParser';
+
+const optionalStr = (max: number) => z.string().max(max).optional().nullable().or(z.literal(''));
+
+const baseCustomerFields = {
+  salutation: optionalStr(10),
+  firstName: optionalStr(100),
+  middleName: optionalStr(100),
+  lastName: optionalStr(100),
+  dob: optionalStr(20),
+  gender: optionalStr(10),
+  maritalStatus: optionalStr(10),
+  religion: optionalStr(100),
+  nationality: optionalStr(60),
+  fatherSpouseName: optionalStr(150),
+  customerType: optionalStr(50),
+  phone: optionalStr(30),
+  altPhone: optionalStr(30),
+  email: optionalStr(200),
+  address: optionalStr(500),
+  sameAsPermanent: z.enum(['Y', 'N']).optional(),
+  permAddress: optionalStr(500),
+  city: optionalStr(100),
+  state: optionalStr(100),
+  postalCode: optionalStr(20),
+  country: optionalStr(80),
+  occupation: optionalStr(100),
+  employerName: optionalStr(150),
+  annualIncome: z.union([z.number(), z.string(), z.null()]).optional(),
+  sourceOfFunds: optionalStr(100),
+  bankName: optionalStr(150),
+  bankAccount: optionalStr(60),
+  ifscSwift: optionalStr(40),
+  kycIdType: optionalStr(40),
+  kycIdNumber: optionalStr(80),
+  kycIdIssueDate: optionalStr(20),
+  kycIdExpiryDate: optionalStr(20),
+  kycTaxId: optionalStr(60),
+  kycStatus: z.enum(['PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED']).optional(),
+  kycPepFlag: z.enum(['Y', 'N']).optional(),
+  kycRiskRating: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+  kycDocFilename: optionalStr(255),
+  kycDocPath: optionalStr(500),
+  kycOcrRawText: z.string().max(50000).optional().nullable(),
+  kycRemarks: optionalStr(500)
+};
 
 const createCustomerSchema = z.object({
   customerId: z.string().min(1, 'Customer ID is required').max(20, 'Customer ID cannot exceed 20 characters'),
   customerName: z.string().min(1, 'Customer Name is required').max(200),
-  customerType: z.string().max(50).optional().nullable(),
-  address: z.string().max(500).optional().nullable(),
-  phone: z.string().max(30).optional().nullable(),
-  email: z.string().max(200).optional().nullable(),
-  status: z.enum(['Y', 'N']).default('Y')
+  status: z.enum(['Y', 'N']).default('Y'),
+  ...baseCustomerFields
 });
 
 const updateCustomerSchema = z.object({
   customerName: z.string().min(1).max(200).optional(),
-  customerType: z.string().max(50).optional().nullable(),
-  address: z.string().max(500).optional().nullable(),
-  phone: z.string().max(30).optional().nullable(),
-  email: z.string().max(200).optional().nullable(),
-  status: z.enum(['Y', 'N']).optional()
+  status: z.enum(['Y', 'N']).optional(),
+  ...baseCustomerFields
 });
+
+function sanitizeIncome(val: any): number | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === '') return null;
+  const num = Number(val);
+  return Number.isNaN(num) ? null : num;
+}
 
 export class CustomerController {
   /**
@@ -28,7 +77,8 @@ export class CustomerController {
   async listCustomers(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const search = req.query.search as string | undefined;
-      const customers = await customerRepository.findAll(search);
+      const kycStatus = req.query.kycStatus as string | undefined;
+      const customers = await customerRepository.findAll(search, kycStatus);
 
       res.status(200).json({
         success: true,
@@ -45,9 +95,9 @@ export class CustomerController {
   async getCustomer(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const customerId = req.params.customerId;
-      const cust = await customerRepository.findByCustomerId(customerId);
+      const customer = await customerRepository.findMappedByCustomerId(customerId);
 
-      if (!cust) {
+      if (!customer) {
         res.status(404).json({
           success: false,
           message: `Customer '${customerId}' not found.`
@@ -57,24 +107,69 @@ export class CustomerController {
 
       res.status(200).json({
         success: true,
-        data: {
-          customer: {
-            customerId: cust.CUST_CODE,
-            customerName: cust.CUST_NAME || cust.CUST_CODE,
-            customerType: cust.CUST_CATEGORY || null,
-            address: cust.CUST_ADDRESS || null,
-            phone: cust.CUST_MOBILE ? String(cust.CUST_MOBILE) : null,
-            email: cust.CUST_EMAIL || null,
-            status: cust.CUST_STATUS === 'N' ? 'N' : 'Y',
-            createdAt: cust.CUST_CREATED_AT || null,
-            createdBy: cust.CUST_CREATED_BY || null,
-            modifiedAt: cust.CUST_MODIFIED_AT || null,
-            modifiedBy: cust.CUST_MODIFIED_BY || null
-          }
-        }
+        data: { customer }
       });
     } catch (err) {
       next(err);
+    }
+  }
+
+  /**
+   * POST /api/customers/ocr-scan
+   * Scans an uploaded KYC image (JPG/PNG/WEBP/BMP/TIFF) or PDF (e.g. Aadhaar, National ID, Passport, PAN)
+   * and returns structured auto-fill fields + saved document metadata.
+   */
+  async scanKycDocument(req: Request, res: Response): Promise<void> {
+    try {
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file) {
+        res.status(400).json({
+          success: false,
+          message: 'Please upload an image (JPG, PNG, WEBP) or PDF file of the identity document.'
+        });
+        return;
+      }
+
+      const buffer = file.buffer || (file.path ? fs.readFileSync(file.path) : null);
+      if (!buffer || buffer.length === 0) {
+        res.status(400).json({ success: false, message: 'Uploaded file is empty.' });
+        return;
+      }
+
+      // Persist KYC upload under backend/uploads/kyc
+      const uploadDir = path.resolve(process.cwd(), 'uploads', 'kyc');
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const safeName = `${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const savedPath = path.join(uploadDir, safeName);
+      fs.writeFileSync(savedPath, buffer);
+
+      const { rawText, method, confidence } = await extractTextFromDocument(buffer, file.mimetype, file.originalname);
+      const extracted = parseKycText(rawText);
+
+      const autoFilledKeys = Object.entries(extracted).filter(
+        ([k, v]) => k !== 'detectedDocType' && v !== undefined && v !== null && String(v).trim() !== ''
+      );
+
+      res.status(200).json({
+        success: true,
+        message: `Document scanned (${extracted.detectedDocType}) — ${autoFilledKeys.length} field(s) extracted for auto-fill.`,
+        data: {
+          rawText,
+          extractionMethod: method,
+          confidence,
+          extracted,
+          autoFilledFields: autoFilledKeys.map(([k]) => k),
+          savedDocument: {
+            fileName: file.originalname,
+            storedPath: `uploads/kyc/${safeName}`
+          }
+        }
+      });
+    } catch (err: any) {
+      res.status(400).json({
+        success: false,
+        message: err?.message || 'Failed to scan identity document. Ensure the file is a clear image or valid PDF.'
+      });
     }
   }
 
@@ -89,20 +184,17 @@ export class CustomerController {
       if (existing) {
         res.status(409).json({
           success: false,
-          message: `Customer with ID '${parsed.customerId}' already exists in MTBL_CUSTOMER.`
+          message: `Customer with ID '${parsed.customerId}' already exists.`
         });
         return;
       }
 
       const creator = (req as any).user?.userId || 'admin';
       const created = await customerRepository.create({
-        customerId: parsed.customerId.trim(),
+        ...parsed,
+        customerId: parsed.customerId.trim().toUpperCase(),
         customerName: parsed.customerName.trim(),
-        customerType: parsed.customerType ? parsed.customerType.trim() : null,
-        address: parsed.address ? parsed.address.trim() : null,
-        phone: parsed.phone ? parsed.phone.trim() : null,
-        email: parsed.email ? parsed.email.trim() : null,
-        status: parsed.status,
+        annualIncome: sanitizeIncome(parsed.annualIncome),
         createdBy: creator
       });
 
@@ -115,7 +207,7 @@ export class CustomerController {
       if (err instanceof z.ZodError) {
         res.status(400).json({
           success: false,
-          message: err.errors.map(e => e.message).join(', ')
+          message: err.errors.map((e) => e.message).join(', ')
         });
         return;
       }
@@ -143,6 +235,7 @@ export class CustomerController {
       const modifier = (req as any).user?.userId || 'admin';
       const updated = await customerRepository.update(customerId, {
         ...parsed,
+        annualIncome: sanitizeIncome(parsed.annualIncome),
         modifiedBy: modifier
       });
 
@@ -155,7 +248,7 @@ export class CustomerController {
       if (err instanceof z.ZodError) {
         res.status(400).json({
           success: false,
-          message: err.errors.map(e => e.message).join(', ')
+          message: err.errors.map((e) => e.message).join(', ')
         });
         return;
       }

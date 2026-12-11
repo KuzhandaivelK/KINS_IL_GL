@@ -1,8 +1,21 @@
 // frontend/src/services/customerService.ts
 
-import { CreateCustomerInput, UpdateCustomerInput } from '../types/customer';
+import {
+  CreateCustomerInput,
+  UpdateCustomerInput,
+  CustomerListItem,
+  KycOcrScanResponse
+} from '../types/customer';
 
 const API_BASE_URL = '/api';
+
+function getAuthHeaders(includeJson = true): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJson) headers['Content-Type'] = 'application/json';
+  const token = localStorage.getItem('kins_auth_token');
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
 
 async function parseResponse(response: Response) {
   const contentType = response.headers.get('content-type') || '';
@@ -12,15 +25,25 @@ async function parseResponse(response: Response) {
   const text = await response.text();
   return {
     success: false,
-    message: response.ok ? text : `Server error (${response.status}): ${response.statusText || text.slice(0, 100)}`
+    message: response.ok ? text : `Server error (${response.status}): ${response.statusText || text.slice(0, 120)}`
   };
 }
 
 export const customerService = {
-  async getCustomers(search?: string): Promise<{ success: boolean; customers: any[]; message?: string }> {
+  async getCustomers(
+    search?: string,
+    kycStatus?: string
+  ): Promise<{ success: boolean; customers: CustomerListItem[]; message?: string }> {
     try {
-      const url = search ? `${API_BASE_URL}/customers?search=${encodeURIComponent(search)}` : `${API_BASE_URL}/customers`;
-      const response = await fetch(url, { method: 'GET', credentials: 'include' });
+      const params = new URLSearchParams();
+      if (search && search.trim()) params.append('search', search.trim());
+      if (kycStatus && kycStatus !== 'ALL') params.append('kycStatus', kycStatus);
+      const q = params.toString() ? `?${params.toString()}` : '';
+      const response = await fetch(`${API_BASE_URL}/customers${q}`, {
+        method: 'GET',
+        headers: getAuthHeaders(false),
+        credentials: 'include'
+      });
       const data = await parseResponse(response);
       if (response.ok && data.success) {
         return { success: true, customers: data.data?.customers || [] };
@@ -31,11 +54,52 @@ export const customerService = {
     }
   },
 
-  async createCustomer(input: CreateCustomerInput): Promise<{ success: boolean; customer?: any; message?: string }> {
+  async getCustomer(customerId: string): Promise<{ success: boolean; customer?: CustomerListItem; message?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/customers/${encodeURIComponent(customerId)}`, {
+        method: 'GET',
+        headers: getAuthHeaders(false),
+        credentials: 'include'
+      });
+      const data = await parseResponse(response);
+      if (response.ok && data.success) {
+        return { success: true, customer: data.data?.customer };
+      }
+      return { success: false, message: data.message || 'Failed to fetch customer details' };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error' };
+    }
+  },
+
+  async scanKycDocument(
+    file: File
+  ): Promise<{ success: boolean; data?: KycOcrScanResponse; message?: string }> {
+    try {
+      const formData = new FormData();
+      formData.append('document', file);
+      const response = await fetch(`${API_BASE_URL}/customers/ocr-scan`, {
+        method: 'POST',
+        headers: getAuthHeaders(false),
+        credentials: 'include',
+        body: formData
+      });
+      const data = await parseResponse(response);
+      if (response.ok && data.success) {
+        return { success: true, data: data.data, message: data.message };
+      }
+      return { success: false, message: data.message || 'Failed to scan identity document' };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error while scanning document' };
+    }
+  },
+
+  async createCustomer(
+    input: CreateCustomerInput
+  ): Promise<{ success: boolean; customer?: CustomerListItem; message?: string }> {
     try {
       const response = await fetch(`${API_BASE_URL}/customers`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         credentials: 'include',
         body: JSON.stringify(input)
       });
@@ -49,11 +113,14 @@ export const customerService = {
     }
   },
 
-  async updateCustomer(customerId: string, input: UpdateCustomerInput): Promise<{ success: boolean; customer?: any; message?: string }> {
+  async updateCustomer(
+    customerId: string,
+    input: UpdateCustomerInput
+  ): Promise<{ success: boolean; customer?: CustomerListItem; message?: string }> {
     try {
       const response = await fetch(`${API_BASE_URL}/customers/${encodeURIComponent(customerId)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         credentials: 'include',
         body: JSON.stringify(input)
       });
@@ -71,6 +138,7 @@ export const customerService = {
     try {
       const response = await fetch(`${API_BASE_URL}/customers/${encodeURIComponent(customerId)}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(false),
         credentials: 'include'
       });
       const data = await parseResponse(response);
