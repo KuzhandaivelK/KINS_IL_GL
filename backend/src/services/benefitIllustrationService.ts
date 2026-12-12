@@ -220,24 +220,8 @@ export async function generateEndowmentIllustrationPdf(
       doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8.8).text(f.val, fx, fy + 11, { width: colW - 18, height: 14, ellipsis: true, lineBreak: false });
     });
 
-    // 3. KPI Summary Strip
-    y += 86;
-    const kpiW = (pageWidth - 18) / 4;
-    const kpis = [
-      { label: 'YEARLY PREMIUM', val: `${curr} ${fmtMoney(bi.summary.yearlyPremium)}`, bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
-      { label: 'TOTAL PAID PREMIUM', val: `${curr} ${fmtMoney(bi.summary.totalPaidPremium)}`, bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' },
-      { label: 'DEATH BENEFIT', val: `${curr} ${fmtMoney(bi.summary.peakDeathBenefit)}`, bg: '#f5f3ff', border: '#c4b5fd', color: '#6d28d9' },
-      { label: 'MATURITY VALUE', val: `${curr} ${fmtMoney(bi.summary.maturityValue)}`, bg: '#ecfdf5', border: '#6ee7b7', color: '#047857' }
-    ];
-    kpis.forEach((k, idx) => {
-      const kx = leftX + idx * (kpiW + 6);
-      doc.rect(kx, y, kpiW, 42).fillAndStroke(k.bg, k.border);
-      doc.fillColor('#475569').font('Helvetica-Bold').fontSize(7).text(k.label, kx + 8, y + 8, { width: kpiW - 16 });
-      doc.fillColor(k.color).font('Helvetica-Bold').fontSize(10.5).text(k.val, kx + 8, y + 21, { width: kpiW - 16 });
-    });
-
-    // 4. Year-by-Year Tabular Projection
-    y += 56;
+    // 3. Year-by-Year Tabular Projection
+    y += 90;
     doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(10).text('Year-by-Year Benefit Illustration Schedule', leftX, y);
     y += 16;
 
@@ -299,33 +283,9 @@ export async function generateEndowmentIllustrationPdf(
       y += rowH;
     });
 
-    // Totals Footer Row
-    if (y + 24 > pageBottom) {
-      doc.addPage();
-      y = drawTableHeader(36);
-    }
-    doc.rect(leftX, y, pageWidth, 22).fillAndStroke('#e0e7ff', '#818cf8');
-    let cx = leftX;
-    const totalVals = [
-      'TOTAL',
-      '-',
-      fmtMoney(bi.summary.totalPaidPremium),
-      fmtMoney(bi.summary.totalPaidPremium),
-      fmtMoney(bi.summary.peakDeathBenefit),
-      fmtMoney(bi.summary.finalSurrenderValue),
-      fmtMoney(bi.summary.maturityValue)
-    ];
-    cols.forEach((c, ci) => {
-      doc
-        .fillColor('#1e1b4b')
-        .font('Helvetica-Bold')
-        .fontSize(8)
-        .text(totalVals[ci], cx + 4, y + 7, { width: c.width - 8, align: c.align });
-      cx += c.width;
-    });
-    y += 32;
+    y += 12;
 
-    // 5. Actuarial Notes & Disclaimer
+    // 4. Actuarial Notes & Disclaimer
     if (y + 42 > doc.page.height - 36) {
       doc.addPage();
       y = 36;

@@ -4,11 +4,7 @@ import {
   FileSpreadsheet,
   Download,
   RefreshCw,
-  AlertTriangle,
-  ShieldCheck,
-  TrendingUp,
-  Award,
-  DollarSign
+  AlertTriangle
 } from 'lucide-react';
 import { quoteService } from '../services/quoteService';
 import { EndowmentBenefitIllustration } from '../types/quote';
@@ -146,45 +142,6 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
 
       {illustration && (
         <>
-          {/* Summary KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
-              <div className="flex items-center justify-between text-[11px] font-bold text-blue-700 uppercase">
-                <span>Yearly Premium</span>
-                <DollarSign className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-extrabold font-mono text-blue-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.yearlyPremium)}</div>
-              <div className="text-[11px] text-blue-700/80">Total Paid ({illustration.policyTerm} yrs): {getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
-              <div className="flex items-center justify-between text-[11px] font-bold text-purple-700 uppercase">
-                <span>Death Benefit</span>
-                <ShieldCheck className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-extrabold font-mono text-purple-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</div>
-              <div className="text-[11px] text-purple-700/80">Guaranteed life protection</div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
-              <div className="flex items-center justify-between text-[11px] font-bold text-amber-800 uppercase">
-                <span>Surrender Value (Final Yr)</span>
-                <TrendingUp className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-extrabold font-mono text-amber-900 mt-1">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</div>
-              <div className="text-[11px] text-amber-800/80">Paid Premium &times; {illustration.surrenderFactor} (65%)</div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
-              <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 uppercase">
-                <span>Maturity Value</span>
-                <Award className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-lg font-extrabold font-mono text-emerald-800 mt-1">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</div>
-              <div className="text-[11px] text-emerald-700/80">Payable at end of Year {illustration.policyTerm}</div>
-            </div>
-          </div>
-
           {/* Year-by-Year Tabular Projection */}
           <div className="overflow-x-auto rounded-xl border border-gray-200">
             <table className="w-full text-xs text-left">
@@ -220,16 +177,6 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                   );
                 })}
               </tbody>
-              <tfoot className="bg-indigo-50 border-t-2 border-indigo-200 font-extrabold text-indigo-950">
-                <tr>
-                  <td className="py-2.5 px-3 text-center" colSpan={2}>TOTAL / MATURITY</td>
-                  <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-purple-800">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-amber-900">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-emerald-800">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</td>
-                </tr>
-              </tfoot>
             </table>
           </div>
 
@@ -390,16 +337,6 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
               );
             })}
           </tbody>
-          <tfoot>
-            <tr className="bg-gray-100 font-extrabold text-gray-900">
-              <td className="py-2 px-2.5 border border-gray-400 text-center" colSpan={2}>TOTAL / MATURITY</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.totalPaidPremium)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.peakDeathBenefit)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono">{getCurrencyCode()} {fmt(illustration.summary.finalSurrenderValue)}</td>
-              <td className="py-2 px-2.5 border border-gray-400 text-right font-mono text-emerald-800">{getCurrencyCode()} {fmt(illustration.summary.maturityValue)}</td>
-            </tr>
-          </tfoot>
         </table>
       </div>
 
