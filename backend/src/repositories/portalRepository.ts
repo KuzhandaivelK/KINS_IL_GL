@@ -705,7 +705,7 @@ export const portalRepository = {
       const org = await this.getOrganizationById(orgId);
       if (!org) throw new Error('Organization not found.');
 
-      // Strictly ORG_ID isolated policies
+      // Policies initiated via B2B portal (ORG_ID) OR initiated in Life Core for this agent/intermediary
       const polRes = await connection.execute<any>(
         `SELECT p.POL_NO, p.PROP_NO, p.POL_STATUS, p.POL_PROD_CODE,
                 NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
@@ -720,13 +720,22 @@ export const portalRepository = {
            LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
            LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
           WHERE p.ORG_ID = :orgId
+             OR EXISTS (
+               SELECT 1
+                 FROM T_POLICY_AGENCY_COMM pac
+                 INNER JOIN T_PORTAL_ORGANIZATION po ON po.ORG_ID = :orgId
+                WHERE pac.POL_NO = p.POL_NO
+                  AND pac.IS_ACTIVE = 'Y'
+                  AND po.INTERMEDIARY_ID IS NOT NULL
+                  AND pac.AGENCY_ID = po.INTERMEDIARY_ID
+             )
           ORDER BY p.POL_ID DESC`,
         { orgId },
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
       const policies = polRes.rows || [];
 
-      // Strictly ORG_ID isolated proposals
+      // Proposals initiated via B2B portal (ORG_ID) OR initiated in Life Core for this agent/intermediary
       const propRes = await connection.execute<any>(
         `SELECT p.PROP_NO, p.PROP_STATUS, p.PROP_PROD_CODE,
                 NVL(pr.PROD_NAME, p.PROP_PROD_CODE) AS PROD_NAME,
@@ -737,13 +746,22 @@ export const portalRepository = {
            LEFT JOIN T_PROPOSAL_ASSURED a ON a.PROP_NO = p.PROP_NO
            LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.PROP_PROD_CODE
           WHERE p.ORG_ID = :orgId
+             OR EXISTS (
+               SELECT 1
+                 FROM T_PROPOSAL_COMMISSION pc
+                 INNER JOIN T_PORTAL_ORGANIZATION po ON po.ORG_ID = :orgId
+                WHERE pc.PROP_NO = p.PROP_NO
+                  AND pc.IS_ACTIVE = 'Y'
+                  AND po.INTERMEDIARY_ID IS NOT NULL
+                  AND pc.AGENCY_ID = po.INTERMEDIARY_ID
+             )
           ORDER BY p.PROP_ID DESC`,
         { orgId },
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
       const proposals = propRes.rows || [];
 
-      // Commissions linked to org's policies from T_POLICY_AGENCY_COMM
+      // Commissions linked to org's portal policies OR core-system policies written by this agent
       const commRes = await connection.execute<any>(
         `SELECT c.COMM_NO, c.POL_NO, c.PREM_TYPE, c.COMM_STATUS AS STATUS,
                 NVL(c.BASE_PREMIUM, 0) AS PREMIUM_AMOUNT,
@@ -751,7 +769,16 @@ export const portalRepository = {
                 TO_CHAR(c.CREATED_ON, 'YYYY-MM-DD') AS CALC_DATE
            FROM T_POLICY_AGENCY_COMM c
           WHERE c.IS_ACTIVE = 'Y'
-            AND c.POL_NO IN (SELECT POL_NO FROM T_POLICY_INFO WHERE ORG_ID = :orgId)
+            AND (
+              c.POL_NO IN (SELECT POL_NO FROM T_POLICY_INFO WHERE ORG_ID = :orgId)
+              OR EXISTS (
+                SELECT 1
+                  FROM T_PORTAL_ORGANIZATION po
+                 WHERE po.ORG_ID = :orgId
+                   AND po.INTERMEDIARY_ID IS NOT NULL
+                   AND c.AGENCY_ID = po.INTERMEDIARY_ID
+              )
+            )
           ORDER BY c.POL_COMM_ID DESC
           FETCH FIRST 20 ROWS ONLY`,
         { orgId },
@@ -759,13 +786,26 @@ export const portalRepository = {
       );
       const commissions = commRes.rows || [];
 
-      // Claims for org's policies
+      // Claims for org's portal & core-system policies
       const clmRes = await connection.execute<any>(
         `SELECT CLAIM_NO, POL_NO, CLAIM_TYPE, CLAIM_STATUS,
                 NVL(CLAIMED_AMOUNT, 0) AS CLAIMED_AMOUNT,
                 TO_CHAR(DATE_OF_INTIMATION, 'YYYY-MM-DD') AS INTIMATION_DATE
            FROM T_CLAIM_MASTER
-          WHERE POL_NO IN (SELECT POL_NO FROM T_POLICY_INFO WHERE ORG_ID = :orgId)
+          WHERE POL_NO IN (
+            SELECT p.POL_NO
+              FROM T_POLICY_INFO p
+             WHERE p.ORG_ID = :orgId
+                OR EXISTS (
+                  SELECT 1
+                    FROM T_POLICY_AGENCY_COMM pac
+                    INNER JOIN T_PORTAL_ORGANIZATION po ON po.ORG_ID = :orgId
+                   WHERE pac.POL_NO = p.POL_NO
+                     AND pac.IS_ACTIVE = 'Y'
+                     AND po.INTERMEDIARY_ID IS NOT NULL
+                     AND pac.AGENCY_ID = po.INTERMEDIARY_ID
+                )
+          )
           ORDER BY CLAIM_ID DESC`,
         { orgId },
         { outFormat: oracledb.OUT_FORMAT_OBJECT }

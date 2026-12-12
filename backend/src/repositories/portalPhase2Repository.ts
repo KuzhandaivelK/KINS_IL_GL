@@ -491,7 +491,21 @@ export const portalPhase2Repository = {
         }
       } else if (portalType === 'B2B') {
         const chk = await connection.execute<{ CNT: number }>(
-          `SELECT COUNT(1) AS CNT FROM T_POLICY_INFO WHERE POL_NO = :polNo AND ORG_ID = :orgId`,
+          `SELECT COUNT(1) AS CNT
+             FROM T_POLICY_INFO p
+            WHERE p.POL_NO = :polNo
+              AND (
+                p.ORG_ID = :orgId
+                OR EXISTS (
+                  SELECT 1
+                    FROM T_POLICY_AGENCY_COMM pac
+                    INNER JOIN T_PORTAL_ORGANIZATION po ON po.ORG_ID = :orgId
+                   WHERE pac.POL_NO = p.POL_NO
+                     AND pac.IS_ACTIVE = 'Y'
+                     AND po.INTERMEDIARY_ID IS NOT NULL
+                     AND pac.AGENCY_ID = po.INTERMEDIARY_ID
+                )
+              )`,
           { polNo: input.polNo.trim(), orgId: scope.orgId },
           { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );

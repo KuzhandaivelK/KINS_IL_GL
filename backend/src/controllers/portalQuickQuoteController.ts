@@ -267,11 +267,24 @@ export const portalQuickQuoteController = {
 
       connection = await getConnection();
 
-      // 1. Ensure all active policies for this B2B organization have T_POLICY_PREMIUM_SCHEDULE populated
+      // 1. Ensure all active policies for this B2B organization (portal or core-system) have T_POLICY_PREMIUM_SCHEDULE populated
+      const b2bPolicyScopeSql = `(
+        p.ORG_ID = :orgId
+        OR EXISTS (
+          SELECT 1
+            FROM T_POLICY_AGENCY_COMM pac
+            INNER JOIN T_PORTAL_ORGANIZATION po ON po.ORG_ID = :orgId
+           WHERE pac.POL_NO = p.POL_NO
+             AND pac.IS_ACTIVE = 'Y'
+             AND po.INTERMEDIARY_ID IS NOT NULL
+             AND pac.AGENCY_ID = po.INTERMEDIARY_ID
+        )
+      )`;
+
       const missingRes = await connection.execute<{ POL_NO: string }>(
         `SELECT p.POL_NO
          FROM T_POLICY_INFO p
-         WHERE p.ORG_ID = :orgId
+         WHERE ${b2bPolicyScopeSql}
            AND p.IS_ACTIVE = 'Y'
            AND NOT EXISTS (
              SELECT 1 FROM T_POLICY_PREMIUM_SCHEDULE s WHERE s.POL_NO = p.POL_NO AND s.IS_ACTIVE = 'Y'
@@ -299,7 +312,7 @@ export const portalQuickQuoteController = {
          FROM T_POLICY_INFO p
          LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
          LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
-         WHERE p.ORG_ID = :orgId
+         WHERE ${b2bPolicyScopeSql}
            AND p.IS_ACTIVE = 'Y'
          ORDER BY INSURED_NAME ASC, p.POL_NO DESC`,
         { orgId },
@@ -350,7 +363,7 @@ export const portalQuickQuoteController = {
            FROM T_POLICY_PREMIUM_SCHEDULE s
            INNER JOIN T_POLICY_INFO p ON p.POL_NO = s.POL_NO AND p.IS_ACTIVE = 'Y'
            LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
-           WHERE p.ORG_ID = :orgId
+           WHERE ${b2bPolicyScopeSql}
              AND s.IS_ACTIVE = 'Y'
              AND UPPER(s.POL_NO) LIKE :polNoPattern
              AND (
