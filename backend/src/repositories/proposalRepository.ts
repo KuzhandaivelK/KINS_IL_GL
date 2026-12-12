@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import crypto from 'crypto';
 import { getConnection, releaseConnection } from '../config/database';
+import { numberGenRepository } from './numberGenRepository';
 import { workflowAuthService } from '../services/workflowAuthService';
 import {
   ProposalInfoRecord,
@@ -567,15 +568,8 @@ export const proposalRepository = {
     try {
       connection = await getConnection();
 
-      // 1. Generate Proposal Number: PRP-YYYYMMDD-SEQ
-      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const seqRes = await connection.execute<{ SEQ: number }>(
-        `SELECT SEQ_PROP_ID.NEXTVAL AS SEQ FROM DUAL`,
-        {},
-        { outFormat: oracledb.OUT_FORMAT_OBJECT }
-      );
-      const seqNum = seqRes.rows ? seqRes.rows[0].SEQ : Math.floor(1000 + Math.random() * 9000);
-      const propNo = `PRP-${today}-${String(seqNum).slice(-4)}`;
+      // 1. Generate Gap-Free Sequential Proposal Number from Number Generation Setup
+      const propNo = await numberGenRepository.generateNextNumber(connection, 'PROPOSAL');
       const propUid = crypto.randomUUID();
 
       // Calculate tariff rate and premium summary strictly from the selected Product Basic Cover & Riders

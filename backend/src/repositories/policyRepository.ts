@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import crypto from 'crypto';
 import { getConnection, releaseConnection } from '../config/database';
+import { numberGenRepository } from './numberGenRepository';
 import {
   PolicyInfoRecord,
   PolicyAssuredRecord,
@@ -407,15 +408,8 @@ export const policyRepository = {
         if (existingPol) return existingPol;
       }
 
-      // 2. Generate Policy Number: POL-YYYYMMDD-XXXX
-      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const seqRes = await connection.execute<{ SEQ: number }>(
-        `SELECT SEQ_POL_ID.NEXTVAL AS SEQ FROM DUAL`,
-        {},
-        { outFormat: oracledb.OUT_FORMAT_OBJECT }
-      );
-      const seqNum = seqRes.rows ? seqRes.rows[0].SEQ : Math.floor(20000 + Math.random() * 9000);
-      const polNo = `POL-${today}-${String(seqNum).slice(-4)}`;
+      // 2. Generate Gap-Free Sequential Policy Number from Number Generation Setup
+      const polNo = await numberGenRepository.generateNextNumber(connection, 'POLICY');
       const polUid = crypto.randomUUID();
 
       const termYears = proposal.info.PROP_TERM;

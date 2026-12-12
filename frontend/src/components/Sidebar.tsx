@@ -33,7 +33,8 @@ import {
   Building2,
   HeartPulse,
   Landmark,
-  ClipboardList
+  ClipboardList,
+  Hash
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -70,7 +71,8 @@ const iconDictionary: Record<string, React.ComponentType<{ className?: string }>
   Building2,
   HeartPulse,
   Landmark,
-  ClipboardList
+  ClipboardList,
+  Hash
 };
 
 // Default fallback items in case API is loading or network is offline
@@ -235,6 +237,7 @@ const defaultFallbackMenus: MenuListItem[] = [
       { MENU_ID: 'CUSTOMER_MANAGEMENT', MENU_NAME: 'Customers', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 3, MENU_PATH: '/administration/customers', MENU_ICON: 'Folder', IS_ACTIVE: 'Y' },
       { MENU_ID: 'RATE_FACT', MENU_NAME: 'Rating Engine', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 4, MENU_PATH: '/administration/rating', MENU_ICON: 'Layers', IS_ACTIVE: 'Y' },
       { MENU_ID: 'WORKFLOW_CONFIG', MENU_NAME: 'Workflow Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 5, MENU_PATH: '/administration/workflow', MENU_ICON: 'GitBranch', IS_ACTIVE: 'Y' },
+      { MENU_ID: 'NUMBER_GEN_SETUP', MENU_NAME: 'Number Generation Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 6, MENU_PATH: '/administration/number-generation', MENU_ICON: 'Hash', IS_ACTIVE: 'Y' },
       { MENU_ID: 'PARTNER_ORGS', MENU_NAME: 'Partner Organizations', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 19, MENU_PATH: '/administration/partner-organizations', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' },
       { MENU_ID: 'AGENCY_SETUP', MENU_NAME: 'Agency Setup', MENU_PARENT_ID: 'ADMINISTRATION', MENU_SEQ_NO: 20, MENU_PATH: '/administration/agency-setup', MENU_ICON: 'Building2', IS_ACTIVE: 'Y' }
     ]

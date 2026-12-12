@@ -51,7 +51,7 @@ const baseCustomerFields = {
 };
 
 const createCustomerSchema = z.object({
-  customerId: z.string().trim().min(1, 'Customer ID is required').max(20, 'Customer ID cannot exceed 20 characters'),
+  customerId: z.string().trim().max(20, 'Customer ID cannot exceed 20 characters').optional().default(''),
   customerName: z.string().trim().min(1, 'Customer Name is required').max(200),
   status: z.enum(['Y', 'N']).default('Y'),
   ...baseCustomerFields,
@@ -210,20 +210,23 @@ export class CustomerController {
   async createCustomer(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const parsed = createCustomerSchema.parse(req.body);
+      const manualId = parsed.customerId ? parsed.customerId.trim().toUpperCase() : '';
 
-      const existing = await customerRepository.findByCustomerId(parsed.customerId.trim());
-      if (existing) {
-        res.status(409).json({
-          success: false,
-          message: `Customer with ID '${parsed.customerId}' already exists.`
-        });
-        return;
+      if (manualId && manualId !== 'AUTO') {
+        const existing = await customerRepository.findByCustomerId(manualId);
+        if (existing) {
+          res.status(409).json({
+            success: false,
+            message: `Customer with ID '${manualId}' already exists.`
+          });
+          return;
+        }
       }
 
       const creator = (req as any).user?.userId || 'admin';
       const created = await customerRepository.create({
         ...parsed,
-        customerId: parsed.customerId.trim().toUpperCase(),
+        customerId: manualId || 'AUTO',
         customerName: parsed.customerName.trim(),
         annualIncome: sanitizeIncome(parsed.annualIncome),
         createdBy: creator

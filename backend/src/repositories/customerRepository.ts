@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
 import { OracleCustomerRecord, CreateCustomerInput, UpdateCustomerInput, CustomerListItem } from '../types/customer';
+import { numberGenRepository } from './numberGenRepository';
 
 const SELECT_CUSTOMER_COLUMNS = `
   CUST_CODE,
@@ -192,6 +193,12 @@ export class CustomerRepository {
       connection = await getConnection();
       const isVerified = input.kycStatus === 'VERIFIED';
 
+      const requestedId = String(input.customerId || '').trim().toUpperCase();
+      const resolvedCustomerId =
+        !requestedId || requestedId === 'AUTO'
+          ? await numberGenRepository.generateNextNumber(connection, 'CUSTOMER')
+          : requestedId;
+
       const sql = `
         INSERT INTO MTBL_CUSTOMER (
           CUST_CODE, CUST_NAME, CUST_SALUTATION, CUST_FIRST_NAME, CUST_MID_NAME, CUST_LAST_NAME,
@@ -228,7 +235,7 @@ export class CustomerRepository {
       await connection.execute(
         sql,
         {
-          customerId: input.customerId,
+          customerId: resolvedCustomerId,
           customerName: input.customerName,
           salutation: input.salutation || null,
           firstName: input.firstName || null,
@@ -276,12 +283,18 @@ export class CustomerRepository {
           status: input.status || 'Y',
           createdBy: input.createdBy || 'admin'
         },
-        { autoCommit: true }
+        { autoCommit: false }
       );
 
-      const created = await this.findMappedByCustomerId(input.customerId);
+      await connection.commit();
+      const created = await this.findMappedByCustomerId(resolvedCustomerId);
       if (!created) throw new Error('Customer created but could not be reloaded');
       return created;
+    } catch (err) {
+      if (connection) {
+        try { await connection.rollback(); } catch { /* ignore */ }
+      }
+      throw err;
     } finally {
       await releaseConnection(connection);
     }

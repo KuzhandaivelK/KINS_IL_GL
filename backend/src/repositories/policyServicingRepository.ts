@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { numberGenRepository } from './numberGenRepository';
 import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from './agencyRepository';
 import {
@@ -1807,7 +1808,7 @@ export const policyServicingRepository = {
         throw new Error(valuation.ineligibilityReason || 'Policy is not eligible for cash surrender.');
       }
 
-      const surrenderNo = await this.generateNumber(connection, 'SEQ_SURRENDER_ID', 'SUR');
+      const surrenderNo = await numberGenRepository.generateNextNumber(connection, 'SURRENDER');
 
       const sql = `
         INSERT INTO T_POLICY_SURRENDER (

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { customerService } from '../services/customerService';
+import { numberGenService } from '../services/numberGenService';
 import { TablePagination, usePagination } from '../components/TablePagination';
 import {
   CustomerListItem,
@@ -131,11 +132,6 @@ const EMPTY_FORM: CustomerFormState = {
   status: 'Y'
 };
 
-function generateCustomerId(): string {
-  const rand = Math.floor(10000 + Math.random() * 90000);
-  return `CUST${rand}`;
-}
-
 export const CustomersPage: React.FC = () => {
   const ccy = getCurrencyCode();
   const [mode, setMode] = useState<PageMode>('LIST');
@@ -148,6 +144,7 @@ export const CustomersPage: React.FC = () => {
 
   const [formData, setFormData] = useState<CustomerFormState>(EMPTY_FORM);
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
+  const [nextCustomerIdPreview, setNextCustomerIdPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // OCR Scanner state
@@ -195,12 +192,13 @@ export const CustomersPage: React.FC = () => {
   };
 
   const openCreatePage = () => {
-    setFormData({ ...EMPTY_FORM, customerId: generateCustomerId() });
+    setFormData({ ...EMPTY_FORM, customerId: '' });
     setEditingCustomerId(null);
     resetOcrState();
     setErrorMsg(null);
     setSuccessMsg(null);
     setMode('CREATE');
+    numberGenService.previewNext('CUSTOMER').then((p) => setNextCustomerIdPreview(p)).catch(() => setNextCustomerIdPreview(null));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -355,7 +353,7 @@ export const CustomersPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.customerId.trim()) {
+    if (mode === 'EDIT' && !formData.customerId.trim()) {
       setErrorMsg('Customer ID is required.');
       return;
     }
@@ -672,29 +670,18 @@ export const CustomersPage: React.FC = () => {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Customer ID *</label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    required
-                    disabled={mode === 'EDIT'}
-                    maxLength={20}
-                    value={formData.customerId}
-                    onChange={(e) => updateField('customerId', e.target.value.toUpperCase())}
-                    placeholder="e.g. CUST10001"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono disabled:bg-slate-100"
-                  />
-                  {mode === 'CREATE' && (
-                    <button
-                      type="button"
-                      onClick={() => updateField('customerId', generateCustomerId())}
-                      className="px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                      title="Auto-generate ID"
-                    >
-                      Auto
-                    </button>
-                  )}
-                </div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Customer ID {mode === 'CREATE' && <span className="text-[10px] font-normal text-indigo-600">(Auto from Number Setup)</span>}
+                </label>
+                <input
+                  type="text"
+                  disabled={mode === 'EDIT'}
+                  maxLength={20}
+                  value={formData.customerId}
+                  onChange={(e) => updateField('customerId', e.target.value.toUpperCase())}
+                  placeholder={nextCustomerIdPreview ? `Auto: ${nextCustomerIdPreview}` : 'Auto-generated on Save'}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono disabled:bg-slate-100"
+                />
               </div>
 
               <div>
