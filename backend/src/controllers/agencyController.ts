@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from '../repositories/agencyRepository';
+import { portalRepository } from '../repositories/portalRepository';
 
 export const agencyController = {
   async listAgencies(req: Request, res: Response) {
@@ -23,11 +24,37 @@ export const agencyController = {
       if (!req.body.AGENCY_CODE || !req.body.AGENCY_NAME) {
         return res.status(400).json({ success: false, message: 'Agency Code and Agency Name are required.' });
       }
+      const mobile = String(req.body.MOBILE || '').trim();
+      const email = String(req.body.EMAIL || '').trim();
+      if (!mobile) {
+        return res.status(400).json({ success: false, message: 'Phone / Mobile number is required.' });
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, message: 'A valid Email address is required.' });
+      }
+
       const created = await agencyRepository.createAgency(req.body, user);
+
+      let b2bProvisioning: any = null;
+      let portalNotice = '';
+      if (String(created.HIERARCHY_LEVEL || '').toUpperCase() === 'WRITING_AGENT') {
+        try {
+          b2bProvisioning = await portalRepository.provisionB2BLoginForWritingAgent(created, user);
+          if (b2bProvisioning.provisioned) {
+            portalNotice = b2bProvisioning.isNewAccount
+              ? ` B2B portal login created (User ID: ${b2bProvisioning.userId} | Email: ${b2bProvisioning.loginEmail} | Password: ${b2bProvisioning.defaultPassword}).`
+              : ` Linked to existing B2B portal login (${b2bProvisioning.userId}).`;
+          }
+        } catch (provErr: any) {
+          console.warn(`[AgencyCreate] B2B login provisioning warning for ${created.AGENCY_CODE}:`, provErr?.message || provErr);
+        }
+      }
+
       return res.status(201).json({
         success: true,
-        message: `${created.CHANNEL_TYPE} entity ${created.AGENCY_CODE} created successfully.`,
-        data: created
+        message: `${created.CHANNEL_TYPE} entity ${created.AGENCY_CODE} created successfully.${portalNotice}`,
+        data: created,
+        b2bProvisioning
       });
     } catch (err: any) {
       return res.status(400).json({ success: false, message: err.message || 'Failed to create agency entity' });
@@ -38,11 +65,35 @@ export const agencyController = {
     try {
       const user = req.user?.userId || 'ADMIN';
       const agencyId = Number(req.params.id);
+      const mobile = String(req.body.MOBILE || '').trim();
+      const email = String(req.body.EMAIL || '').trim();
+      if (!mobile) {
+        return res.status(400).json({ success: false, message: 'Phone / Mobile number is required.' });
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, message: 'A valid Email address is required.' });
+      }
+
       const updated = await agencyRepository.updateAgency(agencyId, req.body, user);
+
+      let b2bProvisioning: any = null;
+      let portalNotice = '';
+      if (String(updated.HIERARCHY_LEVEL || '').toUpperCase() === 'WRITING_AGENT') {
+        try {
+          b2bProvisioning = await portalRepository.provisionB2BLoginForWritingAgent(updated, user);
+          if (b2bProvisioning.provisioned && b2bProvisioning.isNewAccount) {
+            portalNotice = ` B2B portal login created (User ID: ${b2bProvisioning.userId} | Email: ${b2bProvisioning.loginEmail} | Password: ${b2bProvisioning.defaultPassword}).`;
+          }
+        } catch (provErr: any) {
+          console.warn(`[AgencyUpdate] B2B login provisioning warning for ${updated.AGENCY_CODE}:`, provErr?.message || provErr);
+        }
+      }
+
       return res.status(200).json({
         success: true,
-        message: `Entity ${updated.AGENCY_CODE} updated successfully.`,
-        data: updated
+        message: `Entity ${updated.AGENCY_CODE} updated successfully.${portalNotice}`,
+        data: updated,
+        b2bProvisioning
       });
     } catch (err: any) {
       return res.status(400).json({ success: false, message: err.message || 'Failed to update agency entity' });

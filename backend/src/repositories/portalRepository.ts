@@ -1373,5 +1373,260 @@ export const portalRepository = {
     } finally {
       if (connection) await releaseConnection(connection);
     }
+  },
+
+  /**
+   * Auto-provisions a B2B Partner Portal login in MTBL_USER (and ensures an APPROVED/ACTIVE
+   * T_PORTAL_ORGANIZATION + Head Office branch) whenever a WRITING_AGENT is saved in Agency Setup.
+   */
+  async provisionB2BLoginForWritingAgent(
+    agent: {
+      AGENCY_ID: number;
+      AGENCY_CODE: string;
+      AGENCY_NAME: string;
+      CHANNEL_TYPE?: string;
+      PARENT_AGENCY_ID?: number | null;
+      PARENT_NAME?: string | null;
+      BRANCH_NAME?: string | null;
+      LICENSE_NO?: string | null;
+      CONTACT_PERSON?: string | null;
+      MOBILE?: string | null;
+      EMAIL?: string | null;
+    },
+    appUser: string = 'ADMIN'
+  ): Promise<{
+    provisioned: boolean;
+    isNewAccount: boolean;
+    userId?: string;
+    loginEmail?: string;
+    defaultPassword?: string;
+    orgId?: number;
+    orgName?: string;
+    emailDeliveryStatus?: 'SENT' | 'QUEUED_LOCAL' | 'FAILED';
+    mailId?: number;
+    reason?: string;
+  }> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      const email = String(agent.EMAIL || '').trim().toLowerCase();
+      const mobile = String(agent.MOBILE || '').trim();
+      const agencyCode = String(agent.AGENCY_CODE || '').trim().toUpperCase();
+      const agencyName = String(agent.AGENCY_NAME || agencyCode).trim();
+
+      if (!email || !email.includes('@')) {
+        return { provisioned: false, isNewAccount: false, reason: 'Valid Email is required for B2B login provisioning.' };
+      }
+
+      connection = await getConnection();
+
+      // 1. Check if B2B user already exists by USER_ID or EMAIL
+      const existingRes = await connection.execute<{ USER_ID: string; ORG_ID: number; EMAIL: string }>(
+        `SELECT USER_ID, ORG_ID, EMAIL
+           FROM MTBL_USER
+          WHERE PORTAL_TYPE = 'B2B'
+            AND (UPPER(USER_ID) = UPPER(:code) OR LOWER(EMAIL) = :email)
+            AND ROWNUM = 1`,
+        { code: agencyCode.slice(0, 20), email },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      if (existingRes.rows && existingRes.rows.length > 0) {
+        const ex = existingRes.rows[0];
+        // Keep mobile/email/name synced on existing B2B user
+        await connection.execute(
+          `UPDATE MTBL_USER
+              SET USER_NAME = :userName,
+                  EMAIL     = :email,
+                  MOBILE    = :mobile
+            WHERE USER_ID = :userId`,
+          {
+            userName: agencyName.slice(0, 100),
+            email,
+            mobile: mobile.slice(0, 30),
+            userId: ex.USER_ID
+          },
+          { autoCommit: true }
+        );
+        return {
+          provisioned: true,
+          isNewAccount: false,
+          userId: ex.USER_ID,
+          loginEmail: email,
+          orgId: Number(ex.ORG_ID)
+        };
+      }
+
+      // 2. Resolve or auto-create an APPROVED & ACTIVE T_PORTAL_ORGANIZATION
+      let orgId: number | null = null;
+      let orgName: string = agent.PARENT_NAME || agencyName;
+      let branchId: number | null = null;
+
+      const orgLookup = await connection.execute<{ ORG_ID: number; ORG_NAME: string }>(
+        `SELECT ORG_ID, ORG_NAME
+           FROM T_PORTAL_ORGANIZATION
+          WHERE APPROVAL_STATUS = 'APPROVED'
+            AND STATUS = 'ACTIVE'
+            AND (INTERMEDIARY_ID = :agencyId OR INTERMEDIARY_ID = :parentId)
+            AND ROWNUM = 1`,
+        {
+          agencyId: agent.AGENCY_ID,
+          parentId: agent.PARENT_AGENCY_ID || -1
+        },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      if (orgLookup.rows && orgLookup.rows.length > 0) {
+        orgId = Number(orgLookup.rows[0].ORG_ID);
+        orgName = orgLookup.rows[0].ORG_NAME;
+        const brRes = await connection.execute<{ BRANCH_ID: number }>(
+          `SELECT BRANCH_ID FROM T_PORTAL_ORG_BRANCH WHERE ORG_ID = :orgId AND STATUS = 'ACTIVE' AND ROWNUM = 1`,
+          { orgId },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        branchId = brRes.rows?.[0]?.BRANCH_ID ? Number(brRes.rows[0].BRANCH_ID) : null;
+      } else {
+        const ch = String(agent.CHANNEL_TYPE || 'AGENCY').toUpperCase();
+        const partnerType: PartnerType =
+          ch === 'BROKER'
+            ? 'BROKER'
+            : ch === 'BANCASSURANCE'
+            ? 'BANCASSURANCE'
+            : ch === 'CORPORATE'
+            ? 'CORP_AGENT'
+            : 'AGENT';
+
+        const orgSeq = await connection.execute<{ NEXTVAL: number }>(
+          `SELECT SEQ_PORTAL_ORG_ID.NEXTVAL AS NEXTVAL FROM DUAL`,
+          {},
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        orgId = Number(orgSeq.rows?.[0]?.NEXTVAL || 1);
+        const orgCode = `ORG-${agencyCode.replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${String(orgId).padStart(3, '0')}`;
+        const sysCcy = (await getSystemCurrency()).code;
+
+        await connection.execute(
+          `INSERT INTO T_PORTAL_ORGANIZATION (
+             ORG_ID, ORG_CODE, ORG_NAME, PARTNER_TYPE, LICENSE_NO,
+             INTERMEDIARY_ID, COUNTRY_CODE, CURRENCY_CODE,
+             CONTACT_NAME, CONTACT_EMAIL, CONTACT_PHONE,
+             APPROVAL_STATUS, APPROVED_BY, APPROVED_AT, STATUS, TENANT_ID, CREATED_BY, CREATED_AT
+           ) VALUES (
+             :orgId, :orgCode, :orgName, :partnerType, :licenseNo,
+             :intermediaryId, 'IN', :currencyCode,
+             :contactName, :contactEmail, :contactPhone,
+             'APPROVED', :appUser, SYSDATE, 'ACTIVE', 'KINS_DEFAULT', :appUser, SYSDATE
+           )`,
+          {
+            orgId,
+            orgCode,
+            orgName: orgName.slice(0, 150),
+            partnerType,
+            licenseNo: agent.LICENSE_NO || null,
+            intermediaryId: agent.AGENCY_ID,
+            currencyCode: sysCcy,
+            contactName: (agent.CONTACT_PERSON || agencyName).slice(0, 120),
+            contactEmail: email,
+            contactPhone: mobile.slice(0, 30),
+            appUser: appUser.slice(0, 30)
+          },
+          { autoCommit: false }
+        );
+
+        const brSeq = await connection.execute<{ NEXTVAL: number }>(
+          `SELECT SEQ_PORTAL_BRANCH_ID.NEXTVAL AS NEXTVAL FROM DUAL`,
+          {},
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        branchId = Number(brSeq.rows?.[0]?.NEXTVAL || 1);
+        await connection.execute(
+          `INSERT INTO T_PORTAL_ORG_BRANCH (
+             BRANCH_ID, ORG_ID, BRANCH_CODE, BRANCH_NAME, COUNTRY_CODE,
+             MANAGER_NAME, PHONE, EMAIL, STATUS, CREATED_BY, CREATED_AT
+           ) VALUES (
+             :branchId, :orgId, 'HQ-01', :branchName, 'IN',
+             :mgrName, :phone, :email, 'ACTIVE', :appUser, SYSDATE
+           )`,
+          {
+            branchId,
+            orgId,
+            branchName: (agent.BRANCH_NAME || 'Head Office').slice(0, 120),
+            mgrName: (agent.CONTACT_PERSON || agencyName).slice(0, 120),
+            phone: mobile.slice(0, 30),
+            email,
+            appUser: appUser.slice(0, 30)
+          },
+          { autoCommit: false }
+        );
+      }
+
+      // 3. Ensure unique USER_ID in MTBL_USER (max 20 chars)
+      let userId = agencyCode.slice(0, 20);
+      const dupUid = await connection.execute<{ CNT: number }>(
+        `SELECT COUNT(1) AS CNT FROM MTBL_USER WHERE UPPER(USER_ID) = UPPER(:userId)`,
+        { userId },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (Number(dupUid.rows?.[0]?.CNT || 0) > 0) {
+        userId = `B2B_${String(agent.AGENCY_ID)}`.slice(0, 20);
+      }
+
+      const defaultPassword = process.env.B2B_DEFAULT_PASSWORD || 'Portal@123';
+      const passwordHash = await bcrypt.hash(defaultPassword, BCRYPT_ROUNDS);
+
+      await connection.execute(
+        `INSERT INTO MTBL_USER (
+           USER_ID, USER_PASSWORD, USER_NAME, USER_L1_DESC, USER_DISABLE_FLAG,
+           USER_LOGIN_COUNT, USER_CREATED_AT, USER_CREATED_BY, USER_GROUP,
+           PORTAL_TYPE, ORG_ID, BRANCH_ID, EMAIL, MOBILE, TENANT_ID
+         ) VALUES (
+           :userId, :passwordHash, :userName, :descText, 'N',
+           0, SYSDATE, :appUser, 'AGENT',
+           'B2B', :orgId, :branchId, :email, :mobile, 'KINS_DEFAULT'
+         )`,
+        {
+          userId,
+          passwordHash,
+          userName: agencyName.slice(0, 100),
+          descText: `B2B Writing Agent (${agencyCode})`.slice(0, 150),
+          appUser: appUser.slice(0, 20),
+          orgId,
+          branchId,
+          email,
+          mobile: mobile.slice(0, 30)
+        },
+        { autoCommit: false }
+      );
+
+      await connection.commit();
+
+      const mailRes = await emailService.sendB2BCredentialsEmail({
+        toEmail: email,
+        agentName: agencyName,
+        agencyCode,
+        userId,
+        tempPassword: defaultPassword,
+        orgName,
+        createdBy: appUser
+      });
+
+      return {
+        provisioned: true,
+        isNewAccount: true,
+        userId,
+        loginEmail: email,
+        defaultPassword,
+        orgId,
+        orgName,
+        emailDeliveryStatus: mailRes.deliveryStatus,
+        mailId: mailRes.mailId
+      };
+    } catch (err) {
+      if (connection) {
+        try { await connection.rollback(); } catch { /* ignore */ }
+      }
+      throw err;
+    } finally {
+      if (connection) await releaseConnection(connection);
+    }
   }
 };

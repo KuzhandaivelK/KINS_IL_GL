@@ -219,6 +219,14 @@ export const AgencySetupPage: React.FC = () => {
 
   const handleSaveEntity = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!String(form.MOBILE || '').trim()) {
+      setFeedback({ type: 'error', msg: 'Phone / Mobile number is required.' });
+      return;
+    }
+    if (!String(form.EMAIL || '').trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(form.EMAIL || '').trim())) {
+      setFeedback({ type: 'error', msg: 'A valid Email address is required.' });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -834,12 +842,30 @@ export const AgencySetupPage: React.FC = () => {
                   <input type="text" value={form.CONTACT_PERSON || ''} onChange={e => setForm({ ...form, CONTACT_PERSON: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Mobile</label>
-                  <input type="text" value={form.MOBILE || ''} onChange={e => setForm({ ...form, MOBILE: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Phone / Mobile <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="+91 9876543210"
+                    value={form.MOBILE || ''}
+                    onChange={e => setForm({ ...form, MOBILE: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono"
+                  />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Email</label>
-                  <input type="email" value={form.EMAIL || ''} onChange={e => setForm({ ...form, EMAIL: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="agent@agency.com"
+                    value={form.EMAIL || ''}
+                    onChange={e => setForm({ ...form, EMAIL: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
                 </div>
                 <div>
                   <label className="block font-bold text-gray-700 mb-1">Bank Name</label>
@@ -850,6 +876,11 @@ export const AgencySetupPage: React.FC = () => {
                   <input type="text" value={form.BANK_ACCOUNT_NO || ''} onChange={e => setForm({ ...form, BANK_ACCOUNT_NO: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono" />
                 </div>
               </div>
+              {String(form.HIERARCHY_LEVEL || '').toUpperCase() === 'WRITING_AGENT' && (
+                <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-800">
+                  <strong>B2B Portal Auto-Provisioning:</strong> Saving a <strong>Writing Agent</strong> automatically creates an active B2B Partner Portal login using the Agent Code / Email (default password: <code className="font-mono font-bold">Portal@123</code>) and logs/emails the credentials.
+                </div>
+              )}
             </div>
 
             <div className="px-5 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
