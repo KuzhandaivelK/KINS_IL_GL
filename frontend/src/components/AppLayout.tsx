@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { ChatbotWidget } from './ChatbotWidget';
 
 export const AppLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(true);
@@ -55,6 +56,9 @@ export const AppLayout: React.FC = () => {
           </p>
         </footer>
       </div>
+
+      {/* Life Core Role-Aware AI Chatbot */}
+      <ChatbotWidget portal="CORE" />
     </div>
   );
 };

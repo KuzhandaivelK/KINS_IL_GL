@@ -40,6 +40,7 @@ import {
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
 import { PortalAnnuityPanel } from '../../../components/portal/PortalAnnuityPanel';
+import { ChatbotWidget } from '../../../components/ChatbotWidget';
 
 type B2CTab = 'dashboard' | 'quick_quote' | 'annuity' | 'policies' | 'premium_statement' | 'catalogue' | 'proposals' | 'ulip' | 'claims' | 'requests' | 'support' | 'profile';
 
@@ -915,6 +916,21 @@ export const B2CDashboardPage: React.FC = () => {
           onClose={() => setPolicyDetail(null)}
         />
       )}
+
+      {/* B2C Customer Role-Aware AI Chatbot */}
+      <ChatbotWidget
+        portal="B2C"
+        onSelectTab={(tab) => {
+          const map: Record<string, B2CTab> = {
+            POLICIES: 'policies',
+            STATEMENT: 'premium_statement',
+            CLAIMS: 'claims',
+            QUICK_QUOTE: 'quick_quote',
+            ANNUITY: 'annuity'
+          };
+          if (map[tab]) setActiveTab(map[tab]);
+        }}
+      />
     </div>
   );
 };

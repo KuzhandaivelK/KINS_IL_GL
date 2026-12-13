@@ -31,6 +31,7 @@ import { PortalClaimsAndDocsPanel } from '../../../components/portal/B2CPhase2Pa
 import { PortalQuickQuotePanel } from '../../../components/portal/PortalQuickQuotePanel';
 import { B2BPremiumStatementPanel } from '../../../components/portal/B2BPremiumStatementPanel';
 import { PortalAnnuityPanel } from '../../../components/portal/PortalAnnuityPanel';
+import { ChatbotWidget } from '../../../components/ChatbotWidget';
 
 type B2BTab = 'dashboard' | 'quick_quote' | 'annuity' | 'quote_proposal' | 'group_upload' | 'policies' | 'premium_statement' | 'proposals' | 'claims_docs' | 'commissions' | 'branches' | 'users';
 
@@ -723,6 +724,22 @@ export const B2BDashboardPage: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* B2B Partner Role-Aware AI Chatbot */}
+      <ChatbotWidget
+        portal="B2B"
+        onSelectTab={(tab) => {
+          const map: Record<string, B2BTab> = {
+            POLICIES: 'policies',
+            COMMISSIONS: 'commissions',
+            STATEMENT: 'premium_statement',
+            QUICK_QUOTE: 'quick_quote',
+            CLAIMS: 'claims_docs',
+            ANNUITY: 'annuity'
+          };
+          if (map[tab]) setActiveTab(map[tab]);
+        }}
+      />
     </div>
   );
 };

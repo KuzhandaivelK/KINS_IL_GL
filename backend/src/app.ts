@@ -26,6 +26,7 @@ import portalRoutes from './routes/portalRoutes';
 import medicalTestPaymentRoutes from './routes/medicalTestPaymentRoutes';
 import annuityRoutes from './routes/annuityRoutes';
 import numberGenRoutes from './routes/numberGenRoutes';
+import chatbotRoutes from './routes/chatbotRoutes';
 import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { getSystemCurrency } from './config/currency';
@@ -95,6 +96,7 @@ app.use('/api/portal', portalRoutes);
 app.use('/api/medical-test-payment', medicalTestPaymentRoutes);
 app.use('/api/annuity', annuityRoutes);
 app.use('/api/number-generation', numberGenRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Centralized error handling
 app.use(errorHandler);
