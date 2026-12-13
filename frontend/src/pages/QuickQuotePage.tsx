@@ -1382,8 +1382,8 @@ export const QuickQuotePage: React.FC = () => {
             )}
           </div>
 
-          {/* Section 5: Endowment Policy Benefit Illustration (On-Screen Table + Downloadable PDF) */}
-          {isEndowmentPlan(formData.PROS_PLAN) && (
+          {/* Section 5: Endowment Policy Benefit Illustration (Shows only after Calculate Premium) */}
+          {isEndowmentPlan(formData.PROS_PLAN) && Boolean(calcResult) && (
             <EndowmentBenefitIllustrationPanel
               prospectName={formData.PROS_FULL_NAME || 'Valued Prospect'}
               prodCode={formData.PROS_PLAN}

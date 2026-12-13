@@ -615,8 +615,8 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
         </div>
       </div>
 
-      {/* Endowment Policy Benefit Illustration Section */}
-      {illustration && (
+      {/* Endowment Policy Benefit Illustration Section (Shows only after Calculate Premium) */}
+      {calcResult && illustration && (
         <div className="bg-white rounded-2xl border border-teal-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-teal-50/70 border-b border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
