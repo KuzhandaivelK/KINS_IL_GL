@@ -43,7 +43,6 @@ import {
 import { proposalService } from '../services/proposalService';
 import { policyService } from '../services/policyService';
 import { productService } from '../services/productService';
-import { coverService } from '../services/coverService';
 import { agencyService } from '../services/agencyService';
 import { customerService } from '../services/customerService';
 import { CustomerListItem } from '../types/customer';
@@ -60,8 +59,7 @@ import {
   ProposalExclusion,
   MopCodeOption
 } from '../types/proposal';
-import { ProductItem } from '../types/product';
-import { CoverListItem } from '../types/cover';
+import { ProductItem, ProdCoverItem } from '../types/product';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep, PendingProposalCommissionSelection } from '../components/AgencyCommissionStep';
 import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
@@ -234,7 +232,8 @@ export const ProposalPage: React.FC = () => {
   const [proposals, setProposals] = useState<ProposalInfoItem[]>([]);
   const proposalPagination = usePagination(proposals, 10);
   const [products, setProducts] = useState<ProductItem[]>([]);
-  const [covers, setCovers] = useState<CoverListItem[]>([]);
+  const [productRiders, setProductRiders] = useState<ProdCoverItem[]>([]);
+  const [loadingProductRiders, setLoadingProductRiders] = useState<boolean>(false);
   const [mopOptions, setMopOptions] = useState<MopCodeOption[]>([]);
   const [proposalDetail, setProposalDetail] = useState<ProposalDetail | null>(null);
 
@@ -273,9 +272,8 @@ export const ProposalPage: React.FC = () => {
   useEffect(() => {
     const loadMasters = async () => {
       try {
-        const [prodRes, covRes, mopRes] = await Promise.all([
+        const [prodRes, mopRes] = await Promise.all([
           productService.getProducts(),
-          coverService.getCovers(),
           proposalService.getMopCodes().catch(() => ({ success: true, count: 0, options: [] }))
         ]);
         if (prodRes.success && prodRes.products) {
@@ -286,9 +284,6 @@ export const ProposalPage: React.FC = () => {
               info: { ...prev.info, PROP_PROD_CODE: prodRes.products![0].PROD_CODE }
             }));
           }
-        }
-        if (covRes.success && covRes.covers) {
-          setCovers(covRes.covers);
         }
         if (mopRes.success && mopRes.options) {
           setMopOptions(mopRes.options);
@@ -343,6 +338,51 @@ export const ProposalPage: React.FC = () => {
     return { total, submitted, underwriting, approved };
   }, [proposals]);
 
+  // Fetch configured riders for a product from Product Configuration (MTBL_PROD_COVER)
+  // and optionally auto-default riders marked Default or Mandatory
+  const loadProductRiders = async (prodCode: string, applyDefaults: boolean, baseSumAssured?: number) => {
+    if (!prodCode) {
+      setProductRiders([]);
+      if (applyDefaults) setFormData(prev => ({ ...prev, riders: [] }));
+      return;
+    }
+    setLoadingProductRiders(true);
+    try {
+      const res = await productService.getProductByCode(prodCode);
+      const allProdCovers: ProdCoverItem[] = res.success && res.product?.covers ? res.product.covers : [];
+      // Exclude Basic/Main Death cover ('D' or 'B'); keep only Rider / Additional covers
+      const configuredRiders = allProdCovers.filter(c => {
+        const t = String(c.COVER_TYPE || '').toUpperCase();
+        return t !== 'D' && t !== 'B';
+      });
+      setProductRiders(configuredRiders);
+
+      if (applyDefaults) {
+        const saRef = baseSumAssured ?? formData.info.PROP_SUM_ASSURED ?? 500000;
+        const defaultSa = Math.min(500000, Number(saRef) || 500000);
+        const rate = 0.50;
+        const prem = Math.round(((defaultSa / 1000) * rate) * 100) / 100;
+
+        const defaulted: ProposalRider[] = configuredRiders
+          .filter(c => c.MPC_DEFAULT_YN === 'Y' || c.MPC_MANDATORY_YN === 'Y')
+          .map(c => ({
+            PRD_RIDER_CODE: c.MPC_COVER_CODE,
+            PRD_RIDER_NAME: c.COVER_DESC || c.MPC_COVER_CODE,
+            PRD_SUM_ASSURED: defaultSa,
+            PRD_RATE: rate,
+            PRD_PREMIUM: prem
+          }));
+
+        setFormData(prev => ({ ...prev, riders: defaulted }));
+      }
+    } catch (err) {
+      console.error('Failed to load configured riders for product:', prodCode, err);
+      setProductRiders([]);
+    } finally {
+      setLoadingProductRiders(false);
+    }
+  };
+
   // Handle open create
   const handleOpenCreate = () => {
     const defaultProd = products.length > 0 ? products[0].PROD_CODE : 'TRM01';
@@ -355,6 +395,7 @@ export const ProposalPage: React.FC = () => {
     setCurrentStep(1);
     setFeedback(null);
     setPageMode('stepper');
+    loadProductRiders(defaultProd, true, emptyFormData.info.PROP_SUM_ASSURED);
   };
 
   // Handle open edit
@@ -389,6 +430,7 @@ export const ProposalPage: React.FC = () => {
         setEditingPropNo(propNo);
         setCurrentStep(startStep);
         setPageMode('stepper');
+        loadProductRiders(p.info.PROP_PROD_CODE, false);
       }
     } catch (err: any) {
       setFeedback({ type: 'error', message: err.message || 'Failed to load proposal details' });
@@ -436,13 +478,16 @@ export const ProposalPage: React.FC = () => {
     }));
   };
 
-  // Add / Remove Rider
+  // Add / Remove Rider (strictly from configured riders for the selected product)
   const handleAddRider = (coverCode: string) => {
-    const cover = covers.find(c => c.coverCode === coverCode);
-    if (!cover) return;
+    const configured = productRiders.find(c => c.MPC_COVER_CODE === coverCode);
+    if (!configured) {
+      setFeedback({ type: 'error', message: `Rider '${coverCode}' is not configured for product ${formData.info.PROP_PROD_CODE}.` });
+      return;
+    }
 
     if (formData.riders.some(r => r.PRD_RIDER_CODE === coverCode)) {
-      setFeedback({ type: 'info', message: `Rider ${cover.coverDesc} is already attached.` });
+      setFeedback({ type: 'info', message: `Rider ${configured.COVER_DESC || coverCode} is already attached.` });
       return;
     }
 
@@ -451,8 +496,8 @@ export const ProposalPage: React.FC = () => {
     const premium = Math.round(((defaultSa / 1000) * rate) * 100) / 100;
 
     const newRider: ProposalRider = {
-      PRD_RIDER_CODE: cover.coverCode,
-      PRD_RIDER_NAME: cover.coverDesc,
+      PRD_RIDER_CODE: configured.MPC_COVER_CODE,
+      PRD_RIDER_NAME: configured.COVER_DESC || configured.MPC_COVER_CODE,
       PRD_SUM_ASSURED: defaultSa,
       PRD_RATE: rate,
       PRD_PREMIUM: premium
@@ -462,6 +507,15 @@ export const ProposalPage: React.FC = () => {
   };
 
   const handleRemoveRider = (index: number) => {
+    const target = formData.riders[index];
+    const cfg = productRiders.find(c => c.MPC_COVER_CODE === target?.PRD_RIDER_CODE);
+    if (cfg?.MPC_MANDATORY_YN === 'Y') {
+      setFeedback({
+        type: 'info',
+        message: `Rider '${target.PRD_RIDER_NAME}' is mandatory for product ${formData.info.PROP_PROD_CODE} and cannot be removed.`
+      });
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       riders: prev.riders.filter((_, i) => i !== index)
@@ -1227,10 +1281,14 @@ export const ProposalPage: React.FC = () => {
                     </label>
                     <select
                       value={formData.info.PROP_PROD_CODE}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_PROD_CODE: e.target.value }
-                      }))}
+                      onChange={e => {
+                        const newProdCode = e.target.value;
+                        setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_PROD_CODE: newProdCode }
+                        }));
+                        loadProductRiders(newProdCode, true, formData.info.PROP_SUM_ASSURED);
+                      }}
                       className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {products.map(p => (
@@ -1777,10 +1835,11 @@ export const ProposalPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Rider quick add dropdown */}
+                  {/* Rider quick add dropdown — strictly filtered to Product Configuration */}
                   <div className="flex items-center gap-2">
                     <select
                       id="select_rider"
+                      disabled={loadingProductRiders}
                       className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
                       defaultValue=""
                       onChange={e => {
@@ -1790,10 +1849,17 @@ export const ProposalPage: React.FC = () => {
                         }
                       }}
                     >
-                      <option value="" disabled>+ Attach Rider Cover...</option>
-                      {covers.map(c => (
-                        <option key={c.coverCode} value={c.coverCode}>
-                          {c.coverDesc} ({c.coverCode})
+                      <option value="" disabled>
+                        {loadingProductRiders
+                          ? 'Loading product riders...'
+                          : productRiders.length === 0
+                          ? `No riders configured for ${formData.info.PROP_PROD_CODE}`
+                          : '+ Attach Configured Rider...'}
+                      </option>
+                      {productRiders.map(c => (
+                        <option key={c.MPC_COVER_CODE} value={c.MPC_COVER_CODE}>
+                          {c.COVER_DESC || c.MPC_COVER_CODE} ({c.MPC_COVER_CODE})
+                          {c.MPC_MANDATORY_YN === 'Y' ? ' [Mandatory]' : c.MPC_DEFAULT_YN === 'Y' ? ' [Default]' : ''}
                         </option>
                       ))}
                     </select>
@@ -1808,7 +1874,10 @@ export const ProposalPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {formData.riders.map((r, idx) => (
+                    {formData.riders.map((r, idx) => {
+                      const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
+                      const isMandatory = cfg?.MPC_MANDATORY_YN === 'Y';
+                      return (
                       <div
                         key={idx}
                         className="p-4 bg-white rounded-xl border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
@@ -1818,7 +1887,14 @@ export const ProposalPage: React.FC = () => {
                             {idx + 1}
                           </span>
                           <div>
-                            <div className="font-semibold text-gray-900">{r.PRD_RIDER_NAME}</div>
+                            <div className="font-semibold text-gray-900 flex items-center gap-2">
+                              <span>{r.PRD_RIDER_NAME}</span>
+                              {isMandatory && (
+                                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase">
+                                  Mandatory
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs font-mono text-gray-400">{r.PRD_RIDER_CODE}</div>
                           </div>
                         </div>
@@ -1847,15 +1923,17 @@ export const ProposalPage: React.FC = () => {
 
                           <button
                             type="button"
+                            disabled={isMandatory}
                             onClick={() => handleRemoveRider(idx)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
-                            title="Remove Rider"
+                            className={`p-2 rounded-lg ${isMandatory ? 'text-gray-300 cursor-not-allowed' : 'text-red-500 hover:bg-red-50'}`}
+                            title={isMandatory ? 'Mandatory rider for this product' : 'Remove Rider'}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
