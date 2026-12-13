@@ -348,6 +348,58 @@ export const ProposalPage: React.FC = () => {
     return Math.round(((sa * pct) / 100) * 100) / 100;
   };
 
+  // Calculate Rider Premium using Rate & RatePer from M_LIFE_TARIFF_HEAD / M_LIFE_TARIFF_DETAIL
+  const calcRiderPremium = (sa: number, rate: number, ratePer: number): number => {
+    const r = Number(rate) || 0;
+    const rp = Number(ratePer) || 1000;
+    if (rp === 1) return Math.round((r / rp) * 100) / 100;
+    return Math.round(((Number(sa) / rp) * r) * 100) / 100;
+  };
+
+  // Fetch exact live Rate & RatePer for attached riders from M_LIFE_TARIFF_HEAD / M_LIFE_TARIFF_DETAIL
+  const refreshRiderTariffRates = async (
+    prodCode: string,
+    ridersList: ProposalRider[],
+    age: number,
+    term: number,
+    gender: 'M' | 'F' | 'O',
+    sumAssured: number,
+    payFreq: PaymentFrequency
+  ) => {
+    if (!prodCode || !ridersList || ridersList.length === 0) return;
+    try {
+      const res = await proposalService.calculateTariff({
+        prodCode,
+        age,
+        term,
+        gender,
+        sumAssured,
+        payFreq,
+        riders: ridersList.map(r => ({ riderCode: r.PRD_RIDER_CODE, sumAssured: r.PRD_SUM_ASSURED })),
+        discLoads: []
+      });
+      if (res.success && res.calculation?.riders) {
+        const riderMap = new Map(res.calculation.riders.map(r => [r.riderCode.toUpperCase(), r]));
+        setFormData(prev => ({
+          ...prev,
+          riders: prev.riders.map(r => {
+            const calc = riderMap.get(r.PRD_RIDER_CODE.toUpperCase());
+            return calc
+              ? {
+                  ...r,
+                  PRD_RATE: calc.rate,
+                  PRD_RATE_PER: calc.ratePer ?? r.PRD_RATE_PER ?? 1000,
+                  PRD_PREMIUM: calc.premium
+                }
+              : r;
+          })
+        }));
+      }
+    } catch {
+      // Keep tariff head default rate/ratePer if age/term band not yet entered
+    }
+  };
+
   // Fetch configured riders for a product from Product Configuration (MTBL_PROD_COVER)
   // and optionally auto-default riders marked Default or Mandatory
   const loadProductRiders = async (prodCode: string, applyDefaults: boolean, baseSumAssured?: number) => {
@@ -369,23 +421,49 @@ export const ProposalPage: React.FC = () => {
 
       if (applyDefaults) {
         const saRef = Number(baseSumAssured ?? formData.info.PROP_SUM_ASSURED) || 0;
-        const rate = 0.50;
 
         const defaulted: ProposalRider[] = configuredRiders
           .filter(c => c.MPC_DEFAULT_YN === 'Y' || c.MPC_MANDATORY_YN === 'Y')
           .map(c => {
             const riderSa = calcRiderSaFromPolicy(saRef, c.COVER_SA_PERC);
-            const prem = Math.round(((riderSa / 1000) * rate) * 100) / 100;
+            const rate = Number(c.TARIFF_DEFAULT_RATE ?? 0);
+            const ratePer = Number(c.TARIFF_RATE_PER ?? 1000);
+            const prem = calcRiderPremium(riderSa, rate, ratePer);
             return {
               PRD_RIDER_CODE: c.MPC_COVER_CODE,
               PRD_RIDER_NAME: c.COVER_DESC || c.MPC_COVER_CODE,
               PRD_SUM_ASSURED: riderSa,
               PRD_RATE: rate,
+              PRD_RATE_PER: ratePer,
               PRD_PREMIUM: prem
             };
           });
 
         setFormData(prev => ({ ...prev, riders: defaulted }));
+        if (defaulted.length > 0) {
+          refreshRiderTariffRates(
+            prodCode,
+            defaulted,
+            formData.assured.PAS_AGE,
+            formData.info.PROP_TERM,
+            formData.assured.PAS_GENDER,
+            saRef,
+            formData.info.PROP_PAY_FREQ
+          );
+        }
+      } else {
+        // Hydrate PRD_RATE_PER from tariff head on existing saved proposals
+        const cfgMap = new Map(configuredRiders.map(c => [c.MPC_COVER_CODE.toUpperCase(), c]));
+        setFormData(prev => ({
+          ...prev,
+          riders: prev.riders.map(r => {
+            const cfg = cfgMap.get(r.PRD_RIDER_CODE.toUpperCase());
+            return {
+              ...r,
+              PRD_RATE_PER: r.PRD_RATE_PER ?? (cfg?.TARIFF_RATE_PER ? Number(cfg.TARIFF_RATE_PER) : 1000)
+            };
+          })
+        }));
       }
     } catch (err) {
       console.error('Failed to load configured riders for product:', prodCode, err);
@@ -394,6 +472,21 @@ export const ProposalPage: React.FC = () => {
       setLoadingProductRiders(false);
     }
   };
+
+  // Auto-sync live rider rates from M_LIFE_TARIFF_HEAD / M_LIFE_TARIFF_DETAIL when entering Step 3
+  useEffect(() => {
+    if (pageMode === 'stepper' && currentStep === 3 && formData.info.PROP_PROD_CODE && formData.riders.length > 0) {
+      refreshRiderTariffRates(
+        formData.info.PROP_PROD_CODE,
+        formData.riders,
+        formData.assured.PAS_AGE,
+        formData.info.PROP_TERM,
+        formData.assured.PAS_GENDER,
+        formData.info.PROP_SUM_ASSURED,
+        formData.info.PROP_PAY_FREQ
+      );
+    }
+  }, [currentStep, pageMode, formData.info.PROP_PROD_CODE, formData.assured.PAS_AGE, formData.assured.PAS_GENDER, formData.info.PROP_TERM]);
 
   // Handle open create
   const handleOpenCreate = () => {
@@ -504,18 +597,30 @@ export const ProposalPage: React.FC = () => {
     }
 
     const defaultSa = calcRiderSaFromPolicy(formData.info.PROP_SUM_ASSURED, configured.COVER_SA_PERC);
-    const rate = 0.50;
-    const premium = Math.round(((defaultSa / 1000) * rate) * 100) / 100;
+    const rate = Number(configured.TARIFF_DEFAULT_RATE ?? 0);
+    const ratePer = Number(configured.TARIFF_RATE_PER ?? 1000);
+    const premium = calcRiderPremium(defaultSa, rate, ratePer);
 
     const newRider: ProposalRider = {
       PRD_RIDER_CODE: configured.MPC_COVER_CODE,
       PRD_RIDER_NAME: configured.COVER_DESC || configured.MPC_COVER_CODE,
       PRD_SUM_ASSURED: defaultSa,
       PRD_RATE: rate,
+      PRD_RATE_PER: ratePer,
       PRD_PREMIUM: premium
     };
 
-    setFormData(prev => ({ ...prev, riders: [...prev.riders, newRider] }));
+    const nextRiders = [...formData.riders, newRider];
+    setFormData(prev => ({ ...prev, riders: nextRiders }));
+    refreshRiderTariffRates(
+      formData.info.PROP_PROD_CODE,
+      nextRiders,
+      formData.assured.PAS_AGE,
+      formData.info.PROP_TERM,
+      formData.assured.PAS_GENDER,
+      formData.info.PROP_SUM_ASSURED,
+      formData.info.PROP_PAY_FREQ
+    );
   };
 
   const handleRemoveRider = (index: number) => {
@@ -537,8 +642,9 @@ export const ProposalPage: React.FC = () => {
   const handleUpdateRiderSa = (index: number, sa: number) => {
     const updated = [...formData.riders];
     const r = updated[index];
-    const rate = r.PRD_RATE || 0.45;
-    const prem = Math.round(((sa / 1000) * rate) * 100) / 100;
+    const rate = Number(r.PRD_RATE ?? 0);
+    const ratePer = Number(r.PRD_RATE_PER ?? 1000);
+    const prem = calcRiderPremium(sa, rate, ratePer);
     updated[index] = { ...r, PRD_SUM_ASSURED: sa, PRD_PREMIUM: prem };
     setFormData(prev => ({ ...prev, riders: updated }));
   };
@@ -630,7 +736,9 @@ export const ProposalPage: React.FC = () => {
           ...prev,
           riders: prev.riders.map(r => {
             const calc = riderMap.get(r.PRD_RIDER_CODE.toUpperCase());
-            return calc ? { ...r, PRD_RATE: calc.rate, PRD_PREMIUM: calc.premium } : r;
+            return calc
+              ? { ...r, PRD_RATE: calc.rate, PRD_RATE_PER: calc.ratePer ?? r.PRD_RATE_PER ?? 1000, PRD_PREMIUM: calc.premium }
+              : r;
           }),
           premiumSummary: {
             PPS_MTH_CODE: c.mthCode,
@@ -1445,9 +1553,10 @@ export const ProposalPage: React.FC = () => {
                           riders: prev.riders.map(r => {
                             const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
                             const riderSa = calcRiderSaFromPolicy(newSa, cfg?.COVER_SA_PERC);
-                            const rate = r.PRD_RATE || 0.50;
-                            const prem = Math.round(((riderSa / 1000) * rate) * 100) / 100;
-                            return { ...r, PRD_SUM_ASSURED: riderSa, PRD_PREMIUM: prem };
+                            const rate = Number(r.PRD_RATE ?? cfg?.TARIFF_DEFAULT_RATE ?? 0);
+                            const ratePer = Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000);
+                            const prem = calcRiderPremium(riderSa, rate, ratePer);
+                            return { ...r, PRD_SUM_ASSURED: riderSa, PRD_RATE: rate, PRD_RATE_PER: ratePer, PRD_PREMIUM: prem };
                           })
                         }));
                       }}
@@ -1936,8 +2045,13 @@ export const ProposalPage: React.FC = () => {
                           </div>
 
                           <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate/1k</span>
-                            <span className="text-xs font-mono text-gray-700">{getCurrencyCode()} {r.PRD_RATE || 0.45}</span>
+                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate</span>
+                            <span className="text-xs font-mono font-semibold text-gray-800">{Number(r.PRD_RATE ?? 0)}</span>
+                          </div>
+
+                          <div>
+                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate Per</span>
+                            <span className="text-xs font-mono text-gray-700">{Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000).toLocaleString()}</span>
                           </div>
 
                           <div>

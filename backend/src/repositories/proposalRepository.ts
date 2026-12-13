@@ -462,7 +462,7 @@ export const proposalRepository = {
       }
 
       // 2. Rider Cover Tariff Rate Lookup from Oracle PKG_PROPOSAL_TARIFF (throws error if missing)
-      const calculatedRiders: Array<{ riderCode: string; rate: number; premium: number }> = [];
+      const calculatedRiders: Array<{ riderCode: string; rate: number; ratePer: number; premium: number }> = [];
       for (const r of params.riders || []) {
         try {
           const rRes = await connection.execute<{ rate: number; ratePer: number; premium: number }>(plsql, {
@@ -492,6 +492,7 @@ export const proposalRepository = {
           calculatedRiders.push({
             riderCode: r.riderCode,
             rate: rRate,
+            ratePer: rRatePer,
             premium: rPrem
           });
         } catch (err: any) {

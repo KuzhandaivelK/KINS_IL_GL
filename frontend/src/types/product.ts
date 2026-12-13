@@ -13,6 +13,8 @@ export interface ProdCoverItem {
   COVER_DESC?: string | null;
   COVER_TYPE?: string | null;
   COVER_SA_PERC?: number | null;
+  TARIFF_RATE_PER?: number | null;
+  TARIFF_DEFAULT_RATE?: number | null;
 }
 
 export interface ProductItem {

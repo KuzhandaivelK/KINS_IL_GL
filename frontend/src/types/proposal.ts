@@ -75,6 +75,7 @@ export interface ProposalRider {
   PRD_RIDER_NAME: string;
   PRD_SUM_ASSURED: number;
   PRD_RATE?: number;
+  PRD_RATE_PER?: number;
   PRD_PREMIUM: number;
 }
 
@@ -181,6 +182,7 @@ export interface TariffRateCalculationResult {
   riders: Array<{
     riderCode: string;
     rate: number;
+    ratePer?: number;
     premium: number;
   }>;
   totalRiderPremium: number;

@@ -290,6 +290,7 @@ export interface TariffRateCalculationResponse {
   riders: Array<{
     riderCode: string;
     rate: number;
+    ratePer: number;
     premium: number;
   }>;
   totalRiderPremium: number;
