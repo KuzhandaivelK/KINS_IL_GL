@@ -146,7 +146,8 @@ export const productRepository = {
           pc.MPC_MODIFIED_BY,
           TO_CHAR(pc.MPC_MODIFIED_ON, 'YYYY-MM-DD HH24:MI:SS') AS MPC_MODIFIED_ON,
           c.COVER_DESC,
-          c.COVER_TYPE
+          c.COVER_TYPE,
+          c.COVER_SA_PERC
         FROM MTBL_PROD_COVER pc
         LEFT JOIN MTBL_COVER c ON pc.MPC_COVER_CODE = c.COVER_CODE
         WHERE pc.MPC_PROD_CODE = :prodCode

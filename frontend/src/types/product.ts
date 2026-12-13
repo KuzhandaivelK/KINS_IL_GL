@@ -12,6 +12,7 @@ export interface ProdCoverItem {
   MPC_MODIFIED_ON?: string | null;
   COVER_DESC?: string | null;
   COVER_TYPE?: string | null;
+  COVER_SA_PERC?: number | null;
 }
 
 export interface ProductItem {

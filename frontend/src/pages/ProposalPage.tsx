@@ -338,6 +338,16 @@ export const ProposalPage: React.FC = () => {
     return { total, submitted, underwriting, approved };
   }, [proposals]);
 
+  // Calculate Rider Sum Assured as (Policy SA * MTBL_COVER.COVER_SA_PERC / 100)
+  const calcRiderSaFromPolicy = (policySa: number, coverSaPerc?: number | null): number => {
+    const sa = Number(policySa) || 0;
+    const pct =
+      coverSaPerc !== null && coverSaPerc !== undefined && Number(coverSaPerc) > 0
+        ? Number(coverSaPerc)
+        : 100;
+    return Math.round(((sa * pct) / 100) * 100) / 100;
+  };
+
   // Fetch configured riders for a product from Product Configuration (MTBL_PROD_COVER)
   // and optionally auto-default riders marked Default or Mandatory
   const loadProductRiders = async (prodCode: string, applyDefaults: boolean, baseSumAssured?: number) => {
@@ -358,20 +368,22 @@ export const ProposalPage: React.FC = () => {
       setProductRiders(configuredRiders);
 
       if (applyDefaults) {
-        const saRef = baseSumAssured ?? formData.info.PROP_SUM_ASSURED ?? 500000;
-        const defaultSa = Math.min(500000, Number(saRef) || 500000);
+        const saRef = Number(baseSumAssured ?? formData.info.PROP_SUM_ASSURED) || 0;
         const rate = 0.50;
-        const prem = Math.round(((defaultSa / 1000) * rate) * 100) / 100;
 
         const defaulted: ProposalRider[] = configuredRiders
           .filter(c => c.MPC_DEFAULT_YN === 'Y' || c.MPC_MANDATORY_YN === 'Y')
-          .map(c => ({
-            PRD_RIDER_CODE: c.MPC_COVER_CODE,
-            PRD_RIDER_NAME: c.COVER_DESC || c.MPC_COVER_CODE,
-            PRD_SUM_ASSURED: defaultSa,
-            PRD_RATE: rate,
-            PRD_PREMIUM: prem
-          }));
+          .map(c => {
+            const riderSa = calcRiderSaFromPolicy(saRef, c.COVER_SA_PERC);
+            const prem = Math.round(((riderSa / 1000) * rate) * 100) / 100;
+            return {
+              PRD_RIDER_CODE: c.MPC_COVER_CODE,
+              PRD_RIDER_NAME: c.COVER_DESC || c.MPC_COVER_CODE,
+              PRD_SUM_ASSURED: riderSa,
+              PRD_RATE: rate,
+              PRD_PREMIUM: prem
+            };
+          });
 
         setFormData(prev => ({ ...prev, riders: defaulted }));
       }
@@ -491,7 +503,7 @@ export const ProposalPage: React.FC = () => {
       return;
     }
 
-    const defaultSa = Math.min(500000, formData.info.PROP_SUM_ASSURED);
+    const defaultSa = calcRiderSaFromPolicy(formData.info.PROP_SUM_ASSURED, configured.COVER_SA_PERC);
     const rate = 0.50;
     const premium = Math.round(((defaultSa / 1000) * rate) * 100) / 100;
 
@@ -1425,10 +1437,20 @@ export const ProposalPage: React.FC = () => {
                       min="10000"
                       step="any"
                       value={formData.info.PROP_SUM_ASSURED}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_SUM_ASSURED: parseFloat(e.target.value) || 0 }
-                      }))}
+                      onChange={e => {
+                        const newSa = parseFloat(e.target.value) || 0;
+                        setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_SUM_ASSURED: newSa },
+                          riders: prev.riders.map(r => {
+                            const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
+                            const riderSa = calcRiderSaFromPolicy(newSa, cfg?.COVER_SA_PERC);
+                            const rate = r.PRD_RATE || 0.50;
+                            const prem = Math.round(((riderSa / 1000) * rate) * 100) / 100;
+                            return { ...r, PRD_SUM_ASSURED: riderSa, PRD_PREMIUM: prem };
+                          })
+                        }));
+                      }}
                       className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -1858,7 +1880,7 @@ export const ProposalPage: React.FC = () => {
                       </option>
                       {productRiders.map(c => (
                         <option key={c.MPC_COVER_CODE} value={c.MPC_COVER_CODE}>
-                          {c.COVER_DESC || c.MPC_COVER_CODE} ({c.MPC_COVER_CODE})
+                          {c.COVER_DESC || c.MPC_COVER_CODE} ({c.MPC_COVER_CODE}) — {c.COVER_SA_PERC || 100}% SA
                           {c.MPC_MANDATORY_YN === 'Y' ? ' [Mandatory]' : c.MPC_DEFAULT_YN === 'Y' ? ' [Default]' : ''}
                         </option>
                       ))}
@@ -1895,7 +1917,9 @@ export const ProposalPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs font-mono text-gray-400">{r.PRD_RIDER_CODE}</div>
+                            <div className="text-xs font-mono text-gray-400">
+                              {r.PRD_RIDER_CODE} &bull; {cfg?.COVER_SA_PERC || 100}% of Policy SA
+                            </div>
                           </div>
                         </div>
 
