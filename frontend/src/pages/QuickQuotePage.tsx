@@ -30,7 +30,6 @@ import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefi
 import { TablePagination, usePagination } from '../components/TablePagination';
 import { quoteService } from '../services/quoteService';
 import { productService } from '../services/productService';
-import { coverService } from '../services/coverService';
 import {
   ProspectItem,
   ProspectDetail,
@@ -38,8 +37,7 @@ import {
   ProspectRiderItem,
   PremiumCalcResult
 } from '../types/quote';
-import { ProductItem } from '../types/product';
-import { CoverListItem } from '../types/cover';
+import { ProductItem, ProdCoverItem } from '../types/product';
 
 const emptyFormData: ProspectFormData = {
   PROS_FULL_NAME: '',
@@ -68,7 +66,8 @@ export const QuickQuotePage: React.FC = () => {
 
   // Master products and covers available for selection
   const [availableProducts, setAvailableProducts] = useState<ProductItem[]>([]);
-  const [availableCovers, setAvailableCovers] = useState<CoverListItem[]>([]);
+  const [productRiders, setProductRiders] = useState<ProdCoverItem[]>([]);
+  const [loadingProductRiders, setLoadingProductRiders] = useState<boolean>(false);
 
   // In-page form state
   const [formData, setFormData] = useState<ProspectFormData>(emptyFormData);
@@ -127,22 +126,71 @@ export const QuickQuotePage: React.FC = () => {
     }
   };
 
-  // Load products and covers for dropdowns
+  // Load products for dropdown
   const loadMasterData = async () => {
     try {
-      const [prodRes, coverRes] = await Promise.all([
-        productService.getProducts(),
-        coverService.getCovers(undefined, undefined, true)
-      ]);
-
+      const prodRes = await productService.getProducts();
       if (prodRes.success && prodRes.products) {
         setAvailableProducts(prodRes.products);
       }
-      if (coverRes.success && coverRes.covers) {
-        setAvailableCovers(coverRes.covers);
-      }
     } catch (err) {
       console.error('Error loading master data:', err);
+    }
+  };
+
+  const calcRiderSaFromPolicy = (policySa: number | '', coverSaPerc?: number | null): number => {
+    const sa = Number(policySa) || 0;
+    const pct =
+      coverSaPerc !== null && coverSaPerc !== undefined && Number(coverSaPerc) > 0
+        ? Number(coverSaPerc)
+        : 100;
+    return Math.round(((sa * pct) / 100) * 100) / 100;
+  };
+
+  const calcIndicativeRiderPrem = (sa: number, rate?: number | null, ratePer?: number | null): number => {
+    const r = Number(rate ?? 0);
+    const rp = Number(ratePer ?? 1000) || 1000;
+    if (rp === 1) return Math.round((r / rp) * 100) / 100;
+    return Math.round(((sa / rp) * r) * 100) / 100;
+  };
+
+  // Load configured riders for the selected product from Product Configuration (MTBL_PROD_COVER)
+  const loadProductRiders = async (planCode: string, applyDefaults: boolean, baseSa?: number | '') => {
+    if (!planCode) {
+      setProductRiders([]);
+      if (applyDefaults) setFormData((prev) => ({ ...prev, riders: [] }));
+      return;
+    }
+    setLoadingProductRiders(true);
+    try {
+      const res = await productService.getProductByCode(planCode);
+      const allCovers: ProdCoverItem[] = res.success && res.product?.covers ? res.product.covers : [];
+      const configuredRiders = allCovers.filter((c) => {
+        const t = String(c.COVER_TYPE || '').toUpperCase();
+        return t !== 'D' && t !== 'B';
+      });
+      setProductRiders(configuredRiders);
+
+      if (applyDefaults) {
+        const saRef = baseSa !== undefined ? baseSa : formData.PROS_SUM_ASSURED;
+        const defaulted: ProspectRiderItem[] = configuredRiders
+          .filter((c) => c.MPC_DEFAULT_YN === 'Y' || c.MPC_MANDATORY_YN === 'Y')
+          .map((c) => {
+            const riderSa = calcRiderSaFromPolicy(saRef, c.COVER_SA_PERC);
+            return {
+              PRIDER_CODE: c.MPC_COVER_CODE,
+              PRIDER_NAME: c.COVER_DESC || c.MPC_COVER_CODE,
+              PRIDER_SUM_ASSURED: riderSa,
+              PRIDER_PREMIUM: calcIndicativeRiderPrem(riderSa, c.TARIFF_DEFAULT_RATE, c.TARIFF_RATE_PER)
+            };
+          });
+        setFormData((prev) => ({ ...prev, riders: defaulted }));
+      }
+    } catch (err) {
+      console.error('Failed to load product riders:', err);
+      setProductRiders([]);
+    } finally {
+      setLoadingProductRiders(false);
     }
   };
 
@@ -196,25 +244,30 @@ export const QuickQuotePage: React.FC = () => {
       PROS_TERM: term,
       PROS_SUM_ASSURED: minSa
     });
+    setRiderToAdd('');
     setCalcResult(null);
+    loadProductRiders(planCode, true, minSa);
   };
 
   // Start in-page create
   const handleStartCreate = () => {
     const defaultPlan = availableProducts.length > 0 ? availableProducts[0].PROD_CODE : '';
+    const defaultSa = 1000000;
     setFormData({
       ...emptyFormData,
       PROS_PLAN: defaultPlan,
-      PROS_SUM_ASSURED: 1000000,
+      PROS_SUM_ASSURED: defaultSa,
       PROS_TERM: 20,
       riders: []
     });
+    setRiderToAdd('');
     setFormErrors({});
     setSelectedQuoteId(null);
     setQuoteToDelete(null);
     setCalcResult(null);
     setNotification(null);
     setPageMode('create');
+    loadProductRiders(defaultPlan, true, defaultSa);
   };
 
   // Start in-page edit
@@ -248,6 +301,7 @@ export const QuickQuotePage: React.FC = () => {
         });
         setSelectedQuoteId(q.PROS_UID);
         setPageMode('edit');
+        loadProductRiders(q.PROS_PLAN || '', false);
       } else {
         setNotification({
           type: 'error',
@@ -281,14 +335,17 @@ export const QuickQuotePage: React.FC = () => {
       return;
     }
 
-    const coverInfo = availableCovers.find((c) => c.coverCode === riderToAdd);
-    const riderSa = riderSaToAdd === '' ? 100000 : Number(riderSaToAdd);
-    // Indicative rider premium ~ 0.45 per 1,000 SA
-    const estimatedRiderPrem = Math.round((riderSa / 1000) * 0.45 * 100) / 100;
+    const coverInfo = productRiders.find((c) => c.MPC_COVER_CODE === riderToAdd);
+    if (!coverInfo) return;
+    const riderSa =
+      riderSaToAdd === ''
+        ? calcRiderSaFromPolicy(formData.PROS_SUM_ASSURED, coverInfo.COVER_SA_PERC)
+        : Number(riderSaToAdd);
+    const estimatedRiderPrem = calcIndicativeRiderPrem(riderSa, coverInfo.TARIFF_DEFAULT_RATE, coverInfo.TARIFF_RATE_PER);
 
     const newRider: ProspectRiderItem = {
-      PRIDER_CODE: riderToAdd,
-      PRIDER_NAME: coverInfo ? coverInfo.coverDesc : riderToAdd,
+      PRIDER_CODE: coverInfo.MPC_COVER_CODE,
+      PRIDER_NAME: coverInfo.COVER_DESC || coverInfo.MPC_COVER_CODE,
       PRIDER_SUM_ASSURED: riderSa,
       PRIDER_PREMIUM: estimatedRiderPrem
     };
@@ -1173,17 +1230,32 @@ export const QuickQuotePage: React.FC = () => {
             <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row gap-3 items-end">
               <div className="flex-1 w-full">
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                  Select Rider from Master (MTBL_COVER):
+                  Select Configured Rider ({formData.PROS_PLAN || 'Product'}):
                 </label>
                 <select
                   value={riderToAdd}
-                  onChange={(e) => setRiderToAdd(e.target.value)}
+                  disabled={loadingProductRiders}
+                  onChange={(e) => {
+                    const code = e.target.value;
+                    setRiderToAdd(code);
+                    const cfg = productRiders.find((c) => c.MPC_COVER_CODE === code);
+                    if (cfg) {
+                      setRiderSaToAdd(calcRiderSaFromPolicy(formData.PROS_SUM_ASSURED, cfg.COVER_SA_PERC));
+                    }
+                  }}
                   className="w-full px-3.5 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy"
                 >
-                  <option value="">-- Choose a Rider Cover --</option>
-                  {availableCovers.map((c) => (
-                    <option key={c.coverCode} value={c.coverCode}>
-                      {c.coverCode} - {c.coverDesc} ({c.coverType === 'D' ? 'Basic' : c.coverType === 'A' ? 'Ancillary' : 'WOP'})
+                  <option value="">
+                    {loadingProductRiders
+                      ? 'Loading configured riders...'
+                      : productRiders.length === 0
+                      ? `No riders configured for ${formData.PROS_PLAN || 'this product'}`
+                      : '-- Choose a Configured Rider --'}
+                  </option>
+                  {productRiders.map((c) => (
+                    <option key={c.MPC_COVER_CODE} value={c.MPC_COVER_CODE}>
+                      {c.MPC_COVER_CODE} - {c.COVER_DESC || c.MPC_COVER_CODE} ({c.COVER_SA_PERC || 100}% SA)
+                      {c.MPC_MANDATORY_YN === 'Y' ? ' [Mandatory]' : c.MPC_DEFAULT_YN === 'Y' ? ' [Default]' : ''}
                     </option>
                   ))}
                 </select>
