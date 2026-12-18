@@ -1,6 +1,7 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
 import { numberGenRepository } from './numberGenRepository';
+import { bonusRepository } from './bonusRepository';
 import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from './agencyRepository';
 import {
@@ -2178,16 +2179,21 @@ export const policyServicingRepository = {
       }
 
       const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED);
+      const bonusCalc = await bonusRepository.calculatePolicyBonuses(connection, pol.POL_PROD_CODE, sa, Number(pol.POL_TERM || 10));
 
-      // Actuarial Vested Bonus: 3.5% per completed year of term (or manual override)
+      // Product & Year-wise Reversionary Bonus from MTBL_BONUS_RATE (or manual override / 3.5% fallback)
       const vestedBonus =
         options?.vestedBonus !== undefined && !isNaN(Number(options.vestedBonus))
           ? Math.round(Number(options.vestedBonus) * 100) / 100
+          : bonusCalc.hasConfig
+          ? bonusCalc.totalReversionaryBonus
           : Math.round(sa * 0.035 * (pol.POL_TERM || 10) * 100) / 100;
-      // Terminal bonus: 2% of SA (or manual override)
+      // Product & Year-wise Terminal Bonus from MTBL_BONUS_RATE (or manual override / 2% fallback)
       const terminalBonus =
         options?.terminalBonus !== undefined && !isNaN(Number(options.terminalBonus))
           ? Math.round(Number(options.terminalBonus) * 100) / 100
+          : bonusCalc.hasConfig
+          ? bonusCalc.terminalBonus
           : Math.round(sa * 0.02 * 100) / 100;
       const grossMaturity = Math.round((sa + vestedBonus + terminalBonus) * 100) / 100;
 
@@ -4096,8 +4102,13 @@ export const policyServicingRepository = {
       const isEligible = ['IN_FORCE', 'APPROVED', 'PAID_UP'].includes(pol.POL_STATUS);
       const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED || 0);
       const term = Number(pol.POL_TERM || 10);
-      const vestedBonusAmount = Math.round(sa * 0.035 * term * 100) / 100;
-      const terminalBonusAmount = Math.round(sa * 0.02 * 100) / 100;
+      const bonusCalc = await bonusRepository.calculatePolicyBonuses(connection, pol.POL_PROD_CODE, sa, term);
+      const vestedBonusAmount = bonusCalc.hasConfig
+        ? bonusCalc.totalReversionaryBonus
+        : Math.round(sa * 0.035 * term * 100) / 100;
+      const terminalBonusAmount = bonusCalc.hasConfig
+        ? bonusCalc.terminalBonus
+        : Math.round(sa * 0.02 * 100) / 100;
       const grossMaturityAmount = Math.round((sa + vestedBonusAmount + terminalBonusAmount) * 100) / 100;
 
       const loanRes = await connection.execute<any>(

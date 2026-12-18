@@ -34,7 +34,8 @@ import {
   HeartPulse,
   Landmark,
   ClipboardList,
-  Hash
+  Hash,
+  Gift
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -72,7 +73,8 @@ const iconDictionary: Record<string, React.ComponentType<{ className?: string }>
   HeartPulse,
   Landmark,
   ClipboardList,
-  Hash
+  Hash,
+  Gift
 };
 
 // Default fallback items in case API is loading or network is offline
@@ -143,6 +145,15 @@ const defaultFallbackMenus: MenuListItem[] = [
         MENU_SEQ_NO: 2,
         MENU_PATH: '/product-configuration/products',
         MENU_ICON: 'Package',
+        IS_ACTIVE: 'Y'
+      },
+      {
+        MENU_ID: 'BONUS_SETUP',
+        MENU_NAME: 'Bonus Setup',
+        MENU_PARENT_ID: 'PRODUCT_CONFIG',
+        MENU_SEQ_NO: 3,
+        MENU_PATH: '/product-configuration/bonus',
+        MENU_ICON: 'Gift',
         IS_ACTIVE: 'Y'
       }
     ]

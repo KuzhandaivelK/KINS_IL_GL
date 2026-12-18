@@ -27,6 +27,7 @@ import medicalTestPaymentRoutes from './routes/medicalTestPaymentRoutes';
 import annuityRoutes from './routes/annuityRoutes';
 import numberGenRoutes from './routes/numberGenRoutes';
 import chatbotRoutes from './routes/chatbotRoutes';
+import bonusRoutes from './routes/bonusRoutes';
 import { systemAuditMiddleware } from './middleware/auditMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { getSystemCurrency } from './config/currency';
@@ -97,6 +98,7 @@ app.use('/api/medical-test-payment', medicalTestPaymentRoutes);
 app.use('/api/annuity', annuityRoutes);
 app.use('/api/number-generation', numberGenRoutes);
 app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/bonus', bonusRoutes);
 
 // Centralized error handling
 app.use(errorHandler);

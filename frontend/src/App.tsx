@@ -41,6 +41,7 @@ import { AnnuityTransactionsPage } from './pages/AnnuityTransactionsPage';
 import { AnnuityValuationPage } from './pages/AnnuityValuationPage';
 import { AnnuityLifecyclePage } from './pages/AnnuityLifecyclePage';
 import { NumberGenerationPage } from './pages/NumberGenerationPage';
+import { BonusSetupPage } from './pages/BonusSetupPage';
 
 export const App: React.FC = () => {
   const sysCurrency = useSystemCurrency();
@@ -80,6 +81,7 @@ export const App: React.FC = () => {
             <Route path="/product-configuration" element={<Navigate to="/product-configuration/products" replace />} />
             <Route path="/product-configuration/cover" element={<CoversPage />} />
             <Route path="/product-configuration/products" element={<ProductsPage />} />
+            <Route path="/product-configuration/bonus" element={<BonusSetupPage />} />
             <Route path="/policy-administration" element={<PolicyPage />} />
             <Route path="/policy-administration/servicing" element={<IlPolicyServicingPage />} />
             <Route path="/underwriting" element={<Navigate to="/underwriting/medical-test-payment" replace />} />

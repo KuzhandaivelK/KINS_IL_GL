@@ -65,6 +65,11 @@ export interface BenefitIllustrationRow {
   attainedAge: number;
   yearlyPremium: number;
   cumulativePaidPremium: number;
+  reversionaryBonusPct?: number;
+  yearlyReversionaryBonus?: number;
+  accumulatedReversionaryBonus?: number;
+  terminalBonusPct?: number;
+  terminalBonus?: number;
   deathBenefit: number;
   surrenderValue: number;
   maturityValue: number;

@@ -2,6 +2,7 @@ import oracledb from 'oracledb';
 import PDFDocument from 'pdfkit';
 import { getConnection, releaseConnection } from '../config/database';
 import { getSystemCurrency } from '../config/currency';
+import { bonusRepository } from '../repositories/bonusRepository';
 
 export interface BenefitIllustrationInput {
   prospectName?: string;
@@ -19,6 +20,11 @@ export interface BenefitIllustrationRow {
   attainedAge: number;
   yearlyPremium: number;
   cumulativePaidPremium: number;
+  reversionaryBonusPct: number;
+  yearlyReversionaryBonus: number;
+  accumulatedReversionaryBonus: number;
+  terminalBonusPct: number;
+  terminalBonus: number;
   deathBenefit: number;
   surrenderValue: number;
   maturityValue: number;
@@ -123,18 +129,41 @@ export async function buildEndowmentBenefitIllustration(
       await rs.close();
     }
 
-    const rows: BenefitIllustrationRow[] = rawRows.map((r) => ({
-      policyYear: Number(r.POLICY_YEAR),
-      attainedAge: Number(r.ATTAINED_AGE),
-      yearlyPremium: Number(r.YEARLY_PREMIUM || 0),
-      cumulativePaidPremium: Number(r.CUMULATIVE_PAID_PREMIUM || 0),
-      deathBenefit: Number(r.DEATH_BENEFIT || 0),
-      surrenderValue: Number(r.SURRENDER_VALUE || 0),
-      maturityValue: Number(r.MATURITY_VALUE || 0)
-    }));
+    // Incorporate Product-wise & Year-wise Reversionary + Terminal Bonus from MTBL_BONUS_RATE
+    const bonusProj = await bonusRepository.simulateEndowmentBonus(
+      String(input.prodCode || '').trim().toUpperCase(),
+      Number(input.sumAssured || 0),
+      Number(input.term || rawRows.length || 10),
+      connection
+    );
+    const bonusByYear = new Map(bonusProj.rows.map((b) => [b.policyYear, b]));
+
+    const rows: BenefitIllustrationRow[] = rawRows.map((r) => {
+      const yr = Number(r.POLICY_YEAR);
+      const b = bonusByYear.get(yr);
+      const accRev = b ? b.accumulatedReversionaryBonus : 0;
+      const termBonus = b ? b.terminalBonus : 0;
+      const baseDeath = Number(r.DEATH_BENEFIT || input.sumAssured || 0);
+      const baseMat = Number(r.MATURITY_VALUE || 0);
+      return {
+        policyYear: yr,
+        attainedAge: Number(r.ATTAINED_AGE),
+        yearlyPremium: Number(r.YEARLY_PREMIUM || 0),
+        cumulativePaidPremium: Number(r.CUMULATIVE_PAID_PREMIUM || 0),
+        reversionaryBonusPct: b ? b.reversionaryPct : 0,
+        yearlyReversionaryBonus: b ? b.yearlyReversionaryBonus : 0,
+        accumulatedReversionaryBonus: accRev,
+        terminalBonusPct: b ? b.terminalPct : 0,
+        terminalBonus: termBonus,
+        deathBenefit: Math.round((baseDeath + accRev) * 100) / 100,
+        surrenderValue: Number(r.SURRENDER_VALUE || 0),
+        maturityValue: baseMat > 0 ? Math.round((baseMat + accRev + termBonus) * 100) / 100 : 0
+      };
+    });
 
     const lastRow = rows[rows.length - 1];
     const peakDeathBenefit = rows.reduce((m, r) => Math.max(m, r.deathBenefit), 0);
+    const finalMaturityValue = lastRow ? lastRow.maturityValue : Number(res.outBinds?.outMaturityVal || input.sumAssured || 0);
 
     return {
       prospectName: (input.prospectName || 'Valued Prospect').trim(),
@@ -154,7 +183,7 @@ export async function buildEndowmentBenefitIllustration(
         totalPaidPremium: Number(res.outBinds?.outTotalPrem || 0),
         peakDeathBenefit,
         finalSurrenderValue: lastRow ? lastRow.surrenderValue : 0,
-        maturityValue: Number(res.outBinds?.outMaturityVal || input.sumAssured || 0)
+        maturityValue: finalMaturityValue
       },
       rows
     };
@@ -226,13 +255,15 @@ export async function generateEndowmentIllustrationPdf(
     y += 16;
 
     const cols = [
-      { key: 'policyYear', label: 'Year', width: 38, align: 'center' as const },
-      { key: 'attainedAge', label: 'Age', width: 38, align: 'center' as const },
-      { key: 'yearlyPremium', label: 'Yearly Premium', width: 84, align: 'right' as const },
-      { key: 'cumulativePaidPremium', label: 'Cumulative Paid', width: 92, align: 'right' as const },
-      { key: 'deathBenefit', label: 'Death Benefit', width: 90, align: 'right' as const },
-      { key: 'surrenderValue', label: 'Surrender (x0.65)', width: 91, align: 'right' as const },
-      { key: 'maturityValue', label: 'Maturity Value', width: 90, align: 'right' as const }
+      { key: 'policyYear', label: 'Yr', width: 24, align: 'center' as const },
+      { key: 'attainedAge', label: 'Age', width: 26, align: 'center' as const },
+      { key: 'yearlyPremium', label: 'Yrly Prem', width: 62, align: 'right' as const },
+      { key: 'cumulativePaidPremium', label: 'Cum. Paid', width: 66, align: 'right' as const },
+      { key: 'accumulatedReversionaryBonus', label: 'Rev. Bonus', width: 68, align: 'right' as const },
+      { key: 'terminalBonus', label: 'Term. Bonus', width: 66, align: 'right' as const },
+      { key: 'deathBenefit', label: 'Death Benefit', width: 70, align: 'right' as const },
+      { key: 'surrenderValue', label: 'Surr. (x0.65)', width: 69, align: 'right' as const },
+      { key: 'maturityValue', label: 'Maturity Val', width: 72, align: 'right' as const }
     ];
 
     const drawTableHeader = (startY: number): number => {
@@ -268,16 +299,18 @@ export async function generateEndowmentIllustrationPdf(
         String(r.attainedAge),
         fmtMoney(r.yearlyPremium),
         fmtMoney(r.cumulativePaidPremium),
+        fmtMoney(r.accumulatedReversionaryBonus),
+        r.terminalBonus > 0 ? fmtMoney(r.terminalBonus) : '-',
         fmtMoney(r.deathBenefit),
         fmtMoney(r.surrenderValue),
         r.maturityValue > 0 ? fmtMoney(r.maturityValue) : '-'
       ];
       cols.forEach((c, ci) => {
         doc
-          .fillColor(isMaturity && ci === 6 ? '#047857' : '#1e293b')
+          .fillColor(isMaturity && ci === 8 ? '#047857' : '#1e293b')
           .font(isMaturity ? 'Helvetica-Bold' : 'Helvetica')
-          .fontSize(8)
-          .text(vals[ci], cx + 4, y + 5, { width: c.width - 8, align: c.align });
+          .fontSize(7.2)
+          .text(vals[ci], cx + 2, y + 5, { width: c.width - 4, align: c.align });
         cx += c.width;
       });
       y += rowH;

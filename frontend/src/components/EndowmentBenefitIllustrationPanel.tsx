@@ -151,6 +151,8 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                   <th className="py-2.5 px-3 text-center">Attained Age</th>
                   <th className="py-2.5 px-3 text-right">Yearly Premium ({getCurrencyCode()})</th>
                   <th className="py-2.5 px-3 text-right">Cumulative Paid ({getCurrencyCode()})</th>
+                  <th className="py-2.5 px-3 text-right">Reversionary Bonus ({getCurrencyCode()})</th>
+                  <th className="py-2.5 px-3 text-right">Terminal Bonus ({getCurrencyCode()})</th>
                   <th className="py-2.5 px-3 text-right">Death Benefit ({getCurrencyCode()})</th>
                   <th className="py-2.5 px-3 text-right">Surrender Value (Paid &times; 0.65)</th>
                   <th className="py-2.5 px-3 text-right">Maturity Value ({getCurrencyCode()})</th>
@@ -168,6 +170,10 @@ export const EndowmentBenefitIllustrationPanel: React.FC<Props> = ({
                       <td className="py-2 px-3 text-center font-mono text-gray-700">{r.attainedAge}</td>
                       <td className="py-2 px-3 text-right font-mono">{getCurrencyCode()} {fmt(r.yearlyPremium)}</td>
                       <td className="py-2 px-3 text-right font-mono text-gray-700">{getCurrencyCode()} {fmt(r.cumulativePaidPremium)}</td>
+                      <td className="py-2 px-3 text-right font-mono text-indigo-700">{getCurrencyCode()} {fmt(r.accumulatedReversionaryBonus || 0)}</td>
+                      <td className="py-2 px-3 text-right font-mono text-amber-700">
+                        {(r.terminalBonus || 0) > 0 ? `${getCurrencyCode()} ${fmt(r.terminalBonus || 0)}` : '—'}
+                      </td>
                       <td className="py-2 px-3 text-right font-mono font-semibold text-purple-700">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
                       <td className="py-2 px-3 text-right font-mono font-semibold text-amber-800">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                       <td className="py-2 px-3 text-right font-mono font-extrabold text-emerald-700">
@@ -314,6 +320,8 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
               <th className="py-2 px-2.5 border border-gray-600 text-center">Age</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Yearly Premium ({getCurrencyCode()})</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Cumulative Paid ({getCurrencyCode()})</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Rev. Bonus ({getCurrencyCode()})</th>
+              <th className="py-2 px-2.5 border border-gray-600 text-right">Term. Bonus ({getCurrencyCode()})</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Death Benefit ({getCurrencyCode()})</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Surrender Value (Paid &times; 0.65)</th>
               <th className="py-2 px-2.5 border border-gray-600 text-right">Maturity Value ({getCurrencyCode()})</th>
@@ -328,6 +336,10 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
                   <td className="py-1.5 px-2.5 border border-gray-300 text-center font-mono">{r.attainedAge}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.yearlyPremium)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.cumulativePaidPremium)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.accumulatedReversionaryBonus || 0)}</td>
+                  <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">
+                    {(r.terminalBonus || 0) > 0 ? `${getCurrencyCode()} ${fmt(r.terminalBonus || 0)}` : '—'}
+                  </td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.deathBenefit)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono">{getCurrencyCode()} {fmt(r.surrenderValue)}</td>
                   <td className="py-1.5 px-2.5 border border-gray-300 text-right font-mono text-emerald-800">
