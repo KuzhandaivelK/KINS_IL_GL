@@ -70,6 +70,11 @@ export interface PolicySurrenderRecord {
   TOTAL_PREMIUM_PAID: number;
   GUARANTEED_SV: number;
   SPECIAL_SV: number;
+  BONUS_CALC_METHOD?: 'MONTHLY' | 'DAILY' | null;
+  BONUS_ELAPSED_UNITS?: number | null;
+  REVERSIONARY_BONUS?: number | null;
+  TERMINAL_BONUS?: number | null;
+  TOTAL_ACCRUED_BONUS?: number | null;
   GROSS_SURRENDER_VALUE: number;
   LOAN_DEDUCTION: number;
   INTEREST_DEDUCTION: number;
@@ -199,6 +204,12 @@ export interface SurrenderValuationResult {
   outstandingLoanPrincipal: number;
   accruedLoanInterest: number;
   netPayableSV: number;
+  bonusCalcMethod?: 'MONTHLY' | 'DAILY';
+  bonusElapsedUnits?: number;
+  reversionaryBonus?: number;
+  terminalBonus?: number;
+  totalAccruedBonus?: number;
+  hasBonusConfig?: boolean;
 }
 
 export interface LoanEligibilityResult {

@@ -1462,14 +1462,53 @@ export const PolicyServicingPage: React.FC = () => {
                         <span className="text-lg font-black text-slate-700">{getCurrencyCode()} {surrenderValuation.guaranteedSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="p-3 bg-white rounded-xl border border-slate-200">
-                        <span className="text-slate-400 font-semibold block">Special SV (SSV):</span>
+                        <span className="text-slate-400 font-semibold block">Special SV (SSV incl. Bonus):</span>
                         <span className="text-lg font-black text-slate-700">{getCurrencyCode()} {surrenderValuation.specialSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                     </div>
 
+                    {/* Accrued Bonus Breakdown */}
+                    <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-black text-emerald-900 uppercase tracking-wider">
+                          Accrued Bonus Calculation (Product Setup)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          {surrenderValuation.bonusCalcMethod === 'DAILY' ? 'Daily Basis' : 'Monthly Basis'}
+                          {typeof surrenderValuation.bonusElapsedUnits === 'number'
+                            ? ` • ${surrenderValuation.bonusElapsedUnits} ${surrenderValuation.bonusCalcMethod === 'DAILY' ? 'days' : 'months'}`
+                            : ''}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-slate-500 font-semibold block">Reversionary Bonus</span>
+                          <span className="font-mono font-bold text-emerald-800 text-sm">
+                            {getCurrencyCode()} {Number(surrenderValuation.reversionaryBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-slate-500 font-semibold block">Terminal Bonus (Pro-Rata)</span>
+                          <span className="font-mono font-bold text-emerald-800 text-sm">
+                            {getCurrencyCode()} {Number(surrenderValuation.terminalBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="p-2.5 bg-emerald-100/80 rounded-lg border border-emerald-300">
+                          <span className="text-emerald-900 font-bold block">Total Accrued Bonus</span>
+                          <span className="font-mono font-black text-emerald-900 text-sm">
+                            {getCurrencyCode()} {Number(surrenderValuation.totalAccruedBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="p-4 bg-white rounded-xl border border-slate-200 text-xs space-y-1.5">
+                      <div className="flex justify-between font-semibold text-emerald-700">
+                        <span>Accrued Bonus Included ({surrenderValuation.bonusCalcMethod === 'DAILY' ? 'Daily Basis' : 'Monthly Basis'}):</span>
+                        <span>+ {getCurrencyCode()} {Number(surrenderValuation.totalAccruedBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                      </div>
                       <div className="flex justify-between font-bold text-slate-700">
-                        <span>Gross Surrender Cash Value (max of GSV, SSV):</span>
+                        <span>Gross Surrender Cash Value (max of GSV + Bonus, SSV):</span>
                         <span>{getCurrencyCode()} {surrenderValuation.grossSV.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                       </div>
                       {surrenderValuation.outstandingLoanPrincipal > 0 && (
@@ -1520,6 +1559,7 @@ export const PolicyServicingPage: React.FC = () => {
                       <th className="py-2.5 px-3">Surrender No</th>
                       <th className="py-2.5 px-3">Policy No</th>
                       <th className="py-2.5 px-3">Customer</th>
+                      <th className="py-2.5 px-3 text-right">Accrued Bonus ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-right">Gross SV ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-right">Net Payable ({getCurrencyCode()})</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
@@ -1532,6 +1572,14 @@ export const PolicyServicingPage: React.FC = () => {
                         <td className="py-2.5 px-3 font-mono font-bold text-navy">{s.SURRENDER_NO}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-700">{s.POL_NO}</td>
                         <td className="py-2.5 px-3 font-semibold text-slate-800">{s.CUSTOMER_NAME || 'Assured'}</td>
+                        <td className="py-2.5 px-3 text-right">
+                          <div className="font-semibold text-emerald-700">
+                            {Number(s.TOTAL_ACCRUED_BONUS || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </div>
+                          {s.BONUS_CALC_METHOD && (
+                            <div className="text-[10px] text-slate-400 font-semibold">{s.BONUS_CALC_METHOD}</div>
+                          )}
+                        </td>
                         <td className="py-2.5 px-3 text-right font-semibold text-slate-700">
                           {Number(s.GROSS_SURRENDER_VALUE).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </td>

@@ -754,64 +754,108 @@ export const IlPolicyServicingPage: React.FC = () => {
                     Calculating actuarial surrender valuation...
                   </div>
                 ) : surrenderVal && (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                        <span className="text-gray-500 block text-[11px]">Paid Premium Years</span>
-                        <span className="font-bold text-gray-900 text-lg">{surrenderVal.paidYears} yrs</span>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                        <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                          <span className="text-gray-500 block text-[11px]">Paid Premium Years</span>
+                          <span className="font-bold text-gray-900 text-lg">{surrenderVal.paidYears} yrs</span>
+                        </div>
+                        <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                          <span className="text-gray-500 block text-[11px]">Total Premiums Paid</span>
+                          <span className="font-mono font-bold text-gray-900 text-lg">
+                            {getCurrencyCode()} {Number(surrenderVal.totalPremiumsPaid || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                          <span className="text-gray-500 block text-[11px]">Guaranteed SV (GSV)</span>
+                          <span className="font-mono font-bold text-blue-700 text-lg">
+                            {getCurrencyCode()} {Number(surrenderVal.guaranteedSV || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                          <span className="text-gray-500 block text-[11px]">Special SV (SSV incl. Bonus)</span>
+                          <span className="font-mono font-bold text-indigo-700 text-lg">
+                            {getCurrencyCode()} {Number(surrenderVal.specialSV || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="p-3.5 bg-orange-50/70 rounded-xl border border-orange-200">
+                          <span className="text-orange-800 block text-[11px]">Gross Surrender Value</span>
+                          <span className="font-mono font-bold text-orange-900 text-lg">
+                            {getCurrencyCode()} {Number(surrenderVal.grossSV || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="p-3.5 bg-red-50/60 rounded-xl border border-red-200">
+                          <span className="text-red-700 block text-[11px]">Less: Loan &amp; Interest</span>
+                          <span className="font-mono font-bold text-red-700 text-lg">
+                            -{getCurrencyCode()} {Number((surrenderVal.outstandingLoanPrincipal || 0) + (surrenderVal.accruedLoanInterest || 0)).toLocaleString()}
+                          </span>
+                        </div>
                       </div>
-                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                        <span className="text-gray-500 block text-[11px]">Total Premiums Paid</span>
-                        <span className="font-mono font-bold text-gray-900 text-lg">
-                          {getCurrencyCode()} {Number(surrenderVal.totalPremiumsPaid || 0).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                        <span className="text-gray-500 block text-[11px]">Guaranteed SV (GSV)</span>
-                        <span className="font-mono font-bold text-blue-700 text-lg">
-                          {getCurrencyCode()} {Number(surrenderVal.guaranteedSV || 0).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                        <span className="text-gray-500 block text-[11px]">Special SV (SSV)</span>
-                        <span className="font-mono font-bold text-indigo-700 text-lg">
-                          {getCurrencyCode()} {Number(surrenderVal.specialSV || 0).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="p-3.5 bg-orange-50/70 rounded-xl border border-orange-200">
-                        <span className="text-orange-800 block text-[11px]">Gross Surrender Value</span>
-                        <span className="font-mono font-bold text-orange-900 text-lg">
-                          {getCurrencyCode()} {Number(surrenderVal.grossSV || 0).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="p-3.5 bg-red-50/60 rounded-xl border border-red-200">
-                        <span className="text-red-700 block text-[11px]">Less: Loan &amp; Interest</span>
-                        <span className="font-mono font-bold text-red-700 text-lg">
-                          -{getCurrencyCode()} {Number((surrenderVal.outstandingLoanPrincipal || 0) + (surrenderVal.accruedLoanInterest || 0)).toLocaleString()}
-                        </span>
+
+                      <div className="p-5 bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl border border-orange-200 flex flex-col justify-between space-y-4">
+                        <div>
+                          <span className="text-xs font-bold uppercase text-orange-900">Net Surrender Payout</span>
+                          <div className="text-3xl font-extrabold font-mono text-orange-700 mt-1">
+                            {getCurrencyCode()} {Number(surrenderVal.netPayableSV || 0).toLocaleString()}
+                          </div>
+                          {!surrenderVal.isEligible && (
+                            <p className="text-xs text-red-700 mt-2 font-medium bg-white/80 p-2 rounded border border-red-200">
+                              {surrenderVal.ineligibilityReason}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!surrenderVal.isEligible || actionLoading}
+                          onClick={handleCreateSurrender}
+                          className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-xs"
+                        >
+                          {actionLoading ? 'Submitting Request...' : 'Create Surrender Request in DB'}
+                        </button>
                       </div>
                     </div>
 
-                    <div className="p-5 bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl border border-orange-200 flex flex-col justify-between space-y-4">
-                      <div>
-                        <span className="text-xs font-bold uppercase text-orange-900">Net Surrender Payout</span>
-                        <div className="text-3xl font-extrabold font-mono text-orange-700 mt-1">
-                          {getCurrencyCode()} {Number(surrenderVal.netPayableSV || 0).toLocaleString()}
+                    {/* Product Bonus Calculation Breakdown */}
+                    <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                            Accrued Bonus Calculation (Product Setup)
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            {surrenderVal.bonusCalcMethod === 'DAILY' ? 'Daily Basis' : 'Monthly Basis'}
+                            {typeof surrenderVal.bonusElapsedUnits === 'number'
+                              ? ` (${surrenderVal.bonusElapsedUnits} ${surrenderVal.bonusCalcMethod === 'DAILY' ? 'days' : 'months'})`
+                              : ''}
+                          </span>
                         </div>
-                        {!surrenderVal.isEligible && (
-                          <p className="text-xs text-red-700 mt-2 font-medium bg-white/80 p-2 rounded border border-red-200">
-                            {surrenderVal.ineligibilityReason}
-                          </p>
+                        {surrenderVal.hasBonusConfig === false && (
+                          <span className="text-[11px] text-amber-700 font-medium">
+                            No bonus rates configured for this product
+                          </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        disabled={!surrenderVal.isEligible || actionLoading}
-                        onClick={handleCreateSurrender}
-                        className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-xs"
-                      >
-                        {actionLoading ? 'Submitting Request...' : 'Create Surrender Request in DB'}
-                      </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div className="p-3 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-gray-500 block text-[11px]">Reversionary Bonus</span>
+                          <span className="font-mono font-bold text-emerald-800 text-base">
+                            {getCurrencyCode()} {Number(surrenderVal.reversionaryBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="p-3 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-gray-500 block text-[11px]">Terminal Bonus (Pro-Rata)</span>
+                          <span className="font-mono font-bold text-emerald-800 text-base">
+                            {getCurrencyCode()} {Number(surrenderVal.terminalBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="p-3 bg-emerald-100/70 rounded-lg border border-emerald-300">
+                          <span className="text-emerald-900 font-semibold block text-[11px]">Total Accrued Bonus (Included in Gross SV)</span>
+                          <span className="font-mono font-extrabold text-emerald-900 text-base">
+                            {getCurrencyCode()} {Number(surrenderVal.totalAccruedBonus || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -840,6 +884,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                           <th className="py-2.5 px-3">Policy No</th>
                           <th className="py-2.5 px-3">Assured</th>
                           <th className="py-2.5 px-3">Request Date</th>
+                          <th className="py-2.5 px-3 text-right">Accrued Bonus</th>
                           <th className="py-2.5 px-3 text-right">Gross SV</th>
                           <th className="py-2.5 px-3 text-right">Net Payable</th>
                           <th className="py-2.5 px-3">GL Voucher</th>
@@ -849,7 +894,7 @@ export const IlPolicyServicingPage: React.FC = () => {
                       <tbody className="divide-y divide-gray-100">
                         {visibleSurrenders.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="py-8 text-center text-gray-400">No surrender transactions recorded.</td>
+                            <td colSpan={9} className="py-8 text-center text-gray-400">No surrender transactions recorded.</td>
                           </tr>
                         ) : (
                           visibleSurrenders.map(s => (
@@ -858,6 +903,16 @@ export const IlPolicyServicingPage: React.FC = () => {
                               <td className="py-2.5 px-3 font-mono font-semibold text-blue-700">{s.POL_NO}</td>
                               <td className="py-2.5 px-3 text-gray-800">{s.CUSTOMER_NAME || '-'}</td>
                               <td className="py-2.5 px-3 font-mono text-gray-600">{s.REQUEST_DATE}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">
+                                <div className="font-semibold text-emerald-700">
+                                  {getCurrencyCode()} {Number(s.TOTAL_ACCRUED_BONUS || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                </div>
+                                {s.BONUS_CALC_METHOD && (
+                                  <div className="text-[10px] text-gray-500">
+                                    {s.BONUS_CALC_METHOD}
+                                  </div>
+                                )}
+                              </td>
                               <td className="py-2.5 px-3 text-right font-mono">{getCurrencyCode()} {Number(s.GROSS_SURRENDER_VALUE || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 text-right font-mono font-bold text-orange-700">{getCurrencyCode()} {Number(s.NET_PAYABLE_AMOUNT || 0).toLocaleString()}</td>
                               <td className="py-2.5 px-3 font-mono text-indigo-700">{s.GL_VOUCHER_NO || '-'}</td>

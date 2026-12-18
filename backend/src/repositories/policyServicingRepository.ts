@@ -1687,6 +1687,7 @@ export const policyServicingRepository = {
       const sql = `
         SELECT 
           p.POL_NO,
+          p.POL_PROD_CODE,
           p.POL_STATUS,
           p.POL_PLAN_TYPE,
           p.POL_TERM,
@@ -1757,8 +1758,8 @@ export const policyServicingRepository = {
       const surrBonus = await bonusRepository.calculateProRataBonus(connection, {
         prodCode: pol.POL_PROD_CODE,
         sumAssured: effectiveSA,
-        inceptionDate: pol.POL_INCEPTION_DATE,
-        eventDate: new Date(),
+        inceptionDate: pol.INCEPTION_DATE,
+        eventDate: new Date().toISOString().slice(0, 10),
         policyTerm: Number(pol.POL_TERM || 10),
         eventType: 'SURRENDER'
       });
@@ -1798,7 +1799,8 @@ export const policyServicingRepository = {
         bonusElapsedUnits: surrBonus.elapsedUnits,
         reversionaryBonus: surrBonus.reversionaryBonus,
         terminalBonus: surrBonus.terminalBonus,
-        totalAccruedBonus: accruedSurrenderBonus
+        totalAccruedBonus: accruedSurrenderBonus,
+        hasBonusConfig: surrBonus.hasConfig
       };
     } finally {
       if (connection) await releaseConnection(connection);
@@ -1835,6 +1837,11 @@ export const policyServicingRepository = {
           TOTAL_PREMIUM_PAID,
           GUARANTEED_SV,
           SPECIAL_SV,
+          BONUS_CALC_METHOD,
+          BONUS_ELAPSED_UNITS,
+          REVERSIONARY_BONUS,
+          TERMINAL_BONUS,
+          TOTAL_ACCRUED_BONUS,
           GROSS_SURRENDER_VALUE,
           LOAN_DEDUCTION,
           INTEREST_DEDUCTION,
@@ -1852,6 +1859,11 @@ export const policyServicingRepository = {
           :totalPaid,
           :gsv,
           :ssv,
+          :bonusCalcMethod,
+          :bonusElapsedUnits,
+          :revBonus,
+          :termBonus,
+          :totalBonus,
           :grossSv,
           :loanDed,
           :intDed,
@@ -1872,6 +1884,11 @@ export const policyServicingRepository = {
           totalPaid: valuation.totalPremiumsPaid,
           gsv: valuation.guaranteedSV,
           ssv: valuation.specialSV,
+          bonusCalcMethod: valuation.bonusCalcMethod || 'MONTHLY',
+          bonusElapsedUnits: valuation.bonusElapsedUnits || 0,
+          revBonus: valuation.reversionaryBonus || 0,
+          termBonus: valuation.terminalBonus || 0,
+          totalBonus: valuation.totalAccruedBonus || 0,
           grossSv: valuation.grossSV,
           loanDed: valuation.outstandingLoanPrincipal,
           intDed: valuation.accruedLoanInterest,
@@ -2032,6 +2049,11 @@ export const policyServicingRepository = {
           s.TOTAL_PREMIUM_PAID,
           s.GUARANTEED_SV,
           s.SPECIAL_SV,
+          s.BONUS_CALC_METHOD,
+          NVL(s.BONUS_ELAPSED_UNITS, 0) AS BONUS_ELAPSED_UNITS,
+          NVL(s.REVERSIONARY_BONUS, 0) AS REVERSIONARY_BONUS,
+          NVL(s.TERMINAL_BONUS, 0) AS TERMINAL_BONUS,
+          NVL(s.TOTAL_ACCRUED_BONUS, 0) AS TOTAL_ACCRUED_BONUS,
           s.GROSS_SURRENDER_VALUE,
           s.LOAN_DEDUCTION,
           s.INTEREST_DEDUCTION,
@@ -2078,6 +2100,11 @@ export const policyServicingRepository = {
           s.TOTAL_PREMIUM_PAID,
           s.GUARANTEED_SV,
           s.SPECIAL_SV,
+          s.BONUS_CALC_METHOD,
+          NVL(s.BONUS_ELAPSED_UNITS, 0) AS BONUS_ELAPSED_UNITS,
+          NVL(s.REVERSIONARY_BONUS, 0) AS REVERSIONARY_BONUS,
+          NVL(s.TERMINAL_BONUS, 0) AS TERMINAL_BONUS,
+          NVL(s.TOTAL_ACCRUED_BONUS, 0) AS TOTAL_ACCRUED_BONUS,
           s.GROSS_SURRENDER_VALUE,
           s.LOAN_DEDUCTION,
           s.INTEREST_DEDUCTION,
