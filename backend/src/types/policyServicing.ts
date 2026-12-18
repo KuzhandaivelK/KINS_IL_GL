@@ -223,6 +223,11 @@ export interface SurrenderValuationResult {
   outstandingLoanPrincipal: number;
   accruedLoanInterest: number;
   netPayableSV: number;
+  bonusCalcMethod?: 'MONTHLY' | 'DAILY';
+  bonusElapsedUnits?: number;
+  reversionaryBonus?: number;
+  terminalBonus?: number;
+  totalAccruedBonus?: number;
 }
 
 export interface LoanEligibilityResult {

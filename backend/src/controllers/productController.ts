@@ -34,6 +34,7 @@ const createProductSchema = z.object({
   PROD_MAT_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_WITHDRAW_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_LOB: z.enum(['IL', 'GL', 'BOTH']).optional().default('IL'),
+  PROD_BONUS_CALC_MTHD: z.enum(['MONTHLY', 'DAILY']).optional().default('MONTHLY'),
   covers: z.array(prodCoverSchema).optional().default([])
 });
 
@@ -59,6 +60,7 @@ const updateProductSchema = z.object({
   PROD_MAT_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_WITHDRAW_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_LOB: z.enum(['IL', 'GL', 'BOTH']).optional(),
+  PROD_BONUS_CALC_MTHD: z.enum(['MONTHLY', 'DAILY']).optional().default('MONTHLY'),
   covers: z.array(prodCoverSchema).optional()
 });
 

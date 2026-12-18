@@ -57,6 +57,7 @@ const emptyFormData: ProductFormData = {
   PROD_LOAN_YN: 'N',
   PROD_MAT_YN: 'N',
   PROD_WITHDRAW_YN: 'N',
+  PROD_BONUS_CALC_MTHD: 'MONTHLY',
   PROD_LOB: 'IL',
   covers: []
 };
@@ -188,6 +189,7 @@ export const ProductsPage: React.FC = () => {
           PROD_LOAN_YN: p.PROD_LOAN_YN || 'N',
           PROD_MAT_YN: p.PROD_MAT_YN || 'N',
           PROD_WITHDRAW_YN: p.PROD_WITHDRAW_YN || 'N',
+          PROD_BONUS_CALC_MTHD: p.PROD_BONUS_CALC_MTHD || 'MONTHLY',
           covers: p.covers || []
         });
         setSelectedProductCode(p.PROD_CODE);
@@ -1301,6 +1303,29 @@ export const ProductsPage: React.FC = () => {
                   {formData.PROD_MAT_YN === 'Y' ? 'YES' : 'NO'}
                 </button>
               </div>
+            </div>
+
+            {/* Bonus Calculation Method (Monthly Basis vs Daily Basis) */}
+            <div className="mt-4 p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 dark:bg-indigo-950/20 dark:border-indigo-800 max-w-md">
+              <label className="block text-xs font-semibold text-indigo-900 dark:text-indigo-300 uppercase mb-1">
+                Bonus Calculation Method (Surrender, Claims &amp; Maturity)
+              </label>
+              <select
+                value={formData.PROD_BONUS_CALC_MTHD || 'MONTHLY'}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    PROD_BONUS_CALC_MTHD: e.target.value as 'MONTHLY' | 'DAILY'
+                  })
+                }
+                className="w-full px-3 py-2 border border-indigo-300 dark:border-indigo-700 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+              >
+                <option value="MONTHLY">Monthly Basis (Pro-Rata Completed Months / 12)</option>
+                <option value="DAILY">Daily Basis (Pro-Rata Exact Elapsed Days / 365)</option>
+              </select>
+              <p className="text-[11px] text-indigo-700 dark:text-indigo-300 mt-1">
+                Drives pro-rata Reversionary &amp; Terminal Bonus accrual during Surrender, Claims, and Maturity settlements.
+              </p>
             </div>
 
             {/* Surrender lock-in if Surrender is YES */}

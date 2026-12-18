@@ -41,6 +41,7 @@ export const productRepository = {
           p.PROD_MAT_YN,
           p.PROD_WITHDRAW_YN,
           NVL(p.PROD_LOB, 'IL') AS PROD_LOB,
+          NVL(p.PROD_BONUS_CALC_MTHD, 'MONTHLY') AS PROD_BONUS_CALC_MTHD,
           p.PROD_CREATED_BY,
           TO_CHAR(p.PROD_CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS PROD_CREATED_ON,
           p.PROD_MODIFIED_BY,
@@ -111,6 +112,7 @@ export const productRepository = {
           p.PROD_MAT_YN,
           p.PROD_WITHDRAW_YN,
           NVL(p.PROD_LOB, 'IL') AS PROD_LOB,
+          NVL(p.PROD_BONUS_CALC_MTHD, 'MONTHLY') AS PROD_BONUS_CALC_MTHD,
           p.PROD_CREATED_BY,
           TO_CHAR(p.PROD_CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS PROD_CREATED_ON,
           p.PROD_MODIFIED_BY,
@@ -225,6 +227,7 @@ export const productRepository = {
           PROD_MAT_YN,
           PROD_WITHDRAW_YN,
           PROD_LOB,
+          PROD_BONUS_CALC_MTHD,
           PROD_CREATED_BY,
           PROD_CREATED_ON
         ) VALUES (
@@ -250,6 +253,7 @@ export const productRepository = {
           :prodMatYn,
           :prodWithdrawYn,
           :prodLob,
+          :prodBonusCalcMthd,
           :prodCreatedBy,
           SYSDATE
         )
@@ -276,6 +280,7 @@ export const productRepository = {
         prodMatYn: input.PROD_MAT_YN || 'N',
         prodWithdrawYn: input.PROD_WITHDRAW_YN || 'N',
         prodLob: input.PROD_LOB || 'IL',
+        prodBonusCalcMthd: (input as any).PROD_BONUS_CALC_MTHD || 'MONTHLY',
         prodCreatedBy: username
       };
 
@@ -378,6 +383,7 @@ export const productRepository = {
           PROD_LOAN_YN = :prodLoanYn,
           PROD_MAT_YN = :prodMatYn,
           PROD_WITHDRAW_YN = :prodWithdrawYn,
+          PROD_BONUS_CALC_MTHD = :prodBonusCalcMthd,
           PROD_MODIFIED_BY = :prodModifiedBy,
           PROD_MODIFIED_ON = SYSDATE
         WHERE PROD_CODE = :prodCode
@@ -403,6 +409,7 @@ export const productRepository = {
         prodLoanYn: input.PROD_LOAN_YN || 'N',
         prodMatYn: input.PROD_MAT_YN || 'N',
         prodWithdrawYn: input.PROD_WITHDRAW_YN || 'N',
+        prodBonusCalcMthd: (input as any).PROD_BONUS_CALC_MTHD || 'MONTHLY',
         prodModifiedBy: username
       };
 

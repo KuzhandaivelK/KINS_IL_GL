@@ -90,6 +90,7 @@ export const productService = {
       PROD_LOAN_YN: formData.PROD_LOAN_YN || 'N',
       PROD_MAT_YN: formData.PROD_MAT_YN || 'N',
       PROD_WITHDRAW_YN: formData.PROD_WITHDRAW_YN || 'N',
+      PROD_BONUS_CALC_MTHD: formData.PROD_BONUS_CALC_MTHD || 'MONTHLY',
       covers: formData.covers.map((c) => ({
         MPC_COVER_CODE: c.MPC_COVER_CODE,
         MPC_DEFAULT_YN: c.MPC_DEFAULT_YN,
@@ -136,6 +137,7 @@ export const productService = {
       PROD_LOAN_YN: formData.PROD_LOAN_YN || 'N',
       PROD_MAT_YN: formData.PROD_MAT_YN || 'N',
       PROD_WITHDRAW_YN: formData.PROD_WITHDRAW_YN || 'N',
+      PROD_BONUS_CALC_MTHD: formData.PROD_BONUS_CALC_MTHD || 'MONTHLY',
       covers: formData.covers.map((c) => ({
         MPC_COVER_CODE: c.MPC_COVER_CODE,
         MPC_DEFAULT_YN: c.MPC_DEFAULT_YN,

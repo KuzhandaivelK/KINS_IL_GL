@@ -341,5 +341,87 @@ export const bonusRepository = {
       totalReversionaryBonus: Number(out.outRev || 0),
       terminalBonus: Number(out.outTerm || 0)
     };
+  },
+
+  /**
+   * Pro-rata Bonus Calculation (MONTHLY or DAILY basis from MTBL_PRODUCT.PROD_BONUS_CALC_MTHD)
+   * for SURRENDER, CLAIM, and MATURITY events via PKG_BONUS_ENGINE.SP_CALC_PRO_RATA_BONUS.
+   */
+  async calculateProRataBonus(
+    connection: oracledb.Connection,
+    params: {
+      prodCode: string;
+      sumAssured: number;
+      inceptionDate?: string | Date | null;
+      eventDate?: string | Date | null;
+      policyTerm: number;
+      eventType: 'SURRENDER' | 'CLAIM' | 'MATURITY';
+    }
+  ): Promise<{
+    hasConfig: boolean;
+    calcMethod: 'MONTHLY' | 'DAILY';
+    elapsedUnits: number;
+    reversionaryBonus: number;
+    terminalBonus: number;
+    totalBonus: number;
+  }> {
+    const toDateObj = (v?: string | Date | null): Date => {
+      if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
+      if (typeof v === 'string' && v.trim()) {
+        const d = new Date(v.slice(0, 10));
+        if (!Number.isNaN(d.getTime())) return d;
+      }
+      return new Date();
+    };
+
+    const res = await connection.execute<{
+      outMethod: string;
+      outUnits: number;
+      outRev: number;
+      outTerm: number;
+      outTotal: number;
+      outHas: string;
+    }>(
+      `BEGIN
+         PKG_BONUS_ENGINE.SP_CALC_PRO_RATA_BONUS(
+           p_prod_code         => :prodCode,
+           p_sum_assured       => :sa,
+           p_inception_date    => :incDt,
+           p_event_date        => :evtDt,
+           p_policy_term       => :term,
+           p_event_type        => :evtType,
+           p_out_calc_method   => :outMethod,
+           p_out_elapsed_units => :outUnits,
+           p_out_rev_bonus     => :outRev,
+           p_out_term_bonus    => :outTerm,
+           p_out_total_bonus   => :outTotal,
+           p_out_has_config    => :outHas
+         );
+       END;`,
+      {
+        prodCode: String(params.prodCode || '').trim().toUpperCase(),
+        sa: Number(params.sumAssured || 0),
+        incDt: toDateObj(params.inceptionDate),
+        evtDt: toDateObj(params.eventDate),
+        term: Math.max(1, Number(params.policyTerm || 1)),
+        evtType: params.eventType,
+        outMethod: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
+        outUnits: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outRev: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outTerm: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outTotal: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outHas: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 4 }
+      }
+    );
+
+    const out = (res.outBinds || {}) as any;
+    return {
+      hasConfig: out.outHas === 'Y',
+      calcMethod: out.outMethod === 'DAILY' ? 'DAILY' : 'MONTHLY',
+      elapsedUnits: Number(out.outUnits || 0),
+      reversionaryBonus: Number(out.outRev || 0),
+      terminalBonus: Number(out.outTerm || 0),
+      totalBonus: Number(out.outTotal || 0)
+    };
   }
 };

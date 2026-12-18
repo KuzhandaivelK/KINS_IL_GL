@@ -1,5 +1,6 @@
 import oracledb from 'oracledb';
 import { getConnection, releaseConnection } from '../config/database';
+import { bonusRepository } from './bonusRepository';
 import {
   ClaimMasterRecord,
   ClaimDocumentRecord,
@@ -91,7 +92,7 @@ export const claimRepository = {
       const ilRes = await connection.execute<any>(
         `SELECT
            p.POL_NO, p.POL_PROD_CODE, NVL(pr.PROD_NAME, p.POL_PROD_CODE) AS PROD_NAME,
-           p.POL_STATUS, TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
+           p.POL_STATUS, p.POL_TERM, TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
            p.POL_SUM_ASSURED, NVL(a.PAS_NAME, 'Policyholder') AS INSURED_NAME
          FROM T_POLICY_INFO p
          LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
@@ -115,6 +116,17 @@ export const claimRepository = {
           { polNo: p.POL_NO },
           { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
+        const baseSA = Number(p.POL_SUM_ASSURED || 0);
+        const claimBonus = await bonusRepository.calculateProRataBonus(connection, {
+          prodCode: p.POL_PROD_CODE,
+          sumAssured: baseSA,
+          inceptionDate: p.INCEPTION_DATE,
+          eventDate: new Date(),
+          policyTerm: Number(p.POL_TERM || 10),
+          eventType: 'CLAIM'
+        });
+        const totalAccruedBonus = claimBonus.hasConfig ? claimBonus.totalBonus : 0;
+
         return {
           lobType: 'IL',
           polNo: p.POL_NO,
@@ -122,9 +134,15 @@ export const claimRepository = {
           prodName: p.PROD_NAME,
           polStatus: p.POL_STATUS,
           inceptionDate: p.INCEPTION_DATE || '',
-          sumAssured: Number(p.POL_SUM_ASSURED || 0),
+          sumAssured: baseSA,
           insuredName: p.INSURED_NAME,
           activeLoanBalance: Number(loanRes.rows?.[0]?.BAL || 0),
+          bonusCalcMethod: claimBonus.calcMethod,
+          bonusElapsedUnits: claimBonus.elapsedUnits,
+          reversionaryBonus: claimBonus.reversionaryBonus,
+          terminalBonus: claimBonus.terminalBonus,
+          totalAccruedBonus,
+          recommendedClaimAmount: Math.round((baseSA + totalAccruedBonus) * 100) / 100,
           beneficiaries: (benRes.rows || []).map((b: any) => ({
             name: b.PBEN_NAME,
             relation: b.PBEN_RELATION,
@@ -220,6 +238,39 @@ export const claimRepository = {
       );
       const claimNo = noRes.rows![0].CLAIM_NO;
 
+      // Calculate product-level Monthly/Daily pro-rata bonus up to Date of Loss for IL policies
+      let effectiveClaimedAmount = Number(payload.claimedAmount || 0);
+      let bonusNote = '';
+      if ((payload.lobType || 'IL') === 'IL' && payload.polNo) {
+        const polBonusMeta = await connection.execute<any>(
+          `SELECT PROD_CODE, TO_CHAR(POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
+                  NVL(POL_TERM, 1) AS POL_TERM, NVL(POL_SUM_ASSURED, 0) AS POL_SUM_ASSURED
+           FROM T_POLICY_MASTER
+           WHERE UPPER(POL_NO) = UPPER(:polNo)`,
+          { polNo: payload.polNo.trim() },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const pm = polBonusMeta.rows?.[0];
+        if (pm && pm.INCEPTION_DATE && pm.PROD_CODE) {
+          const baseSa = Number(pm.POL_SUM_ASSURED || payload.policySumAssured || 0);
+          const bonusRes = await bonusRepository.calculateProRataBonus(connection, {
+            prodCode: pm.PROD_CODE,
+            sumAssured: baseSa,
+            inceptionDate: pm.INCEPTION_DATE,
+            eventDate: payload.dateOfLoss || new Date().toISOString().slice(0, 10),
+            policyTerm: Number(pm.POL_TERM || 1),
+            eventType: 'CLAIM'
+          });
+          if (bonusRes.hasConfig && bonusRes.totalBonus > 0) {
+            if (effectiveClaimedAmount <= 0 || Math.abs(effectiveClaimedAmount - baseSa) < 0.01) {
+              effectiveClaimedAmount = Number((baseSa + bonusRes.totalBonus).toFixed(2));
+            }
+            const unitLabel = bonusRes.calcMethod === 'DAILY' ? 'days' : 'months';
+            bonusNote = ` | Accrued Bonus (${bonusRes.calcMethod}, ${bonusRes.elapsedUnits} ${unitLabel}): Rev=${bonusRes.reversionaryBonus}, Term=${bonusRes.terminalBonus}, Total=${bonusRes.totalBonus}`;
+          }
+        }
+      }
+
       await connection.execute(
         `INSERT INTO T_CLAIM_MASTER (
            CLAIM_ID, CLAIM_NO, LOB_TYPE, POL_NO, MEMBER_EMP_ID, INSURED_NAME, PROD_CODE,
@@ -251,7 +302,7 @@ export const claimRepository = {
           intimantRelation: payload.intimantRelation || null,
           intimantContact: payload.intimantContact || null,
           intimantEmail: payload.intimantEmail || null,
-          claimedAmount: Number(payload.claimedAmount || 0),
+          claimedAmount: effectiveClaimedAmount,
           appUser: user
         },
         { autoCommit: false }
@@ -267,7 +318,7 @@ export const claimRepository = {
         {
           claimNo,
           appUser: user,
-          remarks: `FNOL registered for ${payload.polNo} (${payload.claimType}) — Claimed: ${payload.claimedAmount}`
+          remarks: `FNOL registered for ${payload.polNo} (${payload.claimType}) — Claimed: ${effectiveClaimedAmount}${bonusNote}`
         },
         { autoCommit: false }
       );

@@ -146,6 +146,12 @@ export interface PolicyLookupForClaim {
   sumAssured: number;
   insuredName: string;
   activeLoanBalance: number;
+  bonusCalcMethod?: 'MONTHLY' | 'DAILY';
+  bonusElapsedUnits?: number;
+  reversionaryBonus?: number;
+  terminalBonus?: number;
+  totalAccruedBonus?: number;
+  recommendedClaimAmount?: number;
   beneficiaries: Array<{ name: string; relation: string; sharePct: number; contact?: string }>;
   groupMembers?: Array<{ empId: string; memberName: string; sumAssured: number; effectiveSa: number; category?: string }>;
 }

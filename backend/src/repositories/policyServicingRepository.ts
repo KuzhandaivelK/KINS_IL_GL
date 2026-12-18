@@ -1749,14 +1749,23 @@ export const policyServicingRepository = {
 
       const guaranteedSV = Math.round(totalPaid * gsvFactor * 100) / 100;
 
-      // Special Surrender Value (SSV): PaidUp SA * SSV Factor
+      // Special Surrender Value (SSV): PaidUp SA * SSV Factor + Pro-Rata Accrued Bonus (MONTHLY / DAILY)
       const effectiveSA = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED);
       const paidUpRatio = pol.POL_STATUS === 'PAID_UP' ? 1 : Math.min(1, paidYears / (pol.POL_PREM_PAY_TERM || 10));
       const paidUpSA = Math.round(effectiveSA * paidUpRatio);
       const ssvFactor = Math.min(0.65, 0.25 + (paidYears * 0.03));
-      const specialSV = Math.round(paidUpSA * ssvFactor * 100) / 100;
+      const surrBonus = await bonusRepository.calculateProRataBonus(connection, {
+        prodCode: pol.POL_PROD_CODE,
+        sumAssured: effectiveSA,
+        inceptionDate: pol.POL_INCEPTION_DATE,
+        eventDate: new Date(),
+        policyTerm: Number(pol.POL_TERM || 10),
+        eventType: 'SURRENDER'
+      });
+      const accruedSurrenderBonus = surrBonus.hasConfig ? surrBonus.totalBonus : 0;
+      const specialSV = Math.round((paidUpSA * ssvFactor + accruedSurrenderBonus) * 100) / 100;
 
-      const grossSV = isEligible ? Math.max(guaranteedSV, specialSV) : 0;
+      const grossSV = isEligible ? Math.max(guaranteedSV + accruedSurrenderBonus, specialSV) : 0;
 
       // Check active loans
       const loanSql = `
@@ -1784,7 +1793,12 @@ export const policyServicingRepository = {
         grossSV,
         outstandingLoanPrincipal: loanPrincipal,
         accruedLoanInterest: loanInterest,
-        netPayableSV
+        netPayableSV,
+        bonusCalcMethod: surrBonus.calcMethod,
+        bonusElapsedUnits: surrBonus.elapsedUnits,
+        reversionaryBonus: surrBonus.reversionaryBonus,
+        terminalBonus: surrBonus.terminalBonus,
+        totalAccruedBonus: accruedSurrenderBonus
       };
     } finally {
       if (connection) await releaseConnection(connection);
@@ -2179,16 +2193,24 @@ export const policyServicingRepository = {
       }
 
       const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED);
-      const bonusCalc = await bonusRepository.calculatePolicyBonuses(connection, pol.POL_PROD_CODE, sa, Number(pol.POL_TERM || 10));
+      const matEventDate = options?.maturityDate || pol.POL_MATURITY_DATE || new Date();
+      const bonusCalc = await bonusRepository.calculateProRataBonus(connection, {
+        prodCode: pol.POL_PROD_CODE,
+        sumAssured: sa,
+        inceptionDate: pol.POL_INCEPTION_DATE,
+        eventDate: matEventDate,
+        policyTerm: Number(pol.POL_TERM || 10),
+        eventType: 'MATURITY'
+      });
 
-      // Product & Year-wise Reversionary Bonus from MTBL_BONUS_RATE (or manual override / 3.5% fallback)
+      // Product & Year-wise Reversionary Bonus (MONTHLY/DAILY basis) from MTBL_BONUS_RATE
       const vestedBonus =
         options?.vestedBonus !== undefined && !isNaN(Number(options.vestedBonus))
           ? Math.round(Number(options.vestedBonus) * 100) / 100
           : bonusCalc.hasConfig
-          ? bonusCalc.totalReversionaryBonus
+          ? bonusCalc.reversionaryBonus
           : Math.round(sa * 0.035 * (pol.POL_TERM || 10) * 100) / 100;
-      // Product & Year-wise Terminal Bonus from MTBL_BONUS_RATE (or manual override / 2% fallback)
+      // Product & Year-wise Terminal Bonus from MTBL_BONUS_RATE
       const terminalBonus =
         options?.terminalBonus !== undefined && !isNaN(Number(options.terminalBonus))
           ? Math.round(Number(options.terminalBonus) * 100) / 100
@@ -4102,9 +4124,16 @@ export const policyServicingRepository = {
       const isEligible = ['IN_FORCE', 'APPROVED', 'PAID_UP'].includes(pol.POL_STATUS);
       const sa = pol.POL_STATUS === 'PAID_UP' && pol.POL_PAIDUP_SA ? Number(pol.POL_PAIDUP_SA) : Number(pol.POL_SUM_ASSURED || 0);
       const term = Number(pol.POL_TERM || 10);
-      const bonusCalc = await bonusRepository.calculatePolicyBonuses(connection, pol.POL_PROD_CODE, sa, term);
+      const bonusCalc = await bonusRepository.calculateProRataBonus(connection, {
+        prodCode: pol.POL_PROD_CODE,
+        sumAssured: sa,
+        inceptionDate: pol.POL_INCEPTION_DATE,
+        eventDate: pol.POL_MATURITY_DATE || new Date(),
+        policyTerm: term,
+        eventType: 'MATURITY'
+      });
       const vestedBonusAmount = bonusCalc.hasConfig
-        ? bonusCalc.totalReversionaryBonus
+        ? bonusCalc.reversionaryBonus
         : Math.round(sa * 0.035 * term * 100) / 100;
       const terminalBonusAmount = bonusCalc.hasConfig
         ? bonusCalc.terminalBonus
