@@ -107,7 +107,7 @@ export const unitLinkedRepository = {
                 p.POL_STATUS, p.POL_SUM_ASSURED, p.POL_TERM, p.POL_INSTALLMENT_PREM,
                 NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID,
                 NVL((
-                  SELECT SUM(r.AMOUNT_PAID) FROM T_POLICY_PREMIUM_RECEIPT r
+                  SELECT SUM(r.TOTAL_PAID) FROM T_POLICY_PREMIUM_RECEIPT r
                    WHERE (UPPER(r.POL_NO) = UPPER(p.POL_NO) OR UPPER(r.PROP_NO) = UPPER(p.PROP_NO))
                      AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
                 ), 0) AS RECEIPTS_TOTAL_PAID,
