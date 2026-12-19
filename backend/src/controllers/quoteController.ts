@@ -456,6 +456,9 @@ export const quoteController = {
         DEATH_BENEFIT_OPT,
         LOW_RATE,
         HIGH_RATE,
+        WITHDRAWAL_START_YR,
+        WITHDRAWAL_ANNUAL,
+        REDIRECTION_NOTE,
         FUND_ALLOCATIONS
       } = req.body;
 
@@ -481,6 +484,9 @@ export const quoteController = {
         deathBenefitOption: DEATH_BENEFIT_OPT || undefined,
         lowRate: LOW_RATE !== undefined && LOW_RATE !== '' ? Number(LOW_RATE) : undefined,
         highRate: HIGH_RATE !== undefined && HIGH_RATE !== '' ? Number(HIGH_RATE) : undefined,
+        withdrawalStartYear: WITHDRAWAL_START_YR ? Number(WITHDRAWAL_START_YR) : undefined,
+        withdrawalAnnualAmount: WITHDRAWAL_ANNUAL !== undefined && WITHDRAWAL_ANNUAL !== '' ? Number(WITHDRAWAL_ANNUAL) : undefined,
+        redirectionNote: REDIRECTION_NOTE || undefined,
         fundAllocations: Array.isArray(FUND_ALLOCATIONS) ? FUND_ALLOCATIONS : undefined
       });
 
@@ -514,6 +520,9 @@ export const quoteController = {
         DEATH_BENEFIT_OPT,
         LOW_RATE,
         HIGH_RATE,
+        WITHDRAWAL_START_YR,
+        WITHDRAWAL_ANNUAL,
+        REDIRECTION_NOTE,
         FUND_ALLOCATIONS
       } = req.body;
 
@@ -539,6 +548,9 @@ export const quoteController = {
         deathBenefitOption: DEATH_BENEFIT_OPT || undefined,
         lowRate: LOW_RATE !== undefined && LOW_RATE !== '' ? Number(LOW_RATE) : undefined,
         highRate: HIGH_RATE !== undefined && HIGH_RATE !== '' ? Number(HIGH_RATE) : undefined,
+        withdrawalStartYear: WITHDRAWAL_START_YR ? Number(WITHDRAWAL_START_YR) : undefined,
+        withdrawalAnnualAmount: WITHDRAWAL_ANNUAL !== undefined && WITHDRAWAL_ANNUAL !== '' ? Number(WITHDRAWAL_ANNUAL) : undefined,
+        redirectionNote: REDIRECTION_NOTE || undefined,
         fundAllocations: Array.isArray(FUND_ALLOCATIONS) ? FUND_ALLOCATIONS : undefined
       });
 

@@ -233,6 +233,9 @@ export const quoteService = {
     DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B';
     LOW_RATE?: number;
     HIGH_RATE?: number;
+    WITHDRAWAL_START_YR?: number;
+    WITHDRAWAL_ANNUAL?: number;
+    REDIRECTION_NOTE?: string;
     FUND_ALLOCATIONS?: VulFundAllocation[];
   }): Promise<{ success: boolean; illustration?: VulBenefitIllustration; message?: string }> {
     const res = await fetch(`${API_BASE_URL}/vul-benefit-illustration`, {
@@ -262,6 +265,9 @@ export const quoteService = {
     DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B';
     LOW_RATE?: number;
     HIGH_RATE?: number;
+    WITHDRAWAL_START_YR?: number;
+    WITHDRAWAL_ANNUAL?: number;
+    REDIRECTION_NOTE?: string;
     FUND_ALLOCATIONS?: VulFundAllocation[];
   }): Promise<void> {
     const token = localStorage.getItem('kins_auth_token');

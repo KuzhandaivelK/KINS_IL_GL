@@ -368,7 +368,10 @@ export interface VulFundAllocationInput {
   fundCode: string;
   fundName?: string;
   riskProfile?: string;
+  navPrice?: number;
   allocPct: number;
+  year1AllocatedAmt?: number;
+  year1EstUnits?: number;
 }
 
 export interface VulBenefitIllustrationInput {
@@ -385,6 +388,9 @@ export interface VulBenefitIllustrationInput {
   deathBenefitOption?: 'OPTION_A' | 'OPTION_B' | string;
   lowRate?: number;
   highRate?: number;
+  withdrawalStartYear?: number;
+  withdrawalAnnualAmount?: number;
+  redirectionNote?: string;
   fundAllocations?: VulFundAllocationInput[];
 }
 
@@ -401,7 +407,11 @@ export interface VulBenefitIllustrationRow {
   mortalityChargeHigh: number;
   fmcLow: number;
   fmcHigh: number;
+  plannedWithdrawalLow: number;
+  plannedWithdrawalHigh: number;
   surrenderChargePct: number;
+  redemptionChargeLow: number;
+  redemptionChargeHigh: number;
   fundValueLow: number;
   surrenderValueLow: number;
   deathBenefitLow: number;
@@ -426,6 +436,10 @@ export interface VulBenefitIllustration {
   deathBenefitOption: string;
   lowReturnRate: number;
   highReturnRate: number;
+  withdrawalStartYear: number;
+  withdrawalAnnualAmount: number;
+  totalProjectedWithdrawn: number;
+  redirectionNote?: string;
   totalProjectedPremium: number;
   maturityValueLow: number;
   maturityValueHigh: number;
@@ -455,6 +469,7 @@ export async function buildVulBenefitIllustration(
       outLowRate: number;
       outHighRate: number;
       outTotalPrem: number;
+      outTotalWithdrawn: number;
       outMatLow: number;
       outMatHigh: number;
       cursor: oracledb.ResultSet<any>;
@@ -473,6 +488,8 @@ export async function buildVulBenefitIllustration(
            P_DEATH_BENEFIT_OPT   => :deathOpt,
            P_LOW_RATE            => :lowRate,
            P_HIGH_RATE           => :highRate,
+           P_WITHDRAWAL_START_YR => :wdStartYr,
+           P_WITHDRAWAL_ANNUAL   => :wdAnnual,
            P_OUT_PROD_NAME       => :outProdName,
            P_OUT_INITIAL_PREM    => :outInitPrem,
            P_OUT_ESCALATION_RATE => :outEscRate,
@@ -481,6 +498,7 @@ export async function buildVulBenefitIllustration(
            P_OUT_LOW_RATE        => :outLowRate,
            P_OUT_HIGH_RATE       => :outHighRate,
            P_OUT_TOTAL_PREM      => :outTotalPrem,
+           P_OUT_TOTAL_WITHDRAWN => :outTotalWithdrawn,
            P_OUT_MATURITY_LOW    => :outMatLow,
            P_OUT_MATURITY_HIGH   => :outMatHigh,
            P_CURSOR              => :cursor
@@ -499,6 +517,8 @@ export async function buildVulBenefitIllustration(
         deathOpt: input.deathBenefitOption ? String(input.deathBenefitOption).toUpperCase() : null,
         lowRate: input.lowRate !== undefined && input.lowRate !== null ? Number(input.lowRate) : null,
         highRate: input.highRate !== undefined && input.highRate !== null ? Number(input.highRate) : null,
+        wdStartYr: input.withdrawalStartYear && Number(input.withdrawalStartYear) > 0 ? Number(input.withdrawalStartYear) : null,
+        wdAnnual: input.withdrawalAnnualAmount && Number(input.withdrawalAnnualAmount) > 0 ? Number(input.withdrawalAnnualAmount) : 0,
         outProdName: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 200 },
         outInitPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outEscRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
@@ -507,6 +527,7 @@ export async function buildVulBenefitIllustration(
         outLowRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outHighRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outTotalPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outTotalWithdrawn: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outMatLow: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outMatHigh: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         cursor: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR }
@@ -525,11 +546,20 @@ export async function buildVulBenefitIllustration(
       await rs.close();
     }
 
-    // Load linked product fund allocations if caller did not supply custom mix
+    // Load linked product fund allocations + current NAV & compute Year-1 allocated amount & estimated units
     let fundAllocations: VulFundAllocationInput[] = input.fundAllocations || [];
+    const yr1NetInv = rawRows.length > 0 ? Number(rawRows[0].NET_INVESTED_PREM || 0) : 0;
+
+    const allFundsRes = await connection.execute<any>(
+      `SELECT FUND_CODE, FUND_NAME, RISK_PROFILE, NAV_PRICE FROM T_ULIP_FUND_MASTER WHERE IS_ACTIVE = 'Y'`,
+      {},
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+    const fundMap = new Map<string, any>((allFundsRes.rows || []).map((f: any) => [String(f.FUND_CODE).toUpperCase(), f]));
+
     if (fundAllocations.length === 0) {
       const fRes = await connection.execute<any>(
-        `SELECT f.FUND_CODE, f.DEFAULT_ALLOC_PCT, m.FUND_NAME, m.RISK_PROFILE
+        `SELECT f.FUND_CODE, f.DEFAULT_ALLOC_PCT, m.FUND_NAME, m.RISK_PROFILE, m.NAV_PRICE
            FROM MTBL_VUL_PROD_FUND f
            LEFT JOIN T_ULIP_FUND_MASTER m ON UPPER(m.FUND_CODE) = UPPER(f.FUND_CODE)
           WHERE UPPER(f.PROD_CODE) = UPPER(:prodCode) AND f.IS_ACTIVE = 'Y'
@@ -541,9 +571,25 @@ export async function buildVulBenefitIllustration(
         fundCode: r.FUND_CODE,
         fundName: r.FUND_NAME || r.FUND_CODE,
         riskProfile: r.RISK_PROFILE || 'MODERATE',
+        navPrice: Number(r.NAV_PRICE || 10),
         allocPct: Number(r.DEFAULT_ALLOC_PCT || 0)
       }));
     }
+
+    fundAllocations = fundAllocations.map((f) => {
+      const m = fundMap.get(String(f.fundCode || '').toUpperCase());
+      const nav = Number(f.navPrice || m?.NAV_PRICE || 10);
+      const yr1Amt = Math.round(yr1NetInv * (Number(f.allocPct || 0) / 100) * 100) / 100;
+      const yr1Units = nav > 0 ? Math.round((yr1Amt / nav) * 10000) / 10000 : 0;
+      return {
+        ...f,
+        fundName: f.fundName || m?.FUND_NAME || f.fundCode,
+        riskProfile: f.riskProfile || m?.RISK_PROFILE || 'MODERATE',
+        navPrice: nav,
+        year1AllocatedAmt: yr1Amt,
+        year1EstUnits: yr1Units
+      };
+    });
 
     const rows: VulBenefitIllustrationRow[] = rawRows.map((r) => ({
       policyYear: Number(r.POLICY_YEAR),
@@ -558,7 +604,11 @@ export async function buildVulBenefitIllustration(
       mortalityChargeHigh: Number(r.MORTALITY_CHARGE_HIGH || 0),
       fmcLow: Number(r.FMC_LOW || 0),
       fmcHigh: Number(r.FMC_HIGH || 0),
+      plannedWithdrawalLow: Number(r.PLANNED_WITHDRAWAL_LOW || 0),
+      plannedWithdrawalHigh: Number(r.PLANNED_WITHDRAWAL_HIGH || 0),
       surrenderChargePct: Number(r.SURRENDER_CHARGE_PCT || 0),
+      redemptionChargeLow: Number(r.REDEMPTION_CHARGE_LOW || 0),
+      redemptionChargeHigh: Number(r.REDEMPTION_CHARGE_HIGH || 0),
       fundValueLow: Number(r.FUND_VALUE_LOW || 0),
       surrenderValueLow: Number(r.SURRENDER_VALUE_LOW || 0),
       deathBenefitLow: Number(r.DEATH_BENEFIT_LOW || 0),
@@ -583,6 +633,10 @@ export async function buildVulBenefitIllustration(
       deathBenefitOption: res.outBinds!.outDeathOpt || 'OPTION_B',
       lowReturnRate: Number(res.outBinds!.outLowRate || 4),
       highReturnRate: Number(res.outBinds!.outHighRate || 8),
+      withdrawalStartYear: Number(input.withdrawalStartYear || 6),
+      withdrawalAnnualAmount: Number(input.withdrawalAnnualAmount || 0),
+      totalProjectedWithdrawn: Number(res.outBinds!.outTotalWithdrawn || 0),
+      redirectionNote: input.redirectionNote || undefined,
       totalProjectedPremium: Number(res.outBinds!.outTotalPrem || 0),
       maturityValueLow: Number(res.outBinds!.outMatLow || 0),
       maturityValueHigh: Number(res.outBinds!.outMatHigh || 0),
@@ -651,29 +705,39 @@ export async function generateVulIllustrationPdf(bi: VulBenefitIllustration): Pr
 
     y += 50;
 
-    // 3. Fund Allocation Strip
+    // 3. Fund Allocation & Units Strip
     if (bi.fundAllocations.length > 0) {
       const fundText = bi.fundAllocations
-        .map((f) => `${f.fundName || f.fundCode} (${f.fundCode}): ${f.allocPct}%`)
+        .map((f) => `${f.fundCode}: ${f.allocPct}% (NAV ${f.navPrice ?? '-'}, Yr-1 Est. ${f.year1EstUnits ?? 0} units)`)
         .join('   •   ');
-      doc.fillColor('#0f766e').font('Helvetica-Bold').fontSize(7.8).text(`Linked Investment Fund Mix:  ${fundText}`, leftX + 2, y);
-      y += 14;
+      doc.fillColor('#0f766e').font('Helvetica-Bold').fontSize(7.4).text(`Premium Fund Allocation & Yr-1 Units:  ${fundText}`, leftX + 2, y);
+      y += 12;
+    }
+    if (bi.withdrawalAnnualAmount > 0 || bi.redirectionNote) {
+      const extraNote = [
+        bi.withdrawalAnnualAmount > 0
+          ? `Planned Partial Withdrawal: ${cur} ${fmtMoney(bi.withdrawalAnnualAmount)}/yr from Policy Year ${bi.withdrawalStartYear}`
+          : '',
+        bi.redirectionNote ? `Premium Redirection Plan: ${bi.redirectionNote}` : ''
+      ].filter(Boolean).join('   |   ');
+      doc.fillColor('#9a3412').font('Helvetica-Bold').fontSize(7.4).text(extraNote, leftX + 2, y);
+      y += 12;
     }
 
     // 4. Tabular Year-by-Year Schedule
     const cols: Array<{ label: string; width: number; align: 'left' | 'right' | 'center' }> = [
-      { label: 'Yr', width: 26, align: 'center' },
-      { label: 'Age', width: 28, align: 'center' },
-      { label: `Escalated Prem\n(${cur})`, width: 72, align: 'right' },
-      { label: `Cum. Prem\n(${cur})`, width: 76, align: 'right' },
-      { label: `Total Charges\n(${cur})`, width: 68, align: 'right' },
-      { label: `Net Invested\n(${cur})`, width: 72, align: 'right' },
-      { label: `Fund Val @${bi.lowReturnRate}%\n(${cur})`, width: 74, align: 'right' },
-      { label: `Surrender @${bi.lowReturnRate}%\n(${cur})`, width: 74, align: 'right' },
-      { label: `Death Ben @${bi.lowReturnRate}%\n(${cur})`, width: 76, align: 'right' },
-      { label: `Fund Val @${bi.highReturnRate}%\n(${cur})`, width: 74, align: 'right' },
-      { label: `Surrender @${bi.highReturnRate}%\n(${cur})`, width: 72, align: 'right' },
-      { label: `Death Ben @${bi.highReturnRate}%\n(${cur})`, width: 74, align: 'right' }
+      { label: 'Yr', width: 22, align: 'center' },
+      { label: 'Age', width: 24, align: 'center' },
+      { label: `Escalated Prem\n(${cur})`, width: 68, align: 'right' },
+      { label: `Net Invested\n(${cur})`, width: 66, align: 'right' },
+      { label: `Charges\n(${cur})`, width: 60, align: 'right' },
+      { label: `Withdrawal\n(${cur})`, width: 64, align: 'right' },
+      { label: `Fund Val @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
+      { label: `Net Redeem @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
+      { label: `Death Ben @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
+      { label: `Fund Val @${bi.highReturnRate}%\n(${cur})`, width: 82, align: 'right' },
+      { label: `Net Redeem @${bi.highReturnRate}%\n(${cur})`, width: 82, align: 'right' },
+      { label: `Death Ben @${bi.highReturnRate}%\n(${cur})`, width: 84, align: 'right' }
     ];
 
     const drawHeader = (hy: number) => {
@@ -703,9 +767,9 @@ export async function generateVulIllustrationPdf(bi: VulBenefitIllustration): Pr
         String(r.policyYear),
         String(r.attainedAge),
         fmtMoney(r.yearlyPremium),
-        fmtMoney(r.cumulativePremium),
-        fmtMoney(totalCharges),
         fmtMoney(r.netInvestedPrem),
+        fmtMoney(totalCharges),
+        r.plannedWithdrawalHigh > 0 ? fmtMoney(r.plannedWithdrawalHigh) : '-',
         fmtMoney(r.fundValueLow),
         fmtMoney(r.surrenderValueLow),
         fmtMoney(r.deathBenefitLow),

@@ -102,7 +102,10 @@ export interface VulFundAllocation {
   fundCode: string;
   fundName?: string;
   riskProfile?: string;
+  navPrice?: number;
   allocPct: number;
+  year1AllocatedAmt?: number;
+  year1EstUnits?: number;
 }
 
 export interface VulBenefitIllustrationRow {
@@ -118,7 +121,11 @@ export interface VulBenefitIllustrationRow {
   mortalityChargeHigh: number;
   fmcLow: number;
   fmcHigh: number;
+  plannedWithdrawalLow?: number;
+  plannedWithdrawalHigh?: number;
   surrenderChargePct: number;
+  redemptionChargeLow?: number;
+  redemptionChargeHigh?: number;
   fundValueLow: number;
   surrenderValueLow: number;
   deathBenefitLow: number;
@@ -143,6 +150,10 @@ export interface VulBenefitIllustration {
   deathBenefitOption: string;
   lowReturnRate: number;
   highReturnRate: number;
+  withdrawalStartYear?: number;
+  withdrawalAnnualAmount?: number;
+  totalProjectedWithdrawn?: number;
+  redirectionNote?: string;
   totalProjectedPremium: number;
   maturityValueLow: number;
   maturityValueHigh: number;

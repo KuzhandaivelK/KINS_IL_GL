@@ -43,12 +43,15 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Interactive VUL assumption overrides (blank = use product config defaults)
+  // Interactive VUL / Unit Linked assumption overrides (blank = use product config defaults)
   const [escRate, setEscRate] = useState<string>('');
   const [escType, setEscType] = useState<'' | 'COMPOUND' | 'SIMPLE'>('');
   const [deathOpt, setDeathOpt] = useState<'' | 'OPTION_A' | 'OPTION_B'>('');
   const [lowRate, setLowRate] = useState<string>('');
   const [highRate, setHighRate] = useState<string>('');
+  const [wdStartYr, setWdStartYr] = useState<string>('6');
+  const [wdAnnual, setWdAnnual] = useState<string>('0');
+  const [redirNote, setRedirNote] = useState<string>('');
 
   const buildPayload = () => ({
     PROS_FULL_NAME: prospectName || 'Valued Prospect',
@@ -62,7 +65,10 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
     ESCALATION_TYPE: escType || undefined,
     DEATH_BENEFIT_OPT: deathOpt || undefined,
     LOW_RATE: lowRate !== '' ? Number(lowRate) : undefined,
-    HIGH_RATE: highRate !== '' ? Number(highRate) : undefined
+    HIGH_RATE: highRate !== '' ? Number(highRate) : undefined,
+    WITHDRAWAL_START_YR: wdStartYr !== '' ? Number(wdStartYr) : undefined,
+    WITHDRAWAL_ANNUAL: wdAnnual !== '' ? Number(wdAnnual) : 0,
+    REDIRECTION_NOTE: redirNote.trim() || undefined
   });
 
   const loadIllustration = async () => {
@@ -117,13 +123,13 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
           </div>
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              Variable Universal Life (VUL) — Benefit Illustration
+              Unit Linked / VUL — Benefit Illustration
               <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
-                Fund-Linked &amp; Escalation
+                Allocation • Redirection • Withdrawal • Redemption
               </span>
             </h3>
             <p className="text-xs text-teal-100/90 mt-0.5">
-              Escalation premium schedule, charges, and dual-rate ({illustration?.lowReturnRate ?? 4}% / {illustration?.highReturnRate ?? 8}%) fund value, surrender value &amp; death benefit projection.
+              Restructured Unit Linked schedule: Escalation premium, Fund Allocation &amp; Yr-1 Units, Planned Partial Withdrawals, Net Redemption Value, and Dual-Rate ({illustration?.lowReturnRate ?? 4}% / {illustration?.highReturnRate ?? 8}%) Fund &amp; Death Benefit projections.
             </p>
           </div>
         </div>
@@ -150,10 +156,10 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Interactive VUL Parameters Override Strip */}
-      <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+      {/* Interactive Unit Linked / VUL Parameters Override Strip */}
+      <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 text-xs">
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Escalation Rate (%)</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Escalation (%)</label>
           <input
             type="number"
             step="0.5"
@@ -161,16 +167,16 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
             max="50"
             value={escRate}
             onChange={(e) => setEscRate(e.target.value)}
-            placeholder={illustration ? `${illustration.escalationRate}% (Default)` : '5%'}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+            placeholder={illustration ? `${illustration.escalationRate}%` : '5%'}
+            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Escalation Type</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Esc. Type</label>
           <select
             value={escType}
             onChange={(e) => setEscType(e.target.value as any)}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
           >
             <option value="">Default ({illustration?.escalationType || 'COMPOUND'})</option>
             <option value="COMPOUND">Compound</option>
@@ -178,11 +184,11 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
           </select>
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Death Benefit Option</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Death Option</label>
           <select
             value={deathOpt}
             onChange={(e) => setDeathOpt(e.target.value as any)}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
           >
             <option value="">Default ({illustration?.deathBenefitOption || 'OPTION_B'})</option>
             <option value="OPTION_A">Option A (Max SA, FV)</option>
@@ -190,44 +196,92 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
           </select>
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Conservative Rate (%)</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Low Return (%)</label>
           <input
             type="number"
             step="0.5"
             value={lowRate}
             onChange={(e) => setLowRate(e.target.value)}
             placeholder={illustration ? `${illustration.lowReturnRate}%` : '4%'}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Optimistic Rate (%)</label>
+          <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">High Return (%)</label>
           <input
             type="number"
             step="0.5"
             value={highRate}
             onChange={(e) => setHighRate(e.target.value)}
             placeholder={illustration ? `${illustration.highReturnRate}%` : '8%'}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-amber-700 mb-1">Withdrawal Yr</label>
+          <input
+            type="number"
+            min="2"
+            max="40"
+            value={wdStartYr}
+            onChange={(e) => setWdStartYr(e.target.value)}
+            className="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-amber-700 mb-1">Annual W/D ({cur})</label>
+          <input
+            type="number"
+            min="0"
+            step="1000"
+            value={wdAnnual}
+            onChange={(e) => setWdAnnual(e.target.value)}
+            className="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-800"
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-indigo-700 mb-1">Redirection Plan</label>
+          <input
+            type="text"
+            value={redirNote}
+            onChange={(e) => setRedirNote(e.target.value)}
+            placeholder="e.g. Yr 8 -> 60% Debt"
+            className="w-full px-2 py-1.5 rounded-lg border border-indigo-300 bg-white text-slate-800"
           />
         </div>
       </div>
 
-      {/* Linked Investment Fund Mix */}
+      {/* Linked Investment Fund Allocation & Yr-1 Units Breakdown */}
       {illustration && illustration.fundAllocations.length > 0 && (
-        <div className="px-5 py-2.5 bg-teal-50/70 border-b border-teal-100 flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-bold text-teal-900">
-            <Layers className="w-3.5 h-3.5 text-teal-600" />
-            Linked Fund Allocation:
-          </span>
-          {illustration.fundAllocations.map((f) => (
-            <span
-              key={f.fundCode}
-              className="px-2.5 py-0.5 rounded-full bg-white border border-teal-200 text-teal-900 font-semibold"
-            >
-              {f.fundName || f.fundCode} ({f.fundCode}): <strong>{f.allocPct}%</strong>
+        <div className="px-5 py-3 bg-teal-50/70 border-b border-teal-100 space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 font-bold text-teal-900">
+              <Layers className="w-3.5 h-3.5 text-teal-600" />
+              Premium Fund Allocation &amp; Estimated Year-1 NAV Units:
             </span>
-          ))}
+            {illustration.redirectionNote && (
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-[11px]">
+                Redirection Plan: {illustration.redirectionNote}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {illustration.fundAllocations.map((f) => (
+              <div
+                key={f.fundCode}
+                className="px-3 py-2 rounded-xl bg-white border border-teal-200 flex items-center justify-between"
+              >
+                <div>
+                  <div className="font-mono font-bold text-teal-900">{f.fundCode} ({f.allocPct}%)</div>
+                  <div className="text-[10px] text-slate-500 truncate max-w-[160px]">{f.fundName || f.fundCode}</div>
+                </div>
+                <div className="text-right font-mono">
+                  <div className="text-[11px] font-bold text-emerald-700">{Number(f.year1EstUnits || 0).toFixed(2)} units</div>
+                  <div className="text-[10px] text-slate-500">NAV {Number(f.navPrice || 0).toFixed(2)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -253,14 +307,14 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
                   <th className="py-2.5 px-2 text-center">Yr</th>
                   <th className="py-2.5 px-2 text-center">Age</th>
                   <th className="py-2.5 px-2">Escalated Prem ({cur})</th>
-                  <th className="py-2.5 px-2">Cum. Prem ({cur})</th>
-                  <th className="py-2.5 px-2">Charges ({cur})</th>
                   <th className="py-2.5 px-2">Net Invested ({cur})</th>
+                  <th className="py-2.5 px-2">Charges ({cur})</th>
+                  <th className="py-2.5 px-2 bg-amber-900">Withdrawal ({cur})</th>
                   <th className="py-2.5 px-2 bg-sky-900">Fund Val @{illustration.lowReturnRate}%</th>
-                  <th className="py-2.5 px-2 bg-sky-900">Surrender @{illustration.lowReturnRate}%</th>
+                  <th className="py-2.5 px-2 bg-sky-900">Net Redeem @{illustration.lowReturnRate}%</th>
                   <th className="py-2.5 px-2 bg-sky-900">Death Ben @{illustration.lowReturnRate}%</th>
                   <th className="py-2.5 px-2 bg-emerald-900">Fund Val @{illustration.highReturnRate}%</th>
-                  <th className="py-2.5 px-2 bg-emerald-900">Surrender @{illustration.highReturnRate}%</th>
+                  <th className="py-2.5 px-2 bg-emerald-900">Net Redeem @{illustration.highReturnRate}%</th>
                   <th className="py-2.5 px-2 bg-emerald-900">Death Ben @{illustration.highReturnRate}%</th>
                 </tr>
               </thead>
@@ -268,6 +322,7 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
                 {illustration.rows.map((r) => {
                   const isMat = r.policyYear === illustration.policyTerm;
                   const totalCharges = r.allocChargeAmt + r.adminFee + r.mortalityChargeLow + r.fmcLow;
+                  const wd = Number(r.plannedWithdrawalHigh || 0);
                   return (
                     <tr
                       key={r.policyYear}
@@ -276,14 +331,20 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
                       <td className="py-2 px-2 text-center font-sans font-bold text-slate-800">{r.policyYear}</td>
                       <td className="py-2 px-2 text-center font-sans text-slate-600">{r.attainedAge}</td>
                       <td className="py-2 px-2 font-semibold text-teal-800">{fmt(r.yearlyPremium)}</td>
-                      <td className="py-2 px-2 text-slate-700">{fmt(r.cumulativePremium)}</td>
-                      <td className="py-2 px-2 text-rose-700">{fmt(totalCharges)}</td>
                       <td className="py-2 px-2 text-slate-800">{fmt(r.netInvestedPrem)}</td>
+                      <td className="py-2 px-2 text-rose-700">{fmt(totalCharges)}</td>
+                      <td className="py-2 px-2 bg-amber-50/40 font-semibold text-amber-800">
+                        {wd > 0 ? fmt(wd) : '-'}
+                      </td>
                       <td className="py-2 px-2 bg-sky-50/40 font-semibold text-sky-900">{fmt(r.fundValueLow)}</td>
-                      <td className="py-2 px-2 bg-sky-50/40 text-sky-800">{fmt(r.surrenderValueLow)}</td>
+                      <td className="py-2 px-2 bg-sky-50/40 text-sky-800" title={`Redemption Charge: ${r.surrenderChargePct}%`}>
+                        {fmt(r.surrenderValueLow)}
+                      </td>
                       <td className="py-2 px-2 bg-sky-50/40 text-sky-900">{fmt(r.deathBenefitLow)}</td>
                       <td className="py-2 px-2 bg-emerald-50/40 font-semibold text-emerald-900">{fmt(r.fundValueHigh)}</td>
-                      <td className="py-2 px-2 bg-emerald-50/40 text-emerald-800">{fmt(r.surrenderValueHigh)}</td>
+                      <td className="py-2 px-2 bg-emerald-50/40 text-emerald-800" title={`Redemption Charge: ${r.surrenderChargePct}%`}>
+                        {fmt(r.surrenderValueHigh)}
+                      </td>
                       <td className="py-2 px-2 bg-emerald-50/40 text-emerald-900">{fmt(r.deathBenefitHigh)}</td>
                     </tr>
                   );
