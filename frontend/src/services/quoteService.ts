@@ -4,6 +4,8 @@ import {
   ProspectFormData,
   PremiumCalcResult,
   EndowmentBenefitIllustration,
+  VulBenefitIllustration,
+  VulFundAllocation,
   QuoteApiResponse
 } from '../types/quote';
 
@@ -207,6 +209,84 @@ export const quoteService = {
     const a = document.createElement('a');
     a.href = url;
     a.download = `Endowment_Benefit_Illustration_${params.PROS_PLAN}_${params.PROS_TERM}Yr.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+  /**
+   * Build Variable Universal Life (VUL) Benefit Illustration with Escalation Premium & Dual-Rate Fund Projections
+   */
+  async getVulBenefitIllustration(params: {
+    PROS_FULL_NAME?: string;
+    PROS_PLAN: string;
+    PROS_AGE: number;
+    PROS_GENDER?: string;
+    PROS_TERM: number;
+    PROS_SUM_ASSURED: number;
+    INITIAL_PREMIUM?: number;
+    PROS_PREMIUM?: number;
+    ESCALATION_RATE?: number;
+    ESCALATION_TYPE?: 'COMPOUND' | 'SIMPLE';
+    ESCALATION_MAX_YRS?: number;
+    DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B';
+    LOW_RATE?: number;
+    HIGH_RATE?: number;
+    FUND_ALLOCATIONS?: VulFundAllocation[];
+  }): Promise<{ success: boolean; illustration?: VulBenefitIllustration; message?: string }> {
+    const res = await fetch(`${API_BASE_URL}/vul-benefit-illustration`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(params)
+    });
+    return await res.json();
+  },
+
+  /**
+   * Download Variable Universal Life (VUL) Benefit Illustration as a PDF file
+   */
+  async downloadVulBenefitIllustrationPdf(params: {
+    PROS_FULL_NAME?: string;
+    PROS_PLAN: string;
+    PROS_AGE: number;
+    PROS_GENDER?: string;
+    PROS_TERM: number;
+    PROS_SUM_ASSURED: number;
+    INITIAL_PREMIUM?: number;
+    PROS_PREMIUM?: number;
+    ESCALATION_RATE?: number;
+    ESCALATION_TYPE?: 'COMPOUND' | 'SIMPLE';
+    ESCALATION_MAX_YRS?: number;
+    DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B';
+    LOW_RATE?: number;
+    HIGH_RATE?: number;
+    FUND_ALLOCATIONS?: VulFundAllocation[];
+  }): Promise<void> {
+    const token = localStorage.getItem('kins_auth_token');
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}/vul-benefit-illustration/pdf`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify(params)
+    });
+    if (!res.ok) {
+      let errMsg = 'Failed to download VUL Benefit Illustration PDF';
+      try {
+        const j = await res.json();
+        if (j?.message) errMsg = j.message;
+      } catch { /* ignore */ }
+      throw new Error(errMsg);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `VUL_Benefit_Illustration_${params.PROS_PLAN}_${params.PROS_TERM}Yr.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -30,6 +30,7 @@ import {
   ProductDetail,
   ProductFormData,
   ProdCoverItem,
+  VulFundMasterItem,
   PRODUCT_TYPE_OPTIONS,
   AGE_CALC_OPTIONS
 } from '../types/product';
@@ -59,7 +60,21 @@ const emptyFormData: ProductFormData = {
   PROD_WITHDRAW_YN: 'N',
   PROD_BONUS_CALC_MTHD: 'MONTHLY',
   PROD_LOB: 'IL',
-  covers: []
+  PROD_FUND_LINKED_YN: 'N',
+  PROD_ESCALATION_YN: 'N',
+  PROD_ESCALATION_RATE: 5,
+  PROD_ESCALATION_TYPE: 'COMPOUND',
+  PROD_ESCALATION_MAX_YRS: 10,
+  PROD_ALLOC_CHARGE_PCT: 5,
+  PROD_ADMIN_FEE_MONTHLY: 100,
+  PROD_FMC_PCT: 1.35,
+  PROD_MORTALITY_FACTOR: 1,
+  PROD_DEATH_BENEFIT_OPT: 'OPTION_B',
+  PROD_PROJ_LOW_RATE: 4,
+  PROD_PROJ_HIGH_RATE: 8,
+  covers: [],
+  vulFunds: [],
+  vulChargeTiers: []
 };
 
 export const ProductsPage: React.FC = () => {
@@ -77,6 +92,9 @@ export const ProductsPage: React.FC = () => {
 
   // Master covers available for attachment
   const [availableCovers, setAvailableCovers] = useState<CoverListItem[]>([]);
+  // Available investment funds for VUL product configuration
+  const [availableVulFunds, setAvailableVulFunds] = useState<VulFundMasterItem[]>([]);
+  const [fundToAdd, setFundToAdd] = useState<string>('');
 
   // In-page form state
   const [formData, setFormData] = useState<ProductFormData>(emptyFormData);
@@ -135,6 +153,9 @@ export const ProductsPage: React.FC = () => {
   useEffect(() => {
     loadProducts();
     loadAvailableCovers();
+    productService.getAvailableVulFunds().then((r) => {
+      if (r.success) setAvailableVulFunds(r.funds);
+    }).catch(() => {});
   }, [selectedTypeFilter, selectedLobFilter]);
 
   // Handle Search
@@ -190,7 +211,21 @@ export const ProductsPage: React.FC = () => {
           PROD_MAT_YN: p.PROD_MAT_YN || 'N',
           PROD_WITHDRAW_YN: p.PROD_WITHDRAW_YN || 'N',
           PROD_BONUS_CALC_MTHD: p.PROD_BONUS_CALC_MTHD || 'MONTHLY',
-          covers: p.covers || []
+          PROD_FUND_LINKED_YN: p.PROD_FUND_LINKED_YN || (p.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+          PROD_ESCALATION_YN: p.PROD_ESCALATION_YN || (p.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+          PROD_ESCALATION_RATE: p.PROD_ESCALATION_RATE ?? 5,
+          PROD_ESCALATION_TYPE: (p.PROD_ESCALATION_TYPE as 'COMPOUND' | 'SIMPLE') || 'COMPOUND',
+          PROD_ESCALATION_MAX_YRS: p.PROD_ESCALATION_MAX_YRS ?? '',
+          PROD_ALLOC_CHARGE_PCT: p.PROD_ALLOC_CHARGE_PCT ?? 5,
+          PROD_ADMIN_FEE_MONTHLY: p.PROD_ADMIN_FEE_MONTHLY ?? 100,
+          PROD_FMC_PCT: p.PROD_FMC_PCT ?? 1.35,
+          PROD_MORTALITY_FACTOR: p.PROD_MORTALITY_FACTOR ?? 1,
+          PROD_DEATH_BENEFIT_OPT: (p.PROD_DEATH_BENEFIT_OPT as 'OPTION_A' | 'OPTION_B') || 'OPTION_B',
+          PROD_PROJ_LOW_RATE: p.PROD_PROJ_LOW_RATE ?? 4,
+          PROD_PROJ_HIGH_RATE: p.PROD_PROJ_HIGH_RATE ?? 8,
+          covers: p.covers || [],
+          vulFunds: p.vulFunds || [],
+          vulChargeTiers: p.vulChargeTiers || []
         });
         setSelectedProductCode(p.PROD_CODE);
         setPageMode('edit');
@@ -1354,6 +1389,446 @@ export const ProductsPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Form Section 4B: Variable Universal Life (VUL) — Fund Linkage & Escalation Premium */}
+          {(formData.PROD_TYPE === 'VUL' || formData.PROD_FUND_LINKED_YN === 'Y') && (
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-teal-200 dark:border-teal-800 p-6 shadow-sm space-y-5">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-teal-100 dark:border-teal-900 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-teal-900 dark:text-teal-200 flex items-center gap-2">
+                    <Sliders className="w-5 h-5 text-teal-600" />
+                    Variable Universal Life (VUL) — Fund Linkage &amp; Escalation Premium Setup
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Configure escalation premium rules, fund-linked charges, mortality &amp; projection rates, linked investment funds, and year-wise charge tiers.
+                  </p>
+                </div>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                  Fund-Linked + Escalation
+                </span>
+              </div>
+
+              {/* Escalation Premium & Charges Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Escalation Premium Enabled
+                  </label>
+                  <select
+                    value={formData.PROD_ESCALATION_YN || 'Y'}
+                    onChange={(e) => setFormData({ ...formData, PROD_ESCALATION_YN: e.target.value as 'Y' | 'N' })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  >
+                    <option value="Y">Yes - Escalation Active</option>
+                    <option value="N">No - Level Premium</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Annual Escalation Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0"
+                    max="50"
+                    value={formData.PROD_ESCALATION_RATE ?? 5}
+                    onChange={(e) => setFormData({ ...formData, PROD_ESCALATION_RATE: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Escalation Method
+                  </label>
+                  <select
+                    value={formData.PROD_ESCALATION_TYPE || 'COMPOUND'}
+                    onChange={(e) => setFormData({ ...formData, PROD_ESCALATION_TYPE: e.target.value as 'COMPOUND' | 'SIMPLE' })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  >
+                    <option value="COMPOUND">Compound Escalation</option>
+                    <option value="SIMPLE">Simple Escalation</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Max Escalation Years
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={formData.PROD_ESCALATION_MAX_YRS ?? ''}
+                    onChange={(e) => setFormData({ ...formData, PROD_ESCALATION_MAX_YRS: e.target.value === '' ? '' : Number(e.target.value) })}
+                    placeholder="Blank = Full Term"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Death Benefit Option
+                  </label>
+                  <select
+                    value={formData.PROD_DEATH_BENEFIT_OPT || 'OPTION_B'}
+                    onChange={(e) => setFormData({ ...formData, PROD_DEATH_BENEFIT_OPT: e.target.value as 'OPTION_A' | 'OPTION_B' })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  >
+                    <option value="OPTION_A">Option A — Max(Sum Assured, Fund Value)</option>
+                    <option value="OPTION_B">Option B — Sum Assured + Fund Value</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Default Allocation Charge (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0"
+                    max="50"
+                    value={formData.PROD_ALLOC_CHARGE_PCT ?? 5}
+                    onChange={(e) => setFormData({ ...formData, PROD_ALLOC_CHARGE_PCT: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Monthly Policy Admin Fee
+                  </label>
+                  <input
+                    type="number"
+                    step="10"
+                    min="0"
+                    value={formData.PROD_ADMIN_FEE_MONTHLY ?? 100}
+                    onChange={(e) => setFormData({ ...formData, PROD_ADMIN_FEE_MONTHLY: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Fund Mgmt Charge - FMC (% p.a.)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="10"
+                    value={formData.PROD_FMC_PCT ?? 1.35}
+                    onChange={(e) => setFormData({ ...formData, PROD_FMC_PCT: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Mortality / COI Factor
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    max="10"
+                    value={formData.PROD_MORTALITY_FACTOR ?? 1}
+                    onChange={(e) => setFormData({ ...formData, PROD_MORTALITY_FACTOR: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Conservative Return Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="30"
+                    value={formData.PROD_PROJ_LOW_RATE ?? 4}
+                    onChange={(e) => setFormData({ ...formData, PROD_PROJ_LOW_RATE: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Optimistic Return Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="30"
+                    value={formData.PROD_PROJ_HIGH_RATE ?? 8}
+                    onChange={(e) => setFormData({ ...formData, PROD_PROJ_HIGH_RATE: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700"
+                  />
+                </div>
+              </div>
+
+              {/* Linked Investment Funds Table (MTBL_VUL_PROD_FUND) */}
+              <div className="pt-2 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                    Linked Investment Funds ({formData.vulFunds.length}) — Total Allocation:{' '}
+                    <span className={formData.vulFunds.reduce((s, f) => s + Number(f.DEFAULT_ALLOC_PCT || 0), 0) === 100 ? 'text-emerald-700' : 'text-amber-600'}>
+                      {formData.vulFunds.reduce((s, f) => s + Number(f.DEFAULT_ALLOC_PCT || 0), 0)}%
+                    </span>
+                  </h4>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={fundToAdd}
+                      onChange={(e) => setFundToAdd(e.target.value)}
+                      className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs bg-white dark:bg-gray-700"
+                    >
+                      <option value="">-- Select Investment Fund --</option>
+                      {availableVulFunds
+                        .filter((af) => !formData.vulFunds.some((vf) => vf.FUND_CODE === af.FUND_CODE))
+                        .map((af) => (
+                          <option key={af.FUND_CODE} value={af.FUND_CODE}>
+                            {af.FUND_CODE} - {af.FUND_NAME} ({af.RISK_PROFILE}, NAV {af.NAV_PRICE})
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!fundToAdd}
+                      onClick={() => {
+                        const match = availableVulFunds.find((f) => f.FUND_CODE === fundToAdd);
+                        if (!match) return;
+                        setFormData({
+                          ...formData,
+                          vulFunds: [
+                            ...formData.vulFunds,
+                            {
+                              FUND_CODE: match.FUND_CODE,
+                              FUND_NAME: match.FUND_NAME,
+                              RISK_PROFILE: match.RISK_PROFILE,
+                              NAV_PRICE: match.NAV_PRICE,
+                              DEFAULT_ALLOC_PCT: 0,
+                              MIN_ALLOC_PCT: 0,
+                              MAX_ALLOC_PCT: 100
+                            }
+                          ]
+                        });
+                        setFundToAdd('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 disabled:opacity-50"
+                    >
+                      + Link Fund
+                    </button>
+                  </div>
+                </div>
+
+                {formData.vulFunds.length > 0 && (
+                  <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-teal-50/70 dark:bg-gray-900 text-teal-900 dark:text-teal-200 uppercase font-semibold">
+                        <tr>
+                          <th className="py-2 px-3">Fund Code</th>
+                          <th className="py-2 px-3">Fund Name</th>
+                          <th className="py-2 px-3">Risk</th>
+                          <th className="py-2 px-3 text-right">Default Alloc %</th>
+                          <th className="py-2 px-3 text-right">Min %</th>
+                          <th className="py-2 px-3 text-right">Max %</th>
+                          <th className="py-2 px-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                        {formData.vulFunds.map((f, idx) => (
+                          <tr key={f.FUND_CODE}>
+                            <td className="py-2 px-3 font-mono font-bold">{f.FUND_CODE}</td>
+                            <td className="py-2 px-3">{f.FUND_NAME || f.FUND_CODE}</td>
+                            <td className="py-2 px-3">{f.RISK_PROFILE || '-'}</td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={f.DEFAULT_ALLOC_PCT}
+                                onChange={(e) => {
+                                  const next = [...formData.vulFunds];
+                                  next[idx] = { ...next[idx], DEFAULT_ALLOC_PCT: Number(e.target.value || 0) };
+                                  setFormData({ ...formData, vulFunds: next });
+                                }}
+                                className="w-20 px-2 py-1 border rounded text-right bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={f.MIN_ALLOC_PCT ?? 0}
+                                onChange={(e) => {
+                                  const next = [...formData.vulFunds];
+                                  next[idx] = { ...next[idx], MIN_ALLOC_PCT: Number(e.target.value || 0) };
+                                  setFormData({ ...formData, vulFunds: next });
+                                }}
+                                className="w-16 px-2 py-1 border rounded text-right bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={f.MAX_ALLOC_PCT ?? 100}
+                                onChange={(e) => {
+                                  const next = [...formData.vulFunds];
+                                  next[idx] = { ...next[idx], MAX_ALLOC_PCT: Number(e.target.value || 0) };
+                                  setFormData({ ...formData, vulFunds: next });
+                                }}
+                                className="w-16 px-2 py-1 border rounded text-right bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFormData({
+                                    ...formData,
+                                    vulFunds: formData.vulFunds.filter((_, i) => i !== idx)
+                                  })
+                                }
+                                className="text-rose-600 hover:text-rose-800 font-semibold"
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Year-wise Allocation & Surrender Charge Tiers (MTBL_VUL_CHARGE_TIER) */}
+              <div className="pt-2 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                    Year-Wise Allocation &amp; Surrender Charge Schedule ({formData.vulChargeTiers.length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const lastTo = formData.vulChargeTiers.length > 0
+                        ? formData.vulChargeTiers[formData.vulChargeTiers.length - 1].POLICY_YEAR_TO
+                        : 0;
+                      setFormData({
+                        ...formData,
+                        vulChargeTiers: [
+                          ...formData.vulChargeTiers,
+                          {
+                            POLICY_YEAR_FROM: lastTo + 1,
+                            POLICY_YEAR_TO: lastTo + 1,
+                            ALLOC_CHARGE_PCT: 3,
+                            SURRENDER_CHARGE_PCT: 0
+                          }
+                        ]
+                      });
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold hover:bg-slate-800"
+                  >
+                    + Add Charge Tier
+                  </button>
+                </div>
+
+                {formData.vulChargeTiers.length > 0 && (
+                  <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50 dark:bg-gray-900 text-slate-700 dark:text-slate-300 uppercase font-semibold">
+                        <tr>
+                          <th className="py-2 px-3">Year From</th>
+                          <th className="py-2 px-3">Year To</th>
+                          <th className="py-2 px-3 text-right">Allocation Charge (%)</th>
+                          <th className="py-2 px-3 text-right">Surrender Charge (%)</th>
+                          <th className="py-2 px-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                        {formData.vulChargeTiers.map((t, idx) => (
+                          <tr key={idx}>
+                            <td className="py-2 px-3">
+                              <input
+                                type="number"
+                                min="1"
+                                max="50"
+                                value={t.POLICY_YEAR_FROM}
+                                onChange={(e) => {
+                                  const next = [...formData.vulChargeTiers];
+                                  next[idx] = { ...next[idx], POLICY_YEAR_FROM: Number(e.target.value || 1) };
+                                  setFormData({ ...formData, vulChargeTiers: next });
+                                }}
+                                className="w-20 px-2 py-1 border rounded bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3">
+                              <input
+                                type="number"
+                                min="1"
+                                max="50"
+                                value={t.POLICY_YEAR_TO}
+                                onChange={(e) => {
+                                  const next = [...formData.vulChargeTiers];
+                                  next[idx] = { ...next[idx], POLICY_YEAR_TO: Number(e.target.value || 1) };
+                                  setFormData({ ...formData, vulChargeTiers: next });
+                                }}
+                                className="w-20 px-2 py-1 border rounded bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                step="0.25"
+                                min="0"
+                                max="100"
+                                value={t.ALLOC_CHARGE_PCT}
+                                onChange={(e) => {
+                                  const next = [...formData.vulChargeTiers];
+                                  next[idx] = { ...next[idx], ALLOC_CHARGE_PCT: Number(e.target.value || 0) };
+                                  setFormData({ ...formData, vulChargeTiers: next });
+                                }}
+                                className="w-20 px-2 py-1 border rounded text-right bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                step="0.25"
+                                min="0"
+                                max="100"
+                                value={t.SURRENDER_CHARGE_PCT}
+                                onChange={(e) => {
+                                  const next = [...formData.vulChargeTiers];
+                                  next[idx] = { ...next[idx], SURRENDER_CHARGE_PCT: Number(e.target.value || 0) };
+                                  setFormData({ ...formData, vulChargeTiers: next });
+                                }}
+                                className="w-20 px-2 py-1 border rounded text-right bg-white dark:bg-gray-700"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFormData({
+                                    ...formData,
+                                    vulChargeTiers: formData.vulChargeTiers.filter((_, i) => i !== idx)
+                                  })
+                                }
+                                className="text-rose-600 hover:text-rose-800 font-semibold"
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Form Section 5: Attached Covers Configuration (MTBL_PROD_COVER) */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm space-y-4">

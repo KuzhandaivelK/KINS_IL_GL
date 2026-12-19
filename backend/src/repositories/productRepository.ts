@@ -5,7 +5,10 @@ import {
   ProdCoverRecord,
   ProductWithCovers,
   CreateProductInput,
-  UpdateProductInput
+  UpdateProductInput,
+  VulFundMasterItem,
+  VulProdFundRecord,
+  VulChargeTierRecord
 } from '../types/product';
 
 export const productRepository = {
@@ -42,6 +45,18 @@ export const productRepository = {
           p.PROD_WITHDRAW_YN,
           NVL(p.PROD_LOB, 'IL') AS PROD_LOB,
           NVL(p.PROD_BONUS_CALC_MTHD, 'MONTHLY') AS PROD_BONUS_CALC_MTHD,
+          NVL(p.PROD_FUND_LINKED_YN, 'N') AS PROD_FUND_LINKED_YN,
+          NVL(p.PROD_ESCALATION_YN, 'N') AS PROD_ESCALATION_YN,
+          NVL(p.PROD_ESCALATION_RATE, 0) AS PROD_ESCALATION_RATE,
+          NVL(p.PROD_ESCALATION_TYPE, 'COMPOUND') AS PROD_ESCALATION_TYPE,
+          p.PROD_ESCALATION_MAX_YRS,
+          NVL(p.PROD_ALLOC_CHARGE_PCT, 5) AS PROD_ALLOC_CHARGE_PCT,
+          NVL(p.PROD_ADMIN_FEE_MONTHLY, 100) AS PROD_ADMIN_FEE_MONTHLY,
+          NVL(p.PROD_FMC_PCT, 1.35) AS PROD_FMC_PCT,
+          NVL(p.PROD_MORTALITY_FACTOR, 1) AS PROD_MORTALITY_FACTOR,
+          NVL(p.PROD_DEATH_BENEFIT_OPT, 'OPTION_A') AS PROD_DEATH_BENEFIT_OPT,
+          NVL(p.PROD_PROJ_LOW_RATE, 4) AS PROD_PROJ_LOW_RATE,
+          NVL(p.PROD_PROJ_HIGH_RATE, 8) AS PROD_PROJ_HIGH_RATE,
           p.PROD_CREATED_BY,
           TO_CHAR(p.PROD_CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS PROD_CREATED_ON,
           p.PROD_MODIFIED_BY,
@@ -113,6 +128,18 @@ export const productRepository = {
           p.PROD_WITHDRAW_YN,
           NVL(p.PROD_LOB, 'IL') AS PROD_LOB,
           NVL(p.PROD_BONUS_CALC_MTHD, 'MONTHLY') AS PROD_BONUS_CALC_MTHD,
+          NVL(p.PROD_FUND_LINKED_YN, 'N') AS PROD_FUND_LINKED_YN,
+          NVL(p.PROD_ESCALATION_YN, 'N') AS PROD_ESCALATION_YN,
+          NVL(p.PROD_ESCALATION_RATE, 0) AS PROD_ESCALATION_RATE,
+          NVL(p.PROD_ESCALATION_TYPE, 'COMPOUND') AS PROD_ESCALATION_TYPE,
+          p.PROD_ESCALATION_MAX_YRS,
+          NVL(p.PROD_ALLOC_CHARGE_PCT, 5) AS PROD_ALLOC_CHARGE_PCT,
+          NVL(p.PROD_ADMIN_FEE_MONTHLY, 100) AS PROD_ADMIN_FEE_MONTHLY,
+          NVL(p.PROD_FMC_PCT, 1.35) AS PROD_FMC_PCT,
+          NVL(p.PROD_MORTALITY_FACTOR, 1) AS PROD_MORTALITY_FACTOR,
+          NVL(p.PROD_DEATH_BENEFIT_OPT, 'OPTION_A') AS PROD_DEATH_BENEFIT_OPT,
+          NVL(p.PROD_PROJ_LOW_RATE, 4) AS PROD_PROJ_LOW_RATE,
+          NVL(p.PROD_PROJ_HIGH_RATE, 8) AS PROD_PROJ_HIGH_RATE,
           p.PROD_CREATED_BY,
           TO_CHAR(p.PROD_CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS PROD_CREATED_ON,
           p.PROD_MODIFIED_BY,
@@ -167,9 +194,35 @@ export const productRepository = {
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
 
+      // Fetch VUL Linked Funds (MTBL_VUL_PROD_FUND + T_ULIP_FUND_MASTER)
+      const vulFundsRes = await connection.execute<VulProdFundRecord>(
+        `SELECT f.VPF_ID, f.PROD_CODE, f.FUND_CODE, f.DEFAULT_ALLOC_PCT,
+                f.MIN_ALLOC_PCT, f.MAX_ALLOC_PCT, f.FMC_OVERRIDE_PCT, f.IS_ACTIVE,
+                m.FUND_NAME, m.RISK_PROFILE, m.ASSET_CLASS, m.NAV_PRICE, m.YTD_RETURN_PCT
+           FROM MTBL_VUL_PROD_FUND f
+           LEFT JOIN T_ULIP_FUND_MASTER m ON UPPER(m.FUND_CODE) = UPPER(f.FUND_CODE)
+          WHERE UPPER(f.PROD_CODE) = UPPER(:prodCode) AND f.IS_ACTIVE = 'Y'
+          ORDER BY f.DEFAULT_ALLOC_PCT DESC, f.FUND_CODE ASC`,
+        { prodCode },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      // Fetch VUL Charge Tiers (MTBL_VUL_CHARGE_TIER)
+      const vulTiersRes = await connection.execute<VulChargeTierRecord>(
+        `SELECT VCT_ID, PROD_CODE, POLICY_YEAR_FROM, POLICY_YEAR_TO,
+                ALLOC_CHARGE_PCT, SURRENDER_CHARGE_PCT, IS_ACTIVE
+           FROM MTBL_VUL_CHARGE_TIER
+          WHERE UPPER(PROD_CODE) = UPPER(:prodCode) AND IS_ACTIVE = 'Y'
+          ORDER BY POLICY_YEAR_FROM ASC`,
+        { prodCode },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
       return {
         ...product,
-        covers: coversResult.rows || []
+        covers: coversResult.rows || [],
+        vulFunds: vulFundsRes.rows || [],
+        vulChargeTiers: vulTiersRes.rows || []
       };
     } finally {
       await releaseConnection(connection);
@@ -228,6 +281,18 @@ export const productRepository = {
           PROD_WITHDRAW_YN,
           PROD_LOB,
           PROD_BONUS_CALC_MTHD,
+          PROD_FUND_LINKED_YN,
+          PROD_ESCALATION_YN,
+          PROD_ESCALATION_RATE,
+          PROD_ESCALATION_TYPE,
+          PROD_ESCALATION_MAX_YRS,
+          PROD_ALLOC_CHARGE_PCT,
+          PROD_ADMIN_FEE_MONTHLY,
+          PROD_FMC_PCT,
+          PROD_MORTALITY_FACTOR,
+          PROD_DEATH_BENEFIT_OPT,
+          PROD_PROJ_LOW_RATE,
+          PROD_PROJ_HIGH_RATE,
           PROD_CREATED_BY,
           PROD_CREATED_ON
         ) VALUES (
@@ -254,11 +319,24 @@ export const productRepository = {
           :prodWithdrawYn,
           :prodLob,
           :prodBonusCalcMthd,
+          :prodFundLinkedYn,
+          :prodEscalationYn,
+          :prodEscalationRate,
+          :prodEscalationType,
+          :prodEscalationMaxYrs,
+          :prodAllocChargePct,
+          :prodAdminFeeMonthly,
+          :prodFmcPct,
+          :prodMortalityFactor,
+          :prodDeathBenefitOpt,
+          :prodProjLowRate,
+          :prodProjHighRate,
           :prodCreatedBy,
           SYSDATE
         )
       `;
 
+      const isVul = String(input.PROD_TYPE || '').toUpperCase() === 'VUL';
       const prodBinds: Record<string, any> = {
         prodCode: input.PROD_CODE.trim().toUpperCase(),
         prodName: input.PROD_NAME.trim(),
@@ -281,6 +359,18 @@ export const productRepository = {
         prodWithdrawYn: input.PROD_WITHDRAW_YN || 'N',
         prodLob: input.PROD_LOB || 'IL',
         prodBonusCalcMthd: (input as any).PROD_BONUS_CALC_MTHD || 'MONTHLY',
+        prodFundLinkedYn: input.PROD_FUND_LINKED_YN || (isVul ? 'Y' : 'N'),
+        prodEscalationYn: input.PROD_ESCALATION_YN || (isVul ? 'Y' : 'N'),
+        prodEscalationRate: input.PROD_ESCALATION_RATE ?? (isVul ? 5 : 0),
+        prodEscalationType: input.PROD_ESCALATION_TYPE || 'COMPOUND',
+        prodEscalationMaxYrs: input.PROD_ESCALATION_MAX_YRS ?? null,
+        prodAllocChargePct: input.PROD_ALLOC_CHARGE_PCT ?? 5,
+        prodAdminFeeMonthly: input.PROD_ADMIN_FEE_MONTHLY ?? 100,
+        prodFmcPct: input.PROD_FMC_PCT ?? 1.35,
+        prodMortalityFactor: input.PROD_MORTALITY_FACTOR ?? 1,
+        prodDeathBenefitOpt: input.PROD_DEATH_BENEFIT_OPT || 'OPTION_B',
+        prodProjLowRate: input.PROD_PROJ_LOW_RATE ?? 4,
+        prodProjHighRate: input.PROD_PROJ_HIGH_RATE ?? 8,
         prodCreatedBy: username
       };
 
@@ -328,6 +418,58 @@ export const productRepository = {
               mpcPeriod: cover.MPC_PERIOD ?? null,
               mpcPremPayYrs: cover.MPC_PREM_PAY_YRS ?? null,
               mpcCreatedBy: username
+            },
+            { autoCommit: false }
+          );
+        }
+      }
+
+      // Insert VUL Linked Funds if provided
+      if (input.vulFunds && input.vulFunds.length > 0) {
+        const cleanProdCode = input.PROD_CODE.trim().toUpperCase();
+        for (const f of input.vulFunds) {
+          if (!f.FUND_CODE) continue;
+          await connection.execute(
+            `INSERT INTO MTBL_VUL_PROD_FUND (
+               VPF_ID, PROD_CODE, FUND_CODE, DEFAULT_ALLOC_PCT, MIN_ALLOC_PCT, MAX_ALLOC_PCT,
+               FMC_OVERRIDE_PCT, IS_ACTIVE, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_VUL_PROD_FUND_ID.NEXTVAL, :prodCode, :fundCode, :defPct, :minPct, :maxPct,
+               :fmcOvr, 'Y', :appUser, SYSDATE
+             )`,
+            {
+              prodCode: cleanProdCode,
+              fundCode: f.FUND_CODE.trim().toUpperCase(),
+              defPct: Number(f.DEFAULT_ALLOC_PCT || 0),
+              minPct: Number(f.MIN_ALLOC_PCT ?? 0),
+              maxPct: Number(f.MAX_ALLOC_PCT ?? 100),
+              fmcOvr: f.FMC_OVERRIDE_PCT ?? null,
+              appUser: username
+            },
+            { autoCommit: false }
+          );
+        }
+      }
+
+      // Insert VUL Charge Tiers if provided
+      if (input.vulChargeTiers && input.vulChargeTiers.length > 0) {
+        const cleanProdCode = input.PROD_CODE.trim().toUpperCase();
+        for (const t of input.vulChargeTiers) {
+          await connection.execute(
+            `INSERT INTO MTBL_VUL_CHARGE_TIER (
+               VCT_ID, PROD_CODE, POLICY_YEAR_FROM, POLICY_YEAR_TO,
+               ALLOC_CHARGE_PCT, SURRENDER_CHARGE_PCT, IS_ACTIVE, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_VUL_CHARGE_TIER_ID.NEXTVAL, :prodCode, :yrFm, :yrTo,
+               :allocPct, :surrPct, 'Y', :appUser, SYSDATE
+             )`,
+            {
+              prodCode: cleanProdCode,
+              yrFm: Number(t.POLICY_YEAR_FROM || 1),
+              yrTo: Number(t.POLICY_YEAR_TO || 1),
+              allocPct: Number(t.ALLOC_CHARGE_PCT || 0),
+              surrPct: Number(t.SURRENDER_CHARGE_PCT || 0),
+              appUser: username
             },
             { autoCommit: false }
           );
@@ -384,11 +526,24 @@ export const productRepository = {
           PROD_MAT_YN = :prodMatYn,
           PROD_WITHDRAW_YN = :prodWithdrawYn,
           PROD_BONUS_CALC_MTHD = :prodBonusCalcMthd,
+          PROD_FUND_LINKED_YN = :prodFundLinkedYn,
+          PROD_ESCALATION_YN = :prodEscalationYn,
+          PROD_ESCALATION_RATE = :prodEscalationRate,
+          PROD_ESCALATION_TYPE = :prodEscalationType,
+          PROD_ESCALATION_MAX_YRS = :prodEscalationMaxYrs,
+          PROD_ALLOC_CHARGE_PCT = :prodAllocChargePct,
+          PROD_ADMIN_FEE_MONTHLY = :prodAdminFeeMonthly,
+          PROD_FMC_PCT = :prodFmcPct,
+          PROD_MORTALITY_FACTOR = :prodMortalityFactor,
+          PROD_DEATH_BENEFIT_OPT = :prodDeathBenefitOpt,
+          PROD_PROJ_LOW_RATE = :prodProjLowRate,
+          PROD_PROJ_HIGH_RATE = :prodProjHighRate,
           PROD_MODIFIED_BY = :prodModifiedBy,
           PROD_MODIFIED_ON = SYSDATE
         WHERE PROD_CODE = :prodCode
       `;
 
+      const isVul = String(input.PROD_TYPE || '').toUpperCase() === 'VUL';
       const prodBinds: Record<string, any> = {
         prodCode,
         prodName: input.PROD_NAME.trim(),
@@ -410,6 +565,18 @@ export const productRepository = {
         prodMatYn: input.PROD_MAT_YN || 'N',
         prodWithdrawYn: input.PROD_WITHDRAW_YN || 'N',
         prodBonusCalcMthd: (input as any).PROD_BONUS_CALC_MTHD || 'MONTHLY',
+        prodFundLinkedYn: input.PROD_FUND_LINKED_YN || (isVul ? 'Y' : 'N'),
+        prodEscalationYn: input.PROD_ESCALATION_YN || (isVul ? 'Y' : 'N'),
+        prodEscalationRate: input.PROD_ESCALATION_RATE ?? (isVul ? 5 : 0),
+        prodEscalationType: input.PROD_ESCALATION_TYPE || 'COMPOUND',
+        prodEscalationMaxYrs: input.PROD_ESCALATION_MAX_YRS ?? null,
+        prodAllocChargePct: input.PROD_ALLOC_CHARGE_PCT ?? 5,
+        prodAdminFeeMonthly: input.PROD_ADMIN_FEE_MONTHLY ?? 100,
+        prodFmcPct: input.PROD_FMC_PCT ?? 1.35,
+        prodMortalityFactor: input.PROD_MORTALITY_FACTOR ?? 1,
+        prodDeathBenefitOpt: input.PROD_DEATH_BENEFIT_OPT || 'OPTION_B',
+        prodProjLowRate: input.PROD_PROJ_LOW_RATE ?? 4,
+        prodProjHighRate: input.PROD_PROJ_HIGH_RATE ?? 8,
         prodModifiedBy: username
       };
 
@@ -471,6 +638,66 @@ export const productRepository = {
         }
       }
 
+      // Sync VUL Linked Funds if provided
+      if (input.vulFunds !== undefined) {
+        await connection.execute(
+          `DELETE FROM MTBL_VUL_PROD_FUND WHERE UPPER(PROD_CODE) = UPPER(:prodCode)`,
+          { prodCode },
+          { autoCommit: false }
+        );
+        for (const f of input.vulFunds) {
+          if (!f.FUND_CODE) continue;
+          await connection.execute(
+            `INSERT INTO MTBL_VUL_PROD_FUND (
+               VPF_ID, PROD_CODE, FUND_CODE, DEFAULT_ALLOC_PCT, MIN_ALLOC_PCT, MAX_ALLOC_PCT,
+               FMC_OVERRIDE_PCT, IS_ACTIVE, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_VUL_PROD_FUND_ID.NEXTVAL, :prodCode, :fundCode, :defPct, :minPct, :maxPct,
+               :fmcOvr, 'Y', :appUser, SYSDATE
+             )`,
+            {
+              prodCode,
+              fundCode: f.FUND_CODE.trim().toUpperCase(),
+              defPct: Number(f.DEFAULT_ALLOC_PCT || 0),
+              minPct: Number(f.MIN_ALLOC_PCT ?? 0),
+              maxPct: Number(f.MAX_ALLOC_PCT ?? 100),
+              fmcOvr: f.FMC_OVERRIDE_PCT ?? null,
+              appUser: username
+            },
+            { autoCommit: false }
+          );
+        }
+      }
+
+      // Sync VUL Charge Tiers if provided
+      if (input.vulChargeTiers !== undefined) {
+        await connection.execute(
+          `DELETE FROM MTBL_VUL_CHARGE_TIER WHERE UPPER(PROD_CODE) = UPPER(:prodCode)`,
+          { prodCode },
+          { autoCommit: false }
+        );
+        for (const t of input.vulChargeTiers) {
+          await connection.execute(
+            `INSERT INTO MTBL_VUL_CHARGE_TIER (
+               VCT_ID, PROD_CODE, POLICY_YEAR_FROM, POLICY_YEAR_TO,
+               ALLOC_CHARGE_PCT, SURRENDER_CHARGE_PCT, IS_ACTIVE, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_VUL_CHARGE_TIER_ID.NEXTVAL, :prodCode, :yrFm, :yrTo,
+               :allocPct, :surrPct, 'Y', :appUser, SYSDATE
+             )`,
+            {
+              prodCode,
+              yrFm: Number(t.POLICY_YEAR_FROM || 1),
+              yrTo: Number(t.POLICY_YEAR_TO || 1),
+              allocPct: Number(t.ALLOC_CHARGE_PCT || 0),
+              surrPct: Number(t.SURRENDER_CHARGE_PCT || 0),
+              appUser: username
+            },
+            { autoCommit: false }
+          );
+        }
+      }
+
       await connection.commit();
     } catch (err) {
       if (connection) {
@@ -488,6 +715,27 @@ export const productRepository = {
       throw new Error('Failed to retrieve updated product');
     }
     return updated;
+  },
+
+  /**
+   * List active investment funds from T_ULIP_FUND_MASTER for VUL product configuration
+   */
+  async getAvailableVulFunds(): Promise<VulFundMasterItem[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const res = await connection.execute<VulFundMasterItem>(
+        `SELECT FUND_ID, FUND_CODE, FUND_NAME, RISK_PROFILE, ASSET_CLASS, NAV_PRICE, YTD_RETURN_PCT
+           FROM T_ULIP_FUND_MASTER
+          WHERE IS_ACTIVE = 'Y'
+          ORDER BY FUND_ID ASC`,
+        {},
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      return res.rows || [];
+    } finally {
+      await releaseConnection(connection);
+    }
   },
 
   /**

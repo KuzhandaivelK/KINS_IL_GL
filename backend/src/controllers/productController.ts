@@ -11,6 +11,21 @@ const prodCoverSchema = z.object({
   MPC_PREM_PAY_YRS: z.number().nullable().optional()
 });
 
+const vulFundSchema = z.object({
+  FUND_CODE: z.string().min(1).max(30),
+  DEFAULT_ALLOC_PCT: z.number().min(0).max(100),
+  MIN_ALLOC_PCT: z.number().min(0).max(100).nullable().optional().default(0),
+  MAX_ALLOC_PCT: z.number().min(0).max(100).nullable().optional().default(100),
+  FMC_OVERRIDE_PCT: z.number().min(0).max(10).nullable().optional()
+});
+
+const vulChargeTierSchema = z.object({
+  POLICY_YEAR_FROM: z.number().int().min(1),
+  POLICY_YEAR_TO: z.number().int().min(1),
+  ALLOC_CHARGE_PCT: z.number().min(0).max(100),
+  SURRENDER_CHARGE_PCT: z.number().min(0).max(100)
+});
+
 const createProductSchema = z.object({
   PROD_CODE: z.string().min(1, 'Product Code is required').max(20),
   PROD_NAME: z.string().min(1, 'Product Name is required').max(200),
@@ -35,7 +50,21 @@ const createProductSchema = z.object({
   PROD_WITHDRAW_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_LOB: z.enum(['IL', 'GL', 'BOTH']).optional().default('IL'),
   PROD_BONUS_CALC_MTHD: z.enum(['MONTHLY', 'DAILY']).optional().default('MONTHLY'),
-  covers: z.array(prodCoverSchema).optional().default([])
+  PROD_FUND_LINKED_YN: z.enum(['Y', 'N']).optional().default('N'),
+  PROD_ESCALATION_YN: z.enum(['Y', 'N']).optional().default('N'),
+  PROD_ESCALATION_RATE: z.number().min(0).max(50).nullable().optional().default(0),
+  PROD_ESCALATION_TYPE: z.enum(['COMPOUND', 'SIMPLE']).optional().default('COMPOUND'),
+  PROD_ESCALATION_MAX_YRS: z.number().int().min(1).max(50).nullable().optional(),
+  PROD_ALLOC_CHARGE_PCT: z.number().min(0).max(50).nullable().optional().default(5),
+  PROD_ADMIN_FEE_MONTHLY: z.number().min(0).nullable().optional().default(100),
+  PROD_FMC_PCT: z.number().min(0).max(10).nullable().optional().default(1.35),
+  PROD_MORTALITY_FACTOR: z.number().min(0.1).max(10).nullable().optional().default(1),
+  PROD_DEATH_BENEFIT_OPT: z.enum(['OPTION_A', 'OPTION_B']).optional().default('OPTION_A'),
+  PROD_PROJ_LOW_RATE: z.number().min(0).max(30).nullable().optional().default(4),
+  PROD_PROJ_HIGH_RATE: z.number().min(0).max(30).nullable().optional().default(8),
+  covers: z.array(prodCoverSchema).optional().default([]),
+  vulFunds: z.array(vulFundSchema).optional().default([]),
+  vulChargeTiers: z.array(vulChargeTierSchema).optional().default([])
 });
 
 const updateProductSchema = z.object({
@@ -61,10 +90,37 @@ const updateProductSchema = z.object({
   PROD_WITHDRAW_YN: z.enum(['Y', 'N']).optional().default('N'),
   PROD_LOB: z.enum(['IL', 'GL', 'BOTH']).optional(),
   PROD_BONUS_CALC_MTHD: z.enum(['MONTHLY', 'DAILY']).optional().default('MONTHLY'),
-  covers: z.array(prodCoverSchema).optional()
+  PROD_FUND_LINKED_YN: z.enum(['Y', 'N']).optional(),
+  PROD_ESCALATION_YN: z.enum(['Y', 'N']).optional(),
+  PROD_ESCALATION_RATE: z.number().min(0).max(50).nullable().optional(),
+  PROD_ESCALATION_TYPE: z.enum(['COMPOUND', 'SIMPLE']).optional(),
+  PROD_ESCALATION_MAX_YRS: z.number().int().min(1).max(50).nullable().optional(),
+  PROD_ALLOC_CHARGE_PCT: z.number().min(0).max(50).nullable().optional(),
+  PROD_ADMIN_FEE_MONTHLY: z.number().min(0).nullable().optional(),
+  PROD_FMC_PCT: z.number().min(0).max(10).nullable().optional(),
+  PROD_MORTALITY_FACTOR: z.number().min(0.1).max(10).nullable().optional(),
+  PROD_DEATH_BENEFIT_OPT: z.enum(['OPTION_A', 'OPTION_B']).optional(),
+  PROD_PROJ_LOW_RATE: z.number().min(0).max(30).nullable().optional(),
+  PROD_PROJ_HIGH_RATE: z.number().min(0).max(30).nullable().optional(),
+  covers: z.array(prodCoverSchema).optional(),
+  vulFunds: z.array(vulFundSchema).optional(),
+  vulChargeTiers: z.array(vulChargeTierSchema).optional()
 });
 
 export const productController = {
+  /**
+   * GET /api/products/vul/funds
+   */
+  async getAvailableVulFunds(_req: Request, res: Response): Promise<void> {
+    try {
+      const funds = await productRepository.getAvailableVulFunds();
+      res.json({ success: true, funds });
+    } catch (error: any) {
+      console.error('Error in getAvailableVulFunds:', error);
+      res.status(500).json({ success: false, message: 'Failed to retrieve investment funds', error: error.message });
+    }
+  },
+
   /**
    * GET /api/products
    */

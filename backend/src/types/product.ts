@@ -15,6 +15,43 @@ export interface ProdCoverRecord {
   COVER_TYPE?: string | null;
 }
 
+export interface VulFundMasterItem {
+  FUND_ID: number;
+  FUND_CODE: string;
+  FUND_NAME: string;
+  RISK_PROFILE: string;
+  ASSET_CLASS: string;
+  NAV_PRICE: number;
+  YTD_RETURN_PCT?: number | null;
+}
+
+export interface VulProdFundRecord {
+  VPF_ID?: number;
+  PROD_CODE?: string;
+  FUND_CODE: string;
+  DEFAULT_ALLOC_PCT: number;
+  MIN_ALLOC_PCT?: number | null;
+  MAX_ALLOC_PCT?: number | null;
+  FMC_OVERRIDE_PCT?: number | null;
+  IS_ACTIVE?: string;
+  // Joined from T_ULIP_FUND_MASTER
+  FUND_NAME?: string | null;
+  RISK_PROFILE?: string | null;
+  ASSET_CLASS?: string | null;
+  NAV_PRICE?: number | null;
+  YTD_RETURN_PCT?: number | null;
+}
+
+export interface VulChargeTierRecord {
+  VCT_ID?: number;
+  PROD_CODE?: string;
+  POLICY_YEAR_FROM: number;
+  POLICY_YEAR_TO: number;
+  ALLOC_CHARGE_PCT: number;
+  SURRENDER_CHARGE_PCT: number;
+  IS_ACTIVE?: string;
+}
+
 export interface ProductRecord {
   PROD_CODE: string;
   PROD_NAME: string | null;
@@ -38,6 +75,19 @@ export interface ProductRecord {
   PROD_MAT_YN: string | null;
   PROD_WITHDRAW_YN: string | null;
   PROD_LOB?: string | null;
+  PROD_BONUS_CALC_MTHD?: 'MONTHLY' | 'DAILY' | string | null;
+  PROD_FUND_LINKED_YN?: string | null;
+  PROD_ESCALATION_YN?: string | null;
+  PROD_ESCALATION_RATE?: number | null;
+  PROD_ESCALATION_TYPE?: string | null;
+  PROD_ESCALATION_MAX_YRS?: number | null;
+  PROD_ALLOC_CHARGE_PCT?: number | null;
+  PROD_ADMIN_FEE_MONTHLY?: number | null;
+  PROD_FMC_PCT?: number | null;
+  PROD_MORTALITY_FACTOR?: number | null;
+  PROD_DEATH_BENEFIT_OPT?: string | null;
+  PROD_PROJ_LOW_RATE?: number | null;
+  PROD_PROJ_HIGH_RATE?: number | null;
   PROD_CREATED_BY?: string | null;
   PROD_CREATED_ON?: Date | string | null;
   PROD_MODIFIED_BY?: string | null;
@@ -78,7 +128,22 @@ export interface CreateProductInput {
   PROD_MAT_YN?: string;
   PROD_WITHDRAW_YN?: string;
   PROD_LOB?: 'IL' | 'GL' | 'BOTH' | string;
+  PROD_BONUS_CALC_MTHD?: 'MONTHLY' | 'DAILY';
+  PROD_FUND_LINKED_YN?: 'Y' | 'N';
+  PROD_ESCALATION_YN?: 'Y' | 'N';
+  PROD_ESCALATION_RATE?: number | null;
+  PROD_ESCALATION_TYPE?: 'COMPOUND' | 'SIMPLE' | string;
+  PROD_ESCALATION_MAX_YRS?: number | null;
+  PROD_ALLOC_CHARGE_PCT?: number | null;
+  PROD_ADMIN_FEE_MONTHLY?: number | null;
+  PROD_FMC_PCT?: number | null;
+  PROD_MORTALITY_FACTOR?: number | null;
+  PROD_DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B' | string;
+  PROD_PROJ_LOW_RATE?: number | null;
+  PROD_PROJ_HIGH_RATE?: number | null;
   covers?: ProdCoverInput[];
+  vulFunds?: VulProdFundRecord[];
+  vulChargeTiers?: VulChargeTierRecord[];
 }
 
 export interface UpdateProductInput {
@@ -103,9 +168,26 @@ export interface UpdateProductInput {
   PROD_MAT_YN?: string;
   PROD_WITHDRAW_YN?: string;
   PROD_LOB?: 'IL' | 'GL' | 'BOTH' | string;
+  PROD_BONUS_CALC_MTHD?: 'MONTHLY' | 'DAILY';
+  PROD_FUND_LINKED_YN?: 'Y' | 'N';
+  PROD_ESCALATION_YN?: 'Y' | 'N';
+  PROD_ESCALATION_RATE?: number | null;
+  PROD_ESCALATION_TYPE?: 'COMPOUND' | 'SIMPLE' | string;
+  PROD_ESCALATION_MAX_YRS?: number | null;
+  PROD_ALLOC_CHARGE_PCT?: number | null;
+  PROD_ADMIN_FEE_MONTHLY?: number | null;
+  PROD_FMC_PCT?: number | null;
+  PROD_MORTALITY_FACTOR?: number | null;
+  PROD_DEATH_BENEFIT_OPT?: 'OPTION_A' | 'OPTION_B' | string;
+  PROD_PROJ_LOW_RATE?: number | null;
+  PROD_PROJ_HIGH_RATE?: number | null;
   covers?: ProdCoverInput[];
+  vulFunds?: VulProdFundRecord[];
+  vulChargeTiers?: VulChargeTierRecord[];
 }
 
 export interface ProductWithCovers extends ProductRecord {
   covers: ProdCoverRecord[];
+  vulFunds?: VulProdFundRecord[];
+  vulChargeTiers?: VulChargeTierRecord[];
 }

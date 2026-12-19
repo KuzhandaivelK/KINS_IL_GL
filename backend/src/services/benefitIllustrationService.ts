@@ -359,3 +359,409 @@ export async function generateEndowmentIllustrationPdf(
     doc.end();
   });
 }
+
+// ============================================================================
+// VARIABLE UNIVERSAL LIFE (VUL) BENEFIT ILLUSTRATION (Escalation + Fund-Linked)
+// ============================================================================
+
+export interface VulFundAllocationInput {
+  fundCode: string;
+  fundName?: string;
+  riskProfile?: string;
+  allocPct: number;
+}
+
+export interface VulBenefitIllustrationInput {
+  prospectName?: string;
+  prodCode: string;
+  age: number;
+  gender?: string;
+  term: number;
+  sumAssured: number;
+  initialPremium?: number;
+  escalationRate?: number;
+  escalationType?: 'COMPOUND' | 'SIMPLE' | string;
+  escalationMaxYears?: number;
+  deathBenefitOption?: 'OPTION_A' | 'OPTION_B' | string;
+  lowRate?: number;
+  highRate?: number;
+  fundAllocations?: VulFundAllocationInput[];
+}
+
+export interface VulBenefitIllustrationRow {
+  policyYear: number;
+  attainedAge: number;
+  yearlyPremium: number;
+  cumulativePremium: number;
+  allocChargePct: number;
+  allocChargeAmt: number;
+  netInvestedPrem: number;
+  adminFee: number;
+  mortalityChargeLow: number;
+  mortalityChargeHigh: number;
+  fmcLow: number;
+  fmcHigh: number;
+  surrenderChargePct: number;
+  fundValueLow: number;
+  surrenderValueLow: number;
+  deathBenefitLow: number;
+  fundValueHigh: number;
+  surrenderValueHigh: number;
+  deathBenefitHigh: number;
+  maturityValueLow: number;
+  maturityValueHigh: number;
+}
+
+export interface VulBenefitIllustration {
+  prospectName: string;
+  prodCode: string;
+  prodName: string;
+  entryAge: number;
+  gender: string;
+  policyTerm: number;
+  sumAssured: number;
+  initialAnnualPremium: number;
+  escalationRate: number;
+  escalationType: string;
+  deathBenefitOption: string;
+  lowReturnRate: number;
+  highReturnRate: number;
+  totalProjectedPremium: number;
+  maturityValueLow: number;
+  maturityValueHigh: number;
+  generatedAt: string;
+  fundAllocations: VulFundAllocationInput[];
+  rows: VulBenefitIllustrationRow[];
+}
+
+/**
+ * Builds year-by-year Variable Universal Life (VUL) Benefit Illustration
+ * with Escalation Premium Logic & Dual-Rate Fund Projections via PKG_VUL_ILLUSTRATION.SP_BUILD_VUL_BI
+ */
+export async function buildVulBenefitIllustration(
+  input: VulBenefitIllustrationInput
+): Promise<VulBenefitIllustration> {
+  let connection: oracledb.Connection | null = null;
+  try {
+    connection = await getConnection();
+    const prodCode = String(input.prodCode || '').trim().toUpperCase();
+
+    const res = await connection.execute<{
+      outProdName: string;
+      outInitPrem: number;
+      outEscRate: number;
+      outEscType: string;
+      outDeathOpt: string;
+      outLowRate: number;
+      outHighRate: number;
+      outTotalPrem: number;
+      outMatLow: number;
+      outMatHigh: number;
+      cursor: oracledb.ResultSet<any>;
+    }>(
+      `BEGIN
+         PKG_VUL_ILLUSTRATION.SP_BUILD_VUL_BI(
+           P_PROD_CODE           => :prodCode,
+           P_AGE                 => :age,
+           P_GENDER              => :gender,
+           P_TERM                => :term,
+           P_SUM_ASSURED         => :sumAssured,
+           P_INITIAL_PREMIUM     => :initPrem,
+           P_ESCALATION_RATE     => :escRate,
+           P_ESCALATION_TYPE     => :escType,
+           P_ESCALATION_MAX_YRS  => :escMaxYrs,
+           P_DEATH_BENEFIT_OPT   => :deathOpt,
+           P_LOW_RATE            => :lowRate,
+           P_HIGH_RATE           => :highRate,
+           P_OUT_PROD_NAME       => :outProdName,
+           P_OUT_INITIAL_PREM    => :outInitPrem,
+           P_OUT_ESCALATION_RATE => :outEscRate,
+           P_OUT_ESCALATION_TYPE => :outEscType,
+           P_OUT_DEATH_OPT       => :outDeathOpt,
+           P_OUT_LOW_RATE        => :outLowRate,
+           P_OUT_HIGH_RATE       => :outHighRate,
+           P_OUT_TOTAL_PREM      => :outTotalPrem,
+           P_OUT_MATURITY_LOW    => :outMatLow,
+           P_OUT_MATURITY_HIGH   => :outMatHigh,
+           P_CURSOR              => :cursor
+         );
+       END;`,
+      {
+        prodCode,
+        age: Number(input.age || 30),
+        gender: String(input.gender || 'M').trim().toUpperCase(),
+        term: Number(input.term || 15),
+        sumAssured: Number(input.sumAssured || 0),
+        initPrem: input.initialPremium && Number(input.initialPremium) > 0 ? Number(input.initialPremium) : null,
+        escRate: input.escalationRate !== undefined && input.escalationRate !== null ? Number(input.escalationRate) : null,
+        escType: input.escalationType ? String(input.escalationType).toUpperCase() : null,
+        escMaxYrs: input.escalationMaxYears && Number(input.escalationMaxYears) > 0 ? Number(input.escalationMaxYears) : null,
+        deathOpt: input.deathBenefitOption ? String(input.deathBenefitOption).toUpperCase() : null,
+        lowRate: input.lowRate !== undefined && input.lowRate !== null ? Number(input.lowRate) : null,
+        highRate: input.highRate !== undefined && input.highRate !== null ? Number(input.highRate) : null,
+        outProdName: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 200 },
+        outInitPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outEscRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outEscType: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
+        outDeathOpt: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
+        outLowRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outHighRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outTotalPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outMatLow: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outMatHigh: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        cursor: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR }
+      },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    );
+
+    const rs = res.outBinds!.cursor;
+    const rawRows: any[] = [];
+    try {
+      let chunk: any[];
+      while ((chunk = await rs.getRows(100)) && chunk.length > 0) {
+        rawRows.push(...chunk);
+      }
+    } finally {
+      await rs.close();
+    }
+
+    // Load linked product fund allocations if caller did not supply custom mix
+    let fundAllocations: VulFundAllocationInput[] = input.fundAllocations || [];
+    if (fundAllocations.length === 0) {
+      const fRes = await connection.execute<any>(
+        `SELECT f.FUND_CODE, f.DEFAULT_ALLOC_PCT, m.FUND_NAME, m.RISK_PROFILE
+           FROM MTBL_VUL_PROD_FUND f
+           LEFT JOIN T_ULIP_FUND_MASTER m ON UPPER(m.FUND_CODE) = UPPER(f.FUND_CODE)
+          WHERE UPPER(f.PROD_CODE) = UPPER(:prodCode) AND f.IS_ACTIVE = 'Y'
+          ORDER BY f.DEFAULT_ALLOC_PCT DESC`,
+        { prodCode },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      fundAllocations = (fRes.rows || []).map((r: any) => ({
+        fundCode: r.FUND_CODE,
+        fundName: r.FUND_NAME || r.FUND_CODE,
+        riskProfile: r.RISK_PROFILE || 'MODERATE',
+        allocPct: Number(r.DEFAULT_ALLOC_PCT || 0)
+      }));
+    }
+
+    const rows: VulBenefitIllustrationRow[] = rawRows.map((r) => ({
+      policyYear: Number(r.POLICY_YEAR),
+      attainedAge: Number(r.ATTAINED_AGE),
+      yearlyPremium: Number(r.YEARLY_PREMIUM || 0),
+      cumulativePremium: Number(r.CUMULATIVE_PREMIUM || 0),
+      allocChargePct: Number(r.ALLOC_CHARGE_PCT || 0),
+      allocChargeAmt: Number(r.ALLOC_CHARGE_AMT || 0),
+      netInvestedPrem: Number(r.NET_INVESTED_PREM || 0),
+      adminFee: Number(r.ADMIN_FEE || 0),
+      mortalityChargeLow: Number(r.MORTALITY_CHARGE_LOW || 0),
+      mortalityChargeHigh: Number(r.MORTALITY_CHARGE_HIGH || 0),
+      fmcLow: Number(r.FMC_LOW || 0),
+      fmcHigh: Number(r.FMC_HIGH || 0),
+      surrenderChargePct: Number(r.SURRENDER_CHARGE_PCT || 0),
+      fundValueLow: Number(r.FUND_VALUE_LOW || 0),
+      surrenderValueLow: Number(r.SURRENDER_VALUE_LOW || 0),
+      deathBenefitLow: Number(r.DEATH_BENEFIT_LOW || 0),
+      fundValueHigh: Number(r.FUND_VALUE_HIGH || 0),
+      surrenderValueHigh: Number(r.SURRENDER_VALUE_HIGH || 0),
+      deathBenefitHigh: Number(r.DEATH_BENEFIT_HIGH || 0),
+      maturityValueLow: Number(r.MATURITY_VALUE_LOW || 0),
+      maturityValueHigh: Number(r.MATURITY_VALUE_HIGH || 0)
+    }));
+
+    return {
+      prospectName: String(input.prospectName || 'Valued Prospect').trim(),
+      prodCode,
+      prodName: res.outBinds!.outProdName || prodCode,
+      entryAge: Number(input.age || 30),
+      gender: String(input.gender || 'M').toUpperCase(),
+      policyTerm: Number(input.term || rows.length || 15),
+      sumAssured: Number(input.sumAssured || 0),
+      initialAnnualPremium: Number(res.outBinds!.outInitPrem || 0),
+      escalationRate: Number(res.outBinds!.outEscRate || 0),
+      escalationType: res.outBinds!.outEscType || 'COMPOUND',
+      deathBenefitOption: res.outBinds!.outDeathOpt || 'OPTION_B',
+      lowReturnRate: Number(res.outBinds!.outLowRate || 4),
+      highReturnRate: Number(res.outBinds!.outHighRate || 8),
+      totalProjectedPremium: Number(res.outBinds!.outTotalPrem || 0),
+      maturityValueLow: Number(res.outBinds!.outMatLow || 0),
+      maturityValueHigh: Number(res.outBinds!.outMatHigh || 0),
+      generatedAt: new Date().toISOString().slice(0, 10),
+      fundAllocations,
+      rows
+    };
+  } finally {
+    await releaseConnection(connection);
+  }
+}
+
+/**
+ * Generates a landscape PDF for the Variable Universal Life (VUL) Benefit Illustration
+ */
+export async function generateVulIllustrationPdf(bi: VulBenefitIllustration): Promise<Buffer> {
+  const cur = await getSystemCurrency();
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 28, bufferPages: true });
+    const chunks: Buffer[] = [];
+    doc.on('data', (c: Buffer) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const pageWidth = doc.page.width - 56;
+    const leftX = 28;
+    let y = 26;
+
+    // 1. Header Banner
+    doc.roundedRect(leftX, y, pageWidth, 56, 6).fill('#0f172a');
+    doc
+      .fillColor('#ffffff')
+      .font('Helvetica-Bold')
+      .fontSize(14)
+      .text('KINSURE LIFE — VARIABLE UNIVERSAL LIFE (VUL) BENEFIT ILLUSTRATION', leftX + 14, y + 12, { width: pageWidth - 180 });
+    doc
+      .fillColor('#94a3b8')
+      .font('Helvetica')
+      .fontSize(8.5)
+      .text(
+        `Fund-Linked Escalation Premium Projection  |  ${bi.prodCode} - ${bi.prodName}  |  Currency: ${cur}`,
+        leftX + 14,
+        y + 33
+      );
+    doc
+      .fillColor('#38bdf8')
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .text(`Generated: ${bi.generatedAt}`, leftX + pageWidth - 140, y + 14, { width: 126, align: 'right' });
+
+    y += 66;
+
+    // 2. Policy & Escalation Parameters Bar
+    doc.roundedRect(leftX, y, pageWidth, 42, 5).fill('#f8fafc').strokeColor('#cbd5e1').lineWidth(0.75).stroke();
+    const metaItems = [
+      `Prospect: ${bi.prospectName}`,
+      `Age / Gender: ${bi.entryAge} yrs / ${bi.gender}`,
+      `Term: ${bi.policyTerm} yrs`,
+      `Sum Assured: ${cur} ${fmtMoney(bi.sumAssured)}`,
+      `Yr-1 Premium: ${cur} ${fmtMoney(bi.initialAnnualPremium)}`,
+      `Escalation: ${bi.escalationRate}% (${bi.escalationType})`,
+      `Death Benefit: ${bi.deathBenefitOption === 'OPTION_B' ? 'Option B (SA + FV)' : 'Option A (Max SA, FV)'}`
+    ];
+    doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8).text(metaItems.slice(0, 4).join('   |   '), leftX + 10, y + 9, { width: pageWidth - 20 });
+    doc.fillColor('#334155').font('Helvetica').fontSize(8).text(metaItems.slice(4).join('   |   '), leftX + 10, y + 24, { width: pageWidth - 20 });
+
+    y += 50;
+
+    // 3. Fund Allocation Strip
+    if (bi.fundAllocations.length > 0) {
+      const fundText = bi.fundAllocations
+        .map((f) => `${f.fundName || f.fundCode} (${f.fundCode}): ${f.allocPct}%`)
+        .join('   •   ');
+      doc.fillColor('#0f766e').font('Helvetica-Bold').fontSize(7.8).text(`Linked Investment Fund Mix:  ${fundText}`, leftX + 2, y);
+      y += 14;
+    }
+
+    // 4. Tabular Year-by-Year Schedule
+    const cols: Array<{ label: string; width: number; align: 'left' | 'right' | 'center' }> = [
+      { label: 'Yr', width: 26, align: 'center' },
+      { label: 'Age', width: 28, align: 'center' },
+      { label: `Escalated Prem\n(${cur})`, width: 72, align: 'right' },
+      { label: `Cum. Prem\n(${cur})`, width: 76, align: 'right' },
+      { label: `Total Charges\n(${cur})`, width: 68, align: 'right' },
+      { label: `Net Invested\n(${cur})`, width: 72, align: 'right' },
+      { label: `Fund Val @${bi.lowReturnRate}%\n(${cur})`, width: 74, align: 'right' },
+      { label: `Surrender @${bi.lowReturnRate}%\n(${cur})`, width: 74, align: 'right' },
+      { label: `Death Ben @${bi.lowReturnRate}%\n(${cur})`, width: 76, align: 'right' },
+      { label: `Fund Val @${bi.highReturnRate}%\n(${cur})`, width: 74, align: 'right' },
+      { label: `Surrender @${bi.highReturnRate}%\n(${cur})`, width: 72, align: 'right' },
+      { label: `Death Ben @${bi.highReturnRate}%\n(${cur})`, width: 74, align: 'right' }
+    ];
+
+    const drawHeader = (hy: number) => {
+      doc.rect(leftX, hy, pageWidth, 24).fill('#1e293b');
+      let cx = leftX;
+      cols.forEach((c) => {
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(6.6).text(c.label, cx + 2, hy + 4, { width: c.width - 4, align: c.align });
+        cx += c.width;
+      });
+      return hy + 24;
+    };
+
+    y = drawHeader(y);
+    const rowH = 16;
+
+    bi.rows.forEach((r, idx) => {
+      if (y + rowH > doc.page.height - 46) {
+        doc.addPage();
+        y = drawHeader(28);
+      }
+      const isMat = r.policyYear === bi.policyTerm;
+      const bg = isMat ? '#ecfdf5' : idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+      doc.rect(leftX, y, pageWidth, rowH).fill(bg).strokeColor('#e2e8f0').lineWidth(0.35).stroke();
+
+      const totalCharges = r.allocChargeAmt + r.adminFee + r.mortalityChargeLow + r.fmcLow;
+      const vals = [
+        String(r.policyYear),
+        String(r.attainedAge),
+        fmtMoney(r.yearlyPremium),
+        fmtMoney(r.cumulativePremium),
+        fmtMoney(totalCharges),
+        fmtMoney(r.netInvestedPrem),
+        fmtMoney(r.fundValueLow),
+        fmtMoney(r.surrenderValueLow),
+        fmtMoney(r.deathBenefitLow),
+        fmtMoney(r.fundValueHigh),
+        fmtMoney(r.surrenderValueHigh),
+        fmtMoney(r.deathBenefitHigh)
+      ];
+
+      let cx = leftX;
+      cols.forEach((c, ci) => {
+        doc
+          .fillColor(isMat && (ci === 6 || ci === 9) ? '#047857' : '#1e293b')
+          .font(isMat ? 'Helvetica-Bold' : 'Helvetica')
+          .fontSize(6.8)
+          .text(vals[ci], cx + 2, y + 4.5, { width: c.width - 4, align: c.align });
+        cx += c.width;
+      });
+      y += rowH;
+    });
+
+    y += 10;
+    if (y + 34 > doc.page.height - 34) {
+      doc.addPage();
+      y = 28;
+    }
+    doc
+      .fillColor('#475569')
+      .font('Helvetica')
+      .fontSize(7)
+      .text(
+        `Notes: 1) Escalation Premium increases annually at ${bi.escalationRate}% (${bi.escalationType}) from Year 1 initial premium. ` +
+          `2) Projected investment returns of ${bi.lowReturnRate}% (Conservative) and ${bi.highReturnRate}% (Optimistic) are non-guaranteed and depend on underlying fund NAV performance. ` +
+          `3) Total Charges include Allocation Charge, Policy Admin Fee, Mortality/COI Charge, and Fund Management Charge (FMC). Surrender Value reflects applicable year-wise surrender charges.`,
+        leftX,
+        y,
+        { width: pageWidth, lineGap: 2 }
+      );
+
+    const range = doc.bufferedPageRange();
+    for (let i = 0; i < range.count; i++) {
+      doc.switchToPage(i);
+      const savedBottom = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
+      doc
+        .fillColor('#94a3b8')
+        .font('Helvetica')
+        .fontSize(7)
+        .text(
+          `KINSURE LIFE PLATFORM — Variable Universal Life Benefit Illustration  |  Page ${i + 1} of ${range.count}`,
+          leftX,
+          doc.page.height - 20,
+          { width: pageWidth, align: 'center', lineBreak: false }
+        );
+      doc.page.margins.bottom = savedBottom;
+    }
+
+    doc.end();
+  });
+}

@@ -8,6 +8,7 @@ const router = Router();
 router.use(authMiddleware);
 
 // CRUD endpoints
+router.get('/vul/funds', productController.getAvailableVulFunds);
 router.get('/', productController.getProducts);
 router.get('/:code', productController.getProductByCode);
 router.post('/', productController.createProduct);

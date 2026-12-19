@@ -4,7 +4,9 @@ import { quoteRepository } from '../repositories/quoteRepository';
 import { proposalRepository } from '../repositories/proposalRepository';
 import {
   buildEndowmentBenefitIllustration,
-  generateEndowmentIllustrationPdf
+  generateEndowmentIllustrationPdf,
+  buildVulBenefitIllustration,
+  generateVulIllustrationPdf
 } from '../services/benefitIllustrationService';
 import { PremiumCalculationRequest, PremiumCalculationResponse } from '../types/quote';
 
@@ -429,6 +431,129 @@ export const quoteController = {
       res.status(400).json({
         success: false,
         message: error.message || 'Failed to generate Benefit Illustration PDF'
+      });
+    }
+  },
+
+  /**
+   * POST /api/quotes/vul-benefit-illustration
+   * Builds year-by-year Variable Universal Life (VUL) Benefit Illustration with Escalation Premium & Fund Projections
+   */
+  async getVulBenefitIllustration(req: Request, res: Response): Promise<void> {
+    try {
+      const {
+        PROS_FULL_NAME,
+        PROS_PLAN,
+        PROS_AGE,
+        PROS_GENDER,
+        PROS_TERM,
+        PROS_SUM_ASSURED,
+        INITIAL_PREMIUM,
+        PROS_PREMIUM,
+        ESCALATION_RATE,
+        ESCALATION_TYPE,
+        ESCALATION_MAX_YRS,
+        DEATH_BENEFIT_OPT,
+        LOW_RATE,
+        HIGH_RATE,
+        FUND_ALLOCATIONS
+      } = req.body;
+
+      if (!PROS_PLAN || !PROS_TERM || !PROS_SUM_ASSURED) {
+        res.status(400).json({
+          success: false,
+          message: 'Plan, Policy Term, and Sum Assured are required to generate VUL Benefit Illustration.'
+        });
+        return;
+      }
+
+      const illustration = await buildVulBenefitIllustration({
+        prospectName: PROS_FULL_NAME || 'Valued Prospect',
+        prodCode: String(PROS_PLAN),
+        age: Number(PROS_AGE || 30),
+        gender: String(PROS_GENDER || 'M'),
+        term: Number(PROS_TERM),
+        sumAssured: Number(PROS_SUM_ASSURED),
+        initialPremium: INITIAL_PREMIUM || PROS_PREMIUM ? Number(INITIAL_PREMIUM || PROS_PREMIUM) : undefined,
+        escalationRate: ESCALATION_RATE !== undefined && ESCALATION_RATE !== '' ? Number(ESCALATION_RATE) : undefined,
+        escalationType: ESCALATION_TYPE || undefined,
+        escalationMaxYears: ESCALATION_MAX_YRS ? Number(ESCALATION_MAX_YRS) : undefined,
+        deathBenefitOption: DEATH_BENEFIT_OPT || undefined,
+        lowRate: LOW_RATE !== undefined && LOW_RATE !== '' ? Number(LOW_RATE) : undefined,
+        highRate: HIGH_RATE !== undefined && HIGH_RATE !== '' ? Number(HIGH_RATE) : undefined,
+        fundAllocations: Array.isArray(FUND_ALLOCATIONS) ? FUND_ALLOCATIONS : undefined
+      });
+
+      res.json({ success: true, illustration });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to build VUL Benefit Illustration'
+      });
+    }
+  },
+
+  /**
+   * POST /api/quotes/vul-benefit-illustration/pdf
+   * Streams downloadable PDF for Variable Universal Life (VUL) Benefit Illustration
+   */
+  async downloadVulBenefitIllustrationPdf(req: Request, res: Response): Promise<void> {
+    try {
+      const {
+        PROS_FULL_NAME,
+        PROS_PLAN,
+        PROS_AGE,
+        PROS_GENDER,
+        PROS_TERM,
+        PROS_SUM_ASSURED,
+        INITIAL_PREMIUM,
+        PROS_PREMIUM,
+        ESCALATION_RATE,
+        ESCALATION_TYPE,
+        ESCALATION_MAX_YRS,
+        DEATH_BENEFIT_OPT,
+        LOW_RATE,
+        HIGH_RATE,
+        FUND_ALLOCATIONS
+      } = req.body;
+
+      if (!PROS_PLAN || !PROS_TERM || !PROS_SUM_ASSURED) {
+        res.status(400).json({
+          success: false,
+          message: 'Plan, Policy Term, and Sum Assured are required to download VUL Benefit Illustration PDF.'
+        });
+        return;
+      }
+
+      const illustration = await buildVulBenefitIllustration({
+        prospectName: PROS_FULL_NAME || 'Valued Prospect',
+        prodCode: String(PROS_PLAN),
+        age: Number(PROS_AGE || 30),
+        gender: String(PROS_GENDER || 'M'),
+        term: Number(PROS_TERM),
+        sumAssured: Number(PROS_SUM_ASSURED),
+        initialPremium: INITIAL_PREMIUM || PROS_PREMIUM ? Number(INITIAL_PREMIUM || PROS_PREMIUM) : undefined,
+        escalationRate: ESCALATION_RATE !== undefined && ESCALATION_RATE !== '' ? Number(ESCALATION_RATE) : undefined,
+        escalationType: ESCALATION_TYPE || undefined,
+        escalationMaxYears: ESCALATION_MAX_YRS ? Number(ESCALATION_MAX_YRS) : undefined,
+        deathBenefitOption: DEATH_BENEFIT_OPT || undefined,
+        lowRate: LOW_RATE !== undefined && LOW_RATE !== '' ? Number(LOW_RATE) : undefined,
+        highRate: HIGH_RATE !== undefined && HIGH_RATE !== '' ? Number(HIGH_RATE) : undefined,
+        fundAllocations: Array.isArray(FUND_ALLOCATIONS) ? FUND_ALLOCATIONS : undefined
+      });
+
+      const pdfBuffer = await generateVulIllustrationPdf(illustration);
+      const safePlan = illustration.prodCode.replace(/[^A-Z0-9_-]/gi, '');
+      const fileName = `VUL_Benefit_Illustration_${safePlan}_${illustration.policyTerm}Yr.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      res.status(200).send(pdfBuffer);
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to generate VUL Benefit Illustration PDF'
       });
     }
   }

@@ -2,7 +2,8 @@ import {
   ProductItem,
   ProductDetail,
   ProductFormData,
-  ProductApiResponse
+  ProductApiResponse,
+  VulFundMasterItem
 } from '../types/product';
 
 const API_BASE_URL = '/api/products';
@@ -20,6 +21,19 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 export const productService = {
+  /**
+   * Fetch available investment funds for VUL product configuration
+   */
+  async getAvailableVulFunds(): Promise<{ success: boolean; funds: VulFundMasterItem[] }> {
+    const res = await fetch(`${API_BASE_URL}/vul/funds`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    return { success: !!data.success, funds: data.funds || [] };
+  },
+
   /**
    * Fetch all products with optional filters
    */
@@ -91,6 +105,18 @@ export const productService = {
       PROD_MAT_YN: formData.PROD_MAT_YN || 'N',
       PROD_WITHDRAW_YN: formData.PROD_WITHDRAW_YN || 'N',
       PROD_BONUS_CALC_MTHD: formData.PROD_BONUS_CALC_MTHD || 'MONTHLY',
+      PROD_FUND_LINKED_YN: formData.PROD_FUND_LINKED_YN || (formData.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+      PROD_ESCALATION_YN: formData.PROD_ESCALATION_YN || (formData.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+      PROD_ESCALATION_RATE: formData.PROD_ESCALATION_RATE === '' || formData.PROD_ESCALATION_RATE === undefined ? 0 : Number(formData.PROD_ESCALATION_RATE),
+      PROD_ESCALATION_TYPE: formData.PROD_ESCALATION_TYPE || 'COMPOUND',
+      PROD_ESCALATION_MAX_YRS: formData.PROD_ESCALATION_MAX_YRS === '' || formData.PROD_ESCALATION_MAX_YRS === undefined ? null : Number(formData.PROD_ESCALATION_MAX_YRS),
+      PROD_ALLOC_CHARGE_PCT: formData.PROD_ALLOC_CHARGE_PCT === '' || formData.PROD_ALLOC_CHARGE_PCT === undefined ? 5 : Number(formData.PROD_ALLOC_CHARGE_PCT),
+      PROD_ADMIN_FEE_MONTHLY: formData.PROD_ADMIN_FEE_MONTHLY === '' || formData.PROD_ADMIN_FEE_MONTHLY === undefined ? 100 : Number(formData.PROD_ADMIN_FEE_MONTHLY),
+      PROD_FMC_PCT: formData.PROD_FMC_PCT === '' || formData.PROD_FMC_PCT === undefined ? 1.35 : Number(formData.PROD_FMC_PCT),
+      PROD_MORTALITY_FACTOR: formData.PROD_MORTALITY_FACTOR === '' || formData.PROD_MORTALITY_FACTOR === undefined ? 1 : Number(formData.PROD_MORTALITY_FACTOR),
+      PROD_DEATH_BENEFIT_OPT: formData.PROD_DEATH_BENEFIT_OPT || 'OPTION_B',
+      PROD_PROJ_LOW_RATE: formData.PROD_PROJ_LOW_RATE === '' || formData.PROD_PROJ_LOW_RATE === undefined ? 4 : Number(formData.PROD_PROJ_LOW_RATE),
+      PROD_PROJ_HIGH_RATE: formData.PROD_PROJ_HIGH_RATE === '' || formData.PROD_PROJ_HIGH_RATE === undefined ? 8 : Number(formData.PROD_PROJ_HIGH_RATE),
       covers: formData.covers.map((c) => ({
         MPC_COVER_CODE: c.MPC_COVER_CODE,
         MPC_DEFAULT_YN: c.MPC_DEFAULT_YN,
@@ -98,6 +124,19 @@ export const productService = {
         MPC_MAX_AGE_ON_MAT: c.MPC_MAX_AGE_ON_MAT === null || c.MPC_MAX_AGE_ON_MAT === undefined ? null : Number(c.MPC_MAX_AGE_ON_MAT),
         MPC_PERIOD: c.MPC_PERIOD === null || c.MPC_PERIOD === undefined ? null : Number(c.MPC_PERIOD),
         MPC_PREM_PAY_YRS: c.MPC_PREM_PAY_YRS === null || c.MPC_PREM_PAY_YRS === undefined ? null : Number(c.MPC_PREM_PAY_YRS)
+      })),
+      vulFunds: (formData.vulFunds || []).map((f) => ({
+        FUND_CODE: f.FUND_CODE,
+        DEFAULT_ALLOC_PCT: Number(f.DEFAULT_ALLOC_PCT || 0),
+        MIN_ALLOC_PCT: f.MIN_ALLOC_PCT === null || f.MIN_ALLOC_PCT === undefined ? 0 : Number(f.MIN_ALLOC_PCT),
+        MAX_ALLOC_PCT: f.MAX_ALLOC_PCT === null || f.MAX_ALLOC_PCT === undefined ? 100 : Number(f.MAX_ALLOC_PCT),
+        FMC_OVERRIDE_PCT: f.FMC_OVERRIDE_PCT === null || f.FMC_OVERRIDE_PCT === undefined ? null : Number(f.FMC_OVERRIDE_PCT)
+      })),
+      vulChargeTiers: (formData.vulChargeTiers || []).map((t) => ({
+        POLICY_YEAR_FROM: Number(t.POLICY_YEAR_FROM || 1),
+        POLICY_YEAR_TO: Number(t.POLICY_YEAR_TO || 1),
+        ALLOC_CHARGE_PCT: Number(t.ALLOC_CHARGE_PCT || 0),
+        SURRENDER_CHARGE_PCT: Number(t.SURRENDER_CHARGE_PCT || 0)
       }))
     };
 
@@ -138,6 +177,18 @@ export const productService = {
       PROD_MAT_YN: formData.PROD_MAT_YN || 'N',
       PROD_WITHDRAW_YN: formData.PROD_WITHDRAW_YN || 'N',
       PROD_BONUS_CALC_MTHD: formData.PROD_BONUS_CALC_MTHD || 'MONTHLY',
+      PROD_FUND_LINKED_YN: formData.PROD_FUND_LINKED_YN || (formData.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+      PROD_ESCALATION_YN: formData.PROD_ESCALATION_YN || (formData.PROD_TYPE === 'VUL' ? 'Y' : 'N'),
+      PROD_ESCALATION_RATE: formData.PROD_ESCALATION_RATE === '' || formData.PROD_ESCALATION_RATE === undefined ? 0 : Number(formData.PROD_ESCALATION_RATE),
+      PROD_ESCALATION_TYPE: formData.PROD_ESCALATION_TYPE || 'COMPOUND',
+      PROD_ESCALATION_MAX_YRS: formData.PROD_ESCALATION_MAX_YRS === '' || formData.PROD_ESCALATION_MAX_YRS === undefined ? null : Number(formData.PROD_ESCALATION_MAX_YRS),
+      PROD_ALLOC_CHARGE_PCT: formData.PROD_ALLOC_CHARGE_PCT === '' || formData.PROD_ALLOC_CHARGE_PCT === undefined ? 5 : Number(formData.PROD_ALLOC_CHARGE_PCT),
+      PROD_ADMIN_FEE_MONTHLY: formData.PROD_ADMIN_FEE_MONTHLY === '' || formData.PROD_ADMIN_FEE_MONTHLY === undefined ? 100 : Number(formData.PROD_ADMIN_FEE_MONTHLY),
+      PROD_FMC_PCT: formData.PROD_FMC_PCT === '' || formData.PROD_FMC_PCT === undefined ? 1.35 : Number(formData.PROD_FMC_PCT),
+      PROD_MORTALITY_FACTOR: formData.PROD_MORTALITY_FACTOR === '' || formData.PROD_MORTALITY_FACTOR === undefined ? 1 : Number(formData.PROD_MORTALITY_FACTOR),
+      PROD_DEATH_BENEFIT_OPT: formData.PROD_DEATH_BENEFIT_OPT || 'OPTION_B',
+      PROD_PROJ_LOW_RATE: formData.PROD_PROJ_LOW_RATE === '' || formData.PROD_PROJ_LOW_RATE === undefined ? 4 : Number(formData.PROD_PROJ_LOW_RATE),
+      PROD_PROJ_HIGH_RATE: formData.PROD_PROJ_HIGH_RATE === '' || formData.PROD_PROJ_HIGH_RATE === undefined ? 8 : Number(formData.PROD_PROJ_HIGH_RATE),
       covers: formData.covers.map((c) => ({
         MPC_COVER_CODE: c.MPC_COVER_CODE,
         MPC_DEFAULT_YN: c.MPC_DEFAULT_YN,
@@ -145,6 +196,19 @@ export const productService = {
         MPC_MAX_AGE_ON_MAT: c.MPC_MAX_AGE_ON_MAT === null || c.MPC_MAX_AGE_ON_MAT === undefined ? null : Number(c.MPC_MAX_AGE_ON_MAT),
         MPC_PERIOD: c.MPC_PERIOD === null || c.MPC_PERIOD === undefined ? null : Number(c.MPC_PERIOD),
         MPC_PREM_PAY_YRS: c.MPC_PREM_PAY_YRS === null || c.MPC_PREM_PAY_YRS === undefined ? null : Number(c.MPC_PREM_PAY_YRS)
+      })),
+      vulFunds: (formData.vulFunds || []).map((f) => ({
+        FUND_CODE: f.FUND_CODE,
+        DEFAULT_ALLOC_PCT: Number(f.DEFAULT_ALLOC_PCT || 0),
+        MIN_ALLOC_PCT: f.MIN_ALLOC_PCT === null || f.MIN_ALLOC_PCT === undefined ? 0 : Number(f.MIN_ALLOC_PCT),
+        MAX_ALLOC_PCT: f.MAX_ALLOC_PCT === null || f.MAX_ALLOC_PCT === undefined ? 100 : Number(f.MAX_ALLOC_PCT),
+        FMC_OVERRIDE_PCT: f.FMC_OVERRIDE_PCT === null || f.FMC_OVERRIDE_PCT === undefined ? null : Number(f.FMC_OVERRIDE_PCT)
+      })),
+      vulChargeTiers: (formData.vulChargeTiers || []).map((t) => ({
+        POLICY_YEAR_FROM: Number(t.POLICY_YEAR_FROM || 1),
+        POLICY_YEAR_TO: Number(t.POLICY_YEAR_TO || 1),
+        ALLOC_CHARGE_PCT: Number(t.ALLOC_CHARGE_PCT || 0),
+        SURRENDER_CHARGE_PCT: Number(t.SURRENDER_CHARGE_PCT || 0)
       }))
     };
 

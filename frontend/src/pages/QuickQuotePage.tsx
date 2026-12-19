@@ -27,6 +27,7 @@ import {
   X
 } from 'lucide-react';
 import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
+import { VulBenefitIllustrationPanel } from '../components/VulBenefitIllustrationPanel';
 import { TablePagination, usePagination } from '../components/TablePagination';
 import { quoteService } from '../services/quoteService';
 import { productService } from '../services/productService';
@@ -87,6 +88,15 @@ export const QuickQuotePage: React.FC = () => {
     );
     const pType = String(match?.PROD_TYPE || '').trim().toUpperCase();
     return pType === 'E' || pType === 'ENDOWMENT';
+  };
+
+  const isVulPlan = (planCode: string | null | undefined): boolean => {
+    if (!planCode) return false;
+    const match = availableProducts.find(
+      (p) => String(p.PROD_CODE || '').toUpperCase() === String(planCode).toUpperCase()
+    );
+    const pType = String(match?.PROD_TYPE || '').trim().toUpperCase();
+    return pType === 'VUL' || match?.PROD_FUND_LINKED_YN === 'Y';
   };
 
   // In-page feedback banner
@@ -1471,6 +1481,20 @@ export const QuickQuotePage: React.FC = () => {
             />
           )}
 
+          {/* Section 5B: Variable Universal Life (VUL) Benefit Illustration (Shows after Calculate Premium or when Sum Assured & Term entered) */}
+          {isVulPlan(formData.PROS_PLAN) && Boolean(calcResult || (Number(formData.PROS_SUM_ASSURED) > 0 && Number(formData.PROS_TERM) > 0)) && (
+            <VulBenefitIllustrationPanel
+              prospectName={formData.PROS_FULL_NAME || 'Valued Prospect'}
+              prodCode={formData.PROS_PLAN}
+              age={formData.PROS_AGE === '' ? 30 : Number(formData.PROS_AGE)}
+              gender={formData.PROS_GENDER || 'M'}
+              term={formData.PROS_TERM === '' ? 15 : Number(formData.PROS_TERM)}
+              sumAssured={Number(formData.PROS_SUM_ASSURED || 0)}
+              initialPremium={Number(formData.PROS_PREMIUM) > 0 ? Number(formData.PROS_PREMIUM) : undefined}
+              autoRefreshKey={biRefreshKey}
+            />
+          )}
+
           {/* Bottom Action Footer */}
           <div className="flex items-center justify-between pt-2">
             <button
@@ -1522,15 +1546,27 @@ export const QuickQuotePage: React.FC = () => {
               </button>
             </div>
             <div className="p-5 overflow-y-auto">
-              <EndowmentBenefitIllustrationPanel
-                prospectName={modalQuoteForBI.PROS_FULL_NAME}
-                prodCode={modalQuoteForBI.PROS_PLAN}
-                age={Number(modalQuoteForBI.PROS_AGE || 30)}
-                gender={modalQuoteForBI.PROS_GENDER || 'M'}
-                term={Number(modalQuoteForBI.PROS_TERM || 10)}
-                sumAssured={Number(modalQuoteForBI.PROS_SUM_ASSURED || 0)}
-                annualPremium={Number(modalQuoteForBI.TOTAL_PREMIUM || modalQuoteForBI.PROS_PREMIUM || 0)}
-              />
+              {isVulPlan(modalQuoteForBI.PROS_PLAN) ? (
+                <VulBenefitIllustrationPanel
+                  prospectName={modalQuoteForBI.PROS_FULL_NAME}
+                  prodCode={modalQuoteForBI.PROS_PLAN}
+                  age={Number(modalQuoteForBI.PROS_AGE || 30)}
+                  gender={modalQuoteForBI.PROS_GENDER || 'M'}
+                  term={Number(modalQuoteForBI.PROS_TERM || 15)}
+                  sumAssured={Number(modalQuoteForBI.PROS_SUM_ASSURED || 0)}
+                  initialPremium={Number(modalQuoteForBI.TOTAL_PREMIUM || modalQuoteForBI.PROS_PREMIUM || 0) || undefined}
+                />
+              ) : (
+                <EndowmentBenefitIllustrationPanel
+                  prospectName={modalQuoteForBI.PROS_FULL_NAME}
+                  prodCode={modalQuoteForBI.PROS_PLAN}
+                  age={Number(modalQuoteForBI.PROS_AGE || 30)}
+                  gender={modalQuoteForBI.PROS_GENDER || 'M'}
+                  term={Number(modalQuoteForBI.PROS_TERM || 10)}
+                  sumAssured={Number(modalQuoteForBI.PROS_SUM_ASSURED || 0)}
+                  annualPremium={Number(modalQuoteForBI.TOTAL_PREMIUM || modalQuoteForBI.PROS_PREMIUM || 0)}
+                />
+              )}
             </div>
           </div>
         </div>

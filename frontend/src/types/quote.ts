@@ -98,6 +98,59 @@ export interface EndowmentBenefitIllustration {
   rows: BenefitIllustrationRow[];
 }
 
+export interface VulFundAllocation {
+  fundCode: string;
+  fundName?: string;
+  riskProfile?: string;
+  allocPct: number;
+}
+
+export interface VulBenefitIllustrationRow {
+  policyYear: number;
+  attainedAge: number;
+  yearlyPremium: number;
+  cumulativePremium: number;
+  allocChargePct: number;
+  allocChargeAmt: number;
+  netInvestedPrem: number;
+  adminFee: number;
+  mortalityChargeLow: number;
+  mortalityChargeHigh: number;
+  fmcLow: number;
+  fmcHigh: number;
+  surrenderChargePct: number;
+  fundValueLow: number;
+  surrenderValueLow: number;
+  deathBenefitLow: number;
+  fundValueHigh: number;
+  surrenderValueHigh: number;
+  deathBenefitHigh: number;
+  maturityValueLow: number;
+  maturityValueHigh: number;
+}
+
+export interface VulBenefitIllustration {
+  prospectName: string;
+  prodCode: string;
+  prodName: string;
+  entryAge: number;
+  gender: string;
+  policyTerm: number;
+  sumAssured: number;
+  initialAnnualPremium: number;
+  escalationRate: number;
+  escalationType: string;
+  deathBenefitOption: string;
+  lowReturnRate: number;
+  highReturnRate: number;
+  totalProjectedPremium: number;
+  maturityValueLow: number;
+  maturityValueHigh: number;
+  generatedAt: string;
+  fundAllocations: VulFundAllocation[];
+  rows: VulBenefitIllustrationRow[];
+}
+
 export interface QuoteApiResponse<T> {
   success: boolean;
   message?: string;

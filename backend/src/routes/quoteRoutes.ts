@@ -7,10 +7,12 @@ const router = Router();
 // Protect quote endpoints with authMiddleware
 router.use(authMiddleware);
 
-// Premium Calculation & Endowment Benefit Illustration endpoints
+// Premium Calculation & Benefit Illustration endpoints (Endowment & VUL)
 router.post('/calculate', quoteController.calculatePremium);
 router.post('/benefit-illustration', quoteController.getBenefitIllustration);
 router.post('/benefit-illustration/pdf', quoteController.downloadBenefitIllustrationPdf);
+router.post('/vul-benefit-illustration', quoteController.getVulBenefitIllustration);
+router.post('/vul-benefit-illustration/pdf', quoteController.downloadVulBenefitIllustrationPdf);
 
 // Standard CRUD endpoints
 router.get('/', quoteController.getQuotes);
