@@ -117,6 +117,7 @@ export interface VulBenefitIllustrationRow {
   allocChargeAmt: number;
   netInvestedPrem: number;
   adminFee: number;
+  mortalityRatePer1000?: number;
   mortalityChargeLow: number;
   mortalityChargeHigh: number;
   fmcLow: number;
@@ -129,9 +130,11 @@ export interface VulBenefitIllustrationRow {
   fundValueLow: number;
   surrenderValueLow: number;
   deathBenefitLow: number;
+  irrCashFlowLow?: number;
   fundValueHigh: number;
   surrenderValueHigh: number;
   deathBenefitHigh: number;
+  irrCashFlowHigh?: number;
   maturityValueLow: number;
   maturityValueHigh: number;
 }
@@ -142,7 +145,9 @@ export interface VulBenefitIllustration {
   prodName: string;
   entryAge: number;
   gender: string;
+  smoker?: boolean;
   policyTerm: number;
+  premiumPayingTerm?: number;
   sumAssured: number;
   initialAnnualPremium: number;
   escalationRate: number;
@@ -150,6 +155,13 @@ export interface VulBenefitIllustration {
   deathBenefitOption: string;
   lowReturnRate: number;
   highReturnRate: number;
+  fmcPct?: number;
+  meChargePct?: number;
+  netYieldIrrLow?: number | null;
+  netYieldIrrHigh?: number | null;
+  reductionInYieldLow?: number | null;
+  reductionInYieldHigh?: number | null;
+  fundLastsFullTermLow?: boolean;
   withdrawalStartYear?: number;
   withdrawalAnnualAmount?: number;
   totalProjectedWithdrawn?: number;

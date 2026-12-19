@@ -379,15 +379,18 @@ export interface VulBenefitIllustrationInput {
   prodCode: string;
   age: number;
   gender?: string;
+  smoker?: boolean;
   term: number;
+  ppt?: number;
   sumAssured: number;
   initialPremium?: number;
   escalationRate?: number;
   escalationType?: 'COMPOUND' | 'SIMPLE' | string;
   escalationMaxYears?: number;
-  deathBenefitOption?: 'OPTION_A' | 'OPTION_B' | string;
+  deathBenefitOption?: 'LEVEL' | 'INCREASING' | 'OPTION_A' | 'OPTION_B' | string;
   lowRate?: number;
   highRate?: number;
+  meChargePct?: number;
   withdrawalStartYear?: number;
   withdrawalAnnualAmount?: number;
   redirectionNote?: string;
@@ -403,6 +406,7 @@ export interface VulBenefitIllustrationRow {
   allocChargeAmt: number;
   netInvestedPrem: number;
   adminFee: number;
+  mortalityRatePer1000: number;
   mortalityChargeLow: number;
   mortalityChargeHigh: number;
   fmcLow: number;
@@ -415,9 +419,11 @@ export interface VulBenefitIllustrationRow {
   fundValueLow: number;
   surrenderValueLow: number;
   deathBenefitLow: number;
+  irrCashFlowLow: number;
   fundValueHigh: number;
   surrenderValueHigh: number;
   deathBenefitHigh: number;
+  irrCashFlowHigh: number;
   maturityValueLow: number;
   maturityValueHigh: number;
 }
@@ -428,7 +434,9 @@ export interface VulBenefitIllustration {
   prodName: string;
   entryAge: number;
   gender: string;
+  smoker: boolean;
   policyTerm: number;
+  premiumPayingTerm: number;
   sumAssured: number;
   initialAnnualPremium: number;
   escalationRate: number;
@@ -436,6 +444,13 @@ export interface VulBenefitIllustration {
   deathBenefitOption: string;
   lowReturnRate: number;
   highReturnRate: number;
+  fmcPct: number;
+  meChargePct: number;
+  netYieldIrrLow: number | null;
+  netYieldIrrHigh: number | null;
+  reductionInYieldLow: number | null;
+  reductionInYieldHigh: number | null;
+  fundLastsFullTermLow: boolean;
   withdrawalStartYear: number;
   withdrawalAnnualAmount: number;
   totalProjectedWithdrawn: number;
@@ -446,6 +461,41 @@ export interface VulBenefitIllustration {
   generatedAt: string;
   fundAllocations: VulFundAllocationInput[];
   rows: VulBenefitIllustrationRow[];
+}
+
+/**
+ * Computes annual Internal Rate of Return (IRR %) matching Excel IRR(cashFlows, 0.02)
+ */
+function computeIrrPct(cashFlows: number[]): number | null {
+  if (!cashFlows || cashFlows.length < 2) return null;
+  const hasPos = cashFlows.some((c) => c > 0);
+  const hasNeg = cashFlows.some((c) => c < 0);
+  if (!hasPos || !hasNeg) return null;
+
+  const npv = (rate: number) =>
+    cashFlows.reduce((sum, cf, t) => sum + cf / Math.pow(1 + rate, t), 0);
+
+  let lo = -0.5;
+  let hi = 1.0;
+  let fLo = npv(lo);
+  let fHi = npv(hi);
+  if (fLo * fHi > 0) return null;
+
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    const fMid = npv(mid);
+    if (Math.abs(fMid) < 1e-6 || Math.abs(hi - lo) < 1e-8) {
+      return Math.round(mid * 10000) / 100; // percentage with 2 decimals
+    }
+    if (fLo * fMid <= 0) {
+      hi = mid;
+      fHi = fMid;
+    } else {
+      lo = mid;
+      fLo = fMid;
+    }
+  }
+  return Math.round(((lo + hi) / 2) * 10000) / 100;
 }
 
 /**
@@ -463,11 +513,14 @@ export async function buildVulBenefitIllustration(
     const res = await connection.execute<{
       outProdName: string;
       outInitPrem: number;
+      outPpt: number;
       outEscRate: number;
       outEscType: string;
       outDeathOpt: string;
       outLowRate: number;
       outHighRate: number;
+      outFmcPct: number;
+      outMePct: number;
       outTotalPrem: number;
       outTotalWithdrawn: number;
       outMatLow: number;
@@ -479,7 +532,9 @@ export async function buildVulBenefitIllustration(
            P_PROD_CODE           => :prodCode,
            P_AGE                 => :age,
            P_GENDER              => :gender,
+           P_SMOKER_YN           => :smokerYn,
            P_TERM                => :term,
+           P_PPT                 => :ppt,
            P_SUM_ASSURED         => :sumAssured,
            P_INITIAL_PREMIUM     => :initPrem,
            P_ESCALATION_RATE     => :escRate,
@@ -488,15 +543,19 @@ export async function buildVulBenefitIllustration(
            P_DEATH_BENEFIT_OPT   => :deathOpt,
            P_LOW_RATE            => :lowRate,
            P_HIGH_RATE           => :highRate,
+           P_ME_CHARGE_PCT       => :meChargePct,
            P_WITHDRAWAL_START_YR => :wdStartYr,
            P_WITHDRAWAL_ANNUAL   => :wdAnnual,
            P_OUT_PROD_NAME       => :outProdName,
            P_OUT_INITIAL_PREM    => :outInitPrem,
+           P_OUT_PPT             => :outPpt,
            P_OUT_ESCALATION_RATE => :outEscRate,
            P_OUT_ESCALATION_TYPE => :outEscType,
            P_OUT_DEATH_OPT       => :outDeathOpt,
            P_OUT_LOW_RATE        => :outLowRate,
            P_OUT_HIGH_RATE       => :outHighRate,
+           P_OUT_FMC_PCT         => :outFmcPct,
+           P_OUT_ME_PCT          => :outMePct,
            P_OUT_TOTAL_PREM      => :outTotalPrem,
            P_OUT_TOTAL_WITHDRAWN => :outTotalWithdrawn,
            P_OUT_MATURITY_LOW    => :outMatLow,
@@ -506,9 +565,11 @@ export async function buildVulBenefitIllustration(
        END;`,
       {
         prodCode,
-        age: Number(input.age || 30),
+        age: Number(input.age || 35),
         gender: String(input.gender || 'M').trim().toUpperCase(),
-        term: Number(input.term || 15),
+        smokerYn: input.smoker ? 'Y' : 'N',
+        term: Number(input.term || 25),
+        ppt: input.ppt && Number(input.ppt) > 0 ? Number(input.ppt) : null,
         sumAssured: Number(input.sumAssured || 0),
         initPrem: input.initialPremium && Number(input.initialPremium) > 0 ? Number(input.initialPremium) : null,
         escRate: input.escalationRate !== undefined && input.escalationRate !== null ? Number(input.escalationRate) : null,
@@ -517,15 +578,19 @@ export async function buildVulBenefitIllustration(
         deathOpt: input.deathBenefitOption ? String(input.deathBenefitOption).toUpperCase() : null,
         lowRate: input.lowRate !== undefined && input.lowRate !== null ? Number(input.lowRate) : null,
         highRate: input.highRate !== undefined && input.highRate !== null ? Number(input.highRate) : null,
+        meChargePct: input.meChargePct !== undefined && input.meChargePct !== null ? Number(input.meChargePct) : null,
         wdStartYr: input.withdrawalStartYear && Number(input.withdrawalStartYear) > 0 ? Number(input.withdrawalStartYear) : null,
         wdAnnual: input.withdrawalAnnualAmount && Number(input.withdrawalAnnualAmount) > 0 ? Number(input.withdrawalAnnualAmount) : 0,
         outProdName: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 200 },
         outInitPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outPpt: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outEscRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outEscType: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
         outDeathOpt: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 20 },
         outLowRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outHighRate: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outFmcPct: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        outMePct: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outTotalPrem: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outTotalWithdrawn: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
         outMatLow: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
@@ -600,6 +665,7 @@ export async function buildVulBenefitIllustration(
       allocChargeAmt: Number(r.ALLOC_CHARGE_AMT || 0),
       netInvestedPrem: Number(r.NET_INVESTED_PREM || 0),
       adminFee: Number(r.ADMIN_FEE || 0),
+      mortalityRatePer1000: Number(r.MORTALITY_RATE_PER_1000 || 0),
       mortalityChargeLow: Number(r.MORTALITY_CHARGE_LOW || 0),
       mortalityChargeHigh: Number(r.MORTALITY_CHARGE_HIGH || 0),
       fmcLow: Number(r.FMC_LOW || 0),
@@ -612,34 +678,59 @@ export async function buildVulBenefitIllustration(
       fundValueLow: Number(r.FUND_VALUE_LOW || 0),
       surrenderValueLow: Number(r.SURRENDER_VALUE_LOW || 0),
       deathBenefitLow: Number(r.DEATH_BENEFIT_LOW || 0),
+      irrCashFlowLow: Number(r.IRR_CASH_FLOW_LOW || 0),
       fundValueHigh: Number(r.FUND_VALUE_HIGH || 0),
       surrenderValueHigh: Number(r.SURRENDER_VALUE_HIGH || 0),
       deathBenefitHigh: Number(r.DEATH_BENEFIT_HIGH || 0),
+      irrCashFlowHigh: Number(r.IRR_CASH_FLOW_HIGH || 0),
       maturityValueLow: Number(r.MATURITY_VALUE_LOW || 0),
       maturityValueHigh: Number(r.MATURITY_VALUE_HIGH || 0)
     }));
+
+    const lowReturnRate = Number(res.outBinds!.outLowRate || 4);
+    const highReturnRate = Number(res.outBinds!.outHighRate || 8);
+    const maturityValueLow = Number(res.outBinds!.outMatLow || 0);
+    const maturityValueHigh = Number(res.outBinds!.outMatHigh || 0);
+
+    // Exact Excel IRR cash-flow arrays: [-Prem_1, ..., -Prem_N, +MaturityFV]
+    const cfLow = [...rows.map((r) => r.irrCashFlowLow), maturityValueLow];
+    const cfHigh = [...rows.map((r) => r.irrCashFlowHigh), maturityValueHigh];
+    const netYieldIrrLow = computeIrrPct(cfLow);
+    const netYieldIrrHigh = computeIrrPct(cfHigh);
+    const reductionInYieldLow = netYieldIrrLow !== null ? Math.round((lowReturnRate - netYieldIrrLow) * 100) / 100 : null;
+    const reductionInYieldHigh = netYieldIrrHigh !== null ? Math.round((highReturnRate - netYieldIrrHigh) * 100) / 100 : null;
+    const fundLastsFullTermLow = rows.every((r) => r.fundValueLow > 0);
 
     return {
       prospectName: String(input.prospectName || 'Valued Prospect').trim(),
       prodCode,
       prodName: res.outBinds!.outProdName || prodCode,
-      entryAge: Number(input.age || 30),
+      entryAge: Number(input.age || 35),
       gender: String(input.gender || 'M').toUpperCase(),
-      policyTerm: Number(input.term || rows.length || 15),
+      smoker: Boolean(input.smoker),
+      policyTerm: Number(input.term || rows.length || 25),
+      premiumPayingTerm: Number(res.outBinds!.outPpt || input.ppt || rows.length || 15),
       sumAssured: Number(input.sumAssured || 0),
       initialAnnualPremium: Number(res.outBinds!.outInitPrem || 0),
       escalationRate: Number(res.outBinds!.outEscRate || 0),
       escalationType: res.outBinds!.outEscType || 'COMPOUND',
-      deathBenefitOption: res.outBinds!.outDeathOpt || 'OPTION_B',
-      lowReturnRate: Number(res.outBinds!.outLowRate || 4),
-      highReturnRate: Number(res.outBinds!.outHighRate || 8),
+      deathBenefitOption: res.outBinds!.outDeathOpt || 'LEVEL',
+      lowReturnRate,
+      highReturnRate,
+      fmcPct: Number(res.outBinds!.outFmcPct || 1.35),
+      meChargePct: Number(res.outBinds!.outMePct || 0.5),
+      netYieldIrrLow,
+      netYieldIrrHigh,
+      reductionInYieldLow,
+      reductionInYieldHigh,
+      fundLastsFullTermLow,
       withdrawalStartYear: Number(input.withdrawalStartYear || 6),
       withdrawalAnnualAmount: Number(input.withdrawalAnnualAmount || 0),
       totalProjectedWithdrawn: Number(res.outBinds!.outTotalWithdrawn || 0),
       redirectionNote: input.redirectionNote || undefined,
       totalProjectedPremium: Number(res.outBinds!.outTotalPrem || 0),
-      maturityValueLow: Number(res.outBinds!.outMatLow || 0),
-      maturityValueHigh: Number(res.outBinds!.outMatHigh || 0),
+      maturityValueLow,
+      maturityValueHigh,
       generatedAt: new Date().toISOString().slice(0, 10),
       fundAllocations,
       rows
@@ -724,34 +815,55 @@ export async function generateVulIllustrationPdf(bi: VulBenefitIllustration): Pr
       y += 12;
     }
 
-    // 4. Tabular Year-by-Year Schedule
+    // 4. Exact Excel VUL Illustration 18-Column Layout (Base + Scenario 1 + Scenario 2)
     const cols: Array<{ label: string; width: number; align: 'left' | 'right' | 'center' }> = [
-      { label: 'Yr', width: 22, align: 'center' },
-      { label: 'Age', width: 24, align: 'center' },
-      { label: `Escalated Prem\n(${cur})`, width: 68, align: 'right' },
-      { label: `Net Invested\n(${cur})`, width: 66, align: 'right' },
-      { label: `Charges\n(${cur})`, width: 60, align: 'right' },
-      { label: `Withdrawal\n(${cur})`, width: 64, align: 'right' },
-      { label: `Fund Val @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
-      { label: `Net Redeem @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
-      { label: `Death Ben @${bi.lowReturnRate}%\n(${cur})`, width: 78, align: 'right' },
-      { label: `Fund Val @${bi.highReturnRate}%\n(${cur})`, width: 82, align: 'right' },
-      { label: `Net Redeem @${bi.highReturnRate}%\n(${cur})`, width: 82, align: 'right' },
-      { label: `Death Ben @${bi.highReturnRate}%\n(${cur})`, width: 84, align: 'right' }
+      { label: 'Yr', width: 20, align: 'center' },
+      { label: 'Age', width: 22, align: 'center' },
+      { label: 'Annual Prem', width: 48, align: 'right' },
+      { label: 'Alloc Chg', width: 40, align: 'right' },
+      { label: 'Admin Chg', width: 38, align: 'right' },
+      { label: 'Mort /1000', width: 34, align: 'right' },
+      { label: 'Mort Chg', width: 42, align: 'right' },
+      { label: 'FMC+M&E', width: 44, align: 'right' },
+      { label: 'Fund Val', width: 52, align: 'right' },
+      { label: 'Surr Val', width: 52, align: 'right' },
+      { label: 'Death Ben', width: 52, align: 'right' },
+      { label: 'IRR CF', width: 48, align: 'right' },
+      { label: 'Mort Chg', width: 42, align: 'right' },
+      { label: 'FMC+M&E', width: 44, align: 'right' },
+      { label: 'Fund Val', width: 52, align: 'right' },
+      { label: 'Surr Val', width: 52, align: 'right' },
+      { label: 'Death Ben', width: 54, align: 'right' },
+      { label: 'IRR CF', width: 50, align: 'right' }
     ];
 
+    const fmtInt = (n: number) => Math.round(Number(n || 0)).toLocaleString('en-US');
+
     const drawHeader = (hy: number) => {
-      doc.rect(leftX, hy, pageWidth, 24).fill('#1e293b');
+      // Group banner row: Base | Scenario 1 | Scenario 2
+      const baseW = cols.slice(0, 6).reduce((s, c) => s + c.width, 0);
+      const s1W = cols.slice(6, 12).reduce((s, c) => s + c.width, 0);
+      const s2W = cols.slice(12, 18).reduce((s, c) => s + c.width, 0);
+      doc.rect(leftX, hy, baseW, 14).fill('#0f172a');
+      doc.rect(leftX + baseW, hy, s1W, 14).fill('#1e3a8a');
+      doc.rect(leftX + baseW + s1W, hy, s2W, 14).fill('#065f46');
+      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(6.5)
+        .text('Policy & Base Charges', leftX + 4, hy + 4, { width: baseW - 8, align: 'center' })
+        .text(`Scenario 1: Gross ${bi.lowReturnRate}%  (Net IRR: ${bi.netYieldIrrLow ?? 'n/a'}% | RIY: ${bi.reductionInYieldLow ?? 'n/a'}%)`, leftX + baseW + 4, hy + 4, { width: s1W - 8, align: 'center' })
+        .text(`Scenario 2: Gross ${bi.highReturnRate}%  (Net IRR: ${bi.netYieldIrrHigh ?? 'n/a'}% | RIY: ${bi.reductionInYieldHigh ?? 'n/a'}%)`, leftX + baseW + s1W + 4, hy + 4, { width: s2W - 8, align: 'center' });
+
+      hy += 14;
+      doc.rect(leftX, hy, pageWidth, 18).fill('#1f4e78');
       let cx = leftX;
       cols.forEach((c) => {
-        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(6.6).text(c.label, cx + 2, hy + 4, { width: c.width - 4, align: c.align });
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(5.8).text(c.label, cx + 1, hy + 5, { width: c.width - 2, align: c.align });
         cx += c.width;
       });
-      return hy + 24;
+      return hy + 18;
     };
 
     y = drawHeader(y);
-    const rowH = 16;
+    const rowH = 14;
 
     bi.rows.forEach((r, idx) => {
       if (y + rowH > doc.page.height - 46) {
@@ -760,35 +872,59 @@ export async function generateVulIllustrationPdf(bi: VulBenefitIllustration): Pr
       }
       const isMat = r.policyYear === bi.policyTerm;
       const bg = isMat ? '#ecfdf5' : idx % 2 === 0 ? '#ffffff' : '#f8fafc';
-      doc.rect(leftX, y, pageWidth, rowH).fill(bg).strokeColor('#e2e8f0').lineWidth(0.35).stroke();
+      doc.rect(leftX, y, pageWidth, rowH).fill(bg).strokeColor('#e2e8f0').lineWidth(0.3).stroke();
 
-      const totalCharges = r.allocChargeAmt + r.adminFee + r.mortalityChargeLow + r.fmcLow;
       const vals = [
         String(r.policyYear),
         String(r.attainedAge),
-        fmtMoney(r.yearlyPremium),
-        fmtMoney(r.netInvestedPrem),
-        fmtMoney(totalCharges),
-        r.plannedWithdrawalHigh > 0 ? fmtMoney(r.plannedWithdrawalHigh) : '-',
-        fmtMoney(r.fundValueLow),
-        fmtMoney(r.surrenderValueLow),
-        fmtMoney(r.deathBenefitLow),
-        fmtMoney(r.fundValueHigh),
-        fmtMoney(r.surrenderValueHigh),
-        fmtMoney(r.deathBenefitHigh)
+        r.yearlyPremium > 0 ? fmtInt(r.yearlyPremium) : '-',
+        r.allocChargeAmt > 0 ? fmtInt(r.allocChargeAmt) : '-',
+        r.adminFee > 0 ? fmtInt(r.adminFee) : '-',
+        Number(r.mortalityRatePer1000 || 0).toFixed(3),
+        r.mortalityChargeLow > 0 ? fmtInt(r.mortalityChargeLow) : '-',
+        r.fmcLow > 0 ? fmtInt(r.fmcLow) : '-',
+        fmtInt(r.fundValueLow),
+        fmtInt(r.surrenderValueLow),
+        fmtInt(r.deathBenefitLow),
+        r.irrCashFlowLow !== 0 ? (r.irrCashFlowLow < 0 ? `(${fmtInt(Math.abs(r.irrCashFlowLow))})` : fmtInt(r.irrCashFlowLow)) : '-',
+        r.mortalityChargeHigh > 0 ? fmtInt(r.mortalityChargeHigh) : '-',
+        r.fmcHigh > 0 ? fmtInt(r.fmcHigh) : '-',
+        fmtInt(r.fundValueHigh),
+        fmtInt(r.surrenderValueHigh),
+        fmtInt(r.deathBenefitHigh),
+        r.irrCashFlowHigh !== 0 ? (r.irrCashFlowHigh < 0 ? `(${fmtInt(Math.abs(r.irrCashFlowHigh))})` : fmtInt(r.irrCashFlowHigh)) : '-'
       ];
 
       let cx = leftX;
       cols.forEach((c, ci) => {
         doc
-          .fillColor(isMat && (ci === 6 || ci === 9) ? '#047857' : '#1e293b')
+          .fillColor(isMat && (ci === 8 || ci === 14) ? '#047857' : '#1e293b')
           .font(isMat ? 'Helvetica-Bold' : 'Helvetica')
-          .fontSize(6.8)
-          .text(vals[ci], cx + 2, y + 4.5, { width: c.width - 4, align: c.align });
+          .fontSize(5.9)
+          .text(vals[ci], cx + 1, y + 4, { width: c.width - 2, align: c.align });
         cx += c.width;
       });
       y += rowH;
     });
+
+    // Terminal Maturity IRR Cash Flow Row (matches Excel Row 31)
+    if (y + rowH > doc.page.height - 46) {
+      doc.addPage();
+      y = drawHeader(28);
+    }
+    doc.rect(leftX, y, pageWidth, rowH).fill('#f1f5f9').strokeColor('#cbd5e1').lineWidth(0.4).stroke();
+    const termVals = [
+      'Mat', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-',
+      fmtInt(bi.maturityValueLow),
+      '-', '-', '-', '-', '-',
+      fmtInt(bi.maturityValueHigh)
+    ];
+    let tcx = leftX;
+    cols.forEach((c, ci) => {
+      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(5.9).text(termVals[ci], tcx + 1, y + 4, { width: c.width - 2, align: c.align });
+      tcx += c.width;
+    });
+    y += rowH;
 
     y += 10;
     if (y + 34 > doc.page.height - 34) {
