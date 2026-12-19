@@ -63,6 +63,7 @@ import { ProductItem, ProdCoverItem } from '../types/product';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep, PendingProposalCommissionSelection } from '../components/AgencyCommissionStep';
 import { EndowmentBenefitIllustrationPanel } from '../components/EndowmentBenefitIllustrationPanel';
+import { VulBenefitIllustrationPanel } from '../components/VulBenefitIllustrationPanel';
 import { TablePagination, usePagination } from '../components/TablePagination';
 
 const STATUS_BADGES: Record<ProposalStatus, { bg: string; text: string; border: string }> = {
@@ -2592,13 +2593,41 @@ export const ProposalPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Endowment Benefit Illustration at Proposal Submission Stage */}
+                {/* Endowment / Unit Linked Benefit Illustration at Proposal Submission Stage */}
                 {(() => {
                   const selProd = products.find(
                     p => String(p.PROD_CODE || '').toUpperCase() === String(formData.info.PROP_PROD_CODE || '').toUpperCase()
                   );
                   const pType = String(selProd?.PROD_TYPE || formData.info.PROP_PLAN_TYPE || '').trim().toUpperCase();
-                  if (pType !== 'E' && pType !== 'ENDOWMENT') return null;
+                  const isEndow = pType === 'E' || pType === 'ENDOWMENT';
+                  const isUnitLinked =
+                    pType === 'U' ||
+                    pType === 'ULIP' ||
+                    pType === 'UNIT_LINKED' ||
+                    pType === 'VUL' ||
+                    (selProd as any)?.PROD_FUND_LINKED_YN === 'Y';
+                  if (!isEndow && !isUnitLinked) return null;
+
+                  if (isUnitLinked) {
+                    return (
+                      <VulBenefitIllustrationPanel
+                        prospectName={formData.assured.PAS_NAME || 'Life Assured'}
+                        prodCode={formData.info.PROP_PROD_CODE}
+                        age={Number(formData.assured.PAS_AGE || 30)}
+                        gender={formData.assured.PAS_GENDER || 'M'}
+                        term={Number(formData.info.PROP_TERM || 15)}
+                        sumAssured={Number(formData.info.PROP_SUM_ASSURED || 0)}
+                        initialPremium={
+                          Number(
+                            formData.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+                            formData.premiumSummary?.PPS_TOTAL_PAYABLE ||
+                            0
+                          ) || undefined
+                        }
+                      />
+                    );
+                  }
+
                   return (
                     <EndowmentBenefitIllustrationPanel
                       title="Endowment Policy Benefit Illustration (Proposal Submission)"

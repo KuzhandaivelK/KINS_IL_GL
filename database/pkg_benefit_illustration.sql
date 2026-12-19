@@ -80,11 +80,11 @@ CREATE OR REPLACE PACKAGE BODY PKG_BENEFIT_ILLUSTRATION IS
         V_SURR_YEARS := 2;
     END;
 
-    -- Validate Endowment product type (E or ENDOWMENT)
-    IF UPPER(TRIM(V_PROD_TYPE)) NOT IN ('E', 'ENDOWMENT') THEN
+    -- Validate Endowment or Unit Linked / VUL product type
+    IF UPPER(TRIM(V_PROD_TYPE)) NOT IN ('E', 'ENDOWMENT', 'U', 'ULIP', 'UNIT_LINKED', 'VUL') THEN
       RAISE_APPLICATION_ERROR(
         -20702,
-        'Benefit Illustration is available for Endowment policies (Product [' || P_PROD_CODE || '] has type ' || V_PROD_TYPE || ').'
+        'Benefit Illustration is available for Endowment and Unit Linked policies (Product [' || P_PROD_CODE || '] has type ' || V_PROD_TYPE || ').'
       );
     END IF;
 

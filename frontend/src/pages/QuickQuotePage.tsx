@@ -96,7 +96,13 @@ export const QuickQuotePage: React.FC = () => {
       (p) => String(p.PROD_CODE || '').toUpperCase() === String(planCode).toUpperCase()
     );
     const pType = String(match?.PROD_TYPE || '').trim().toUpperCase();
-    return pType === 'VUL' || match?.PROD_FUND_LINKED_YN === 'Y';
+    return (
+      pType === 'VUL' ||
+      pType === 'U' ||
+      pType === 'ULIP' ||
+      pType === 'UNIT_LINKED' ||
+      match?.PROD_FUND_LINKED_YN === 'Y'
+    );
   };
 
   // In-page feedback banner
@@ -907,11 +913,11 @@ export const QuickQuotePage: React.FC = () => {
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end space-x-2">
-                            {isEndowmentPlan(q.PROS_PLAN) && (
+                            {(isEndowmentPlan(q.PROS_PLAN) || isVulPlan(q.PROS_PLAN)) && (
                               <button
                                 onClick={() => setModalQuoteForBI(q)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold cursor-pointer"
-                                title="View Endowment Benefit Illustration & Download PDF"
+                                title="View Benefit Illustration & Download PDF"
                               >
                                 <FileSpreadsheet className="w-3.5 h-3.5" />
                                 <span>Illustration</span>
@@ -1534,7 +1540,10 @@ export const QuickQuotePage: React.FC = () => {
               <div className="text-sm font-bold flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-cyan-300" />
                 <span>
-                  Endowment Benefit Illustration — Quote #{modalQuoteForBI.PROS_UID} ({modalQuoteForBI.PROS_FULL_NAME})
+                  {isVulPlan(modalQuoteForBI.PROS_PLAN)
+                    ? 'Unit Linked / VUL Benefit Illustration'
+                    : 'Endowment Benefit Illustration'}{' '}
+                  — Quote #{modalQuoteForBI.PROS_UID} ({modalQuoteForBI.PROS_FULL_NAME})
                 </span>
               </div>
               <button

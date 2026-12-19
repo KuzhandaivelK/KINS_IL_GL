@@ -273,7 +273,9 @@ export const PolicyScheduleBenefitIllustrationPage: React.FC<{
             KINSURE PLUS LIFE INSURANCE CORP. &bull; POLICY SCHEDULE — ADDITIONAL PAGE (ANNEXURE A)
           </div>
           <h2 className="text-xl font-extrabold text-gray-900 tracking-tight mt-0.5">
-            ENDOWMENT POLICY BENEFIT ILLUSTRATION
+            {['U', 'ULIP', 'UNIT_LINKED', 'VUL'].includes(String(illustration.prodType || '').toUpperCase())
+              ? 'UNIT LINKED POLICY BENEFIT ILLUSTRATION'
+              : 'ENDOWMENT POLICY BENEFIT ILLUSTRATION'}
           </h2>
           <p className="text-xs font-sans text-gray-600 mt-0.5">
             Attached to &amp; forming an integral part of Policy Contract <strong className="font-mono text-gray-900">{polNo}</strong>

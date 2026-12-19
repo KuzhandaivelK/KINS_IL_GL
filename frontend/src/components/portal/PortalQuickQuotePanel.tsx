@@ -100,9 +100,35 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
 
   const isEndowmentPlan = useMemo(() => {
     if (!selectedProduct) return false;
-    const type = String(selectedProduct.PROD_TYPE || '').toUpperCase();
+    const type = String(selectedProduct.PROD_TYPE || '').trim().toUpperCase();
     const name = String(selectedProduct.PROD_NAME || '').toUpperCase();
-    return type.includes('ENDOW') || name.includes('ENDOW');
+    return (
+      type === 'E' ||
+      type.includes('ENDOW') ||
+      name.includes('ENDOW') ||
+      type === 'U' ||
+      type === 'ULIP' ||
+      type === 'UNIT_LINKED' ||
+      type === 'VUL' ||
+      name.includes('UNIT LINKED') ||
+      name.includes('VARIABLE UNIVERSAL') ||
+      (selectedProduct as any).PROD_FUND_LINKED_YN === 'Y'
+    );
+  }, [selectedProduct]);
+
+  const isUnitLinkedSelected = useMemo(() => {
+    if (!selectedProduct) return false;
+    const type = String(selectedProduct.PROD_TYPE || '').trim().toUpperCase();
+    const name = String(selectedProduct.PROD_NAME || '').toUpperCase();
+    return (
+      type === 'U' ||
+      type === 'ULIP' ||
+      type === 'UNIT_LINKED' ||
+      type === 'VUL' ||
+      name.includes('UNIT LINKED') ||
+      name.includes('VARIABLE UNIVERSAL') ||
+      (selectedProduct as any).PROD_FUND_LINKED_YN === 'Y'
+    );
   }, [selectedProduct]);
 
   // Reset rider options whenever selected product changes
@@ -621,7 +647,10 @@ export const PortalQuickQuotePanel: React.FC<PortalQuickQuotePanelProps> = ({
           <div className="px-5 py-3.5 bg-teal-50/70 border-b border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-extrabold text-teal-900">
-                Endowment Policy Benefit Illustration — {illustration.header?.prodName || planCode}
+                {isUnitLinkedSelected
+                  ? 'Unit Linked Policy Benefit Illustration'
+                  : 'Endowment Policy Benefit Illustration'}{' '}
+                — {illustration.header?.prodName || planCode}
               </h3>
               <p className="text-[11px] text-teal-700">
                 Yearly Premium, Death Benefit, Surrender Value (Paid Premium &times; 0.65), and Maturity Value projection.
