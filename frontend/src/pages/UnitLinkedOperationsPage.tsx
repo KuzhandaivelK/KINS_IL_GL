@@ -41,7 +41,7 @@ export const UnitLinkedOperationsPage: React.FC = () => {
 
   // 1. Fund Allocation for Premium state
   const [allocMap, setAllocMap] = useState<Record<string, number>>({});
-  const [premAmount, setPremAmount] = useState<string>('100000');
+  const [premAmount, setPremAmount] = useState<string>('0');
   const [allocChargePct, setAllocChargePct] = useState<string>('5');
   const [allocRemarks, setAllocRemarks] = useState<string>('');
 
@@ -311,6 +311,9 @@ export const UnitLinkedOperationsPage: React.FC = () => {
             </div>
             <div className="text-xs text-indigo-700 font-mono">
               of {cur} {fmt(summary.totalPaidPremium)} Paid ({fmt(summary.allocationRatioPct, 1)}%)
+              {typeof (summary as any).paidReceiptsCount === 'number' && (summary as any).paidReceiptsCount > 0
+                ? ` • ${(summary as any).paidReceiptsCount} Receipt(s)`
+                : ''}
             </div>
           </div>
           <div className="p-4 bg-teal-50 rounded-2xl border border-teal-200 shadow-xs">

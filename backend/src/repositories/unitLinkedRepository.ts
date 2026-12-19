@@ -90,10 +90,177 @@ export const unitLinkedRepository = {
   },
 
   /**
+   * Automatically allocates any active PAID premium receipts (FPR & RPR) that have not yet been
+   * invested into Unit Linked funds for a VUL / ULIP / Fund-Linked policy. Idempotent by RECEIPT_NO.
+   */
+  async syncUnallocatedReceiptsForPolicy(polNo: string, appUser: string = 'SYSTEM'): Promise<number> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = polNo.trim();
+
+      const polRes = await connection.execute<any>(
+        `SELECT p.POL_NO, p.PROP_NO, p.POL_PROD_CODE,
+                NVL(pr.PROD_TYPE, p.POL_PLAN_TYPE) AS PROD_TYPE,
+                NVL(pr.PROD_FUND_LINKED_YN, 'N') AS PROD_FUND_LINKED_YN,
+                NVL(pr.PROD_ALLOC_CHARGE_PCT, 5) AS PROD_ALLOC_CHARGE_PCT
+           FROM T_POLICY_INFO p
+           LEFT JOIN MTBL_PRODUCT pr ON UPPER(pr.PROD_CODE) = UPPER(p.POL_PROD_CODE)
+          WHERE UPPER(p.POL_NO) = UPPER(:code)`,
+        { code },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (!polRes.rows || polRes.rows.length === 0) return 0;
+      const pol = polRes.rows[0];
+      const pType = String(pol.PROD_TYPE || '').trim().toUpperCase();
+      const isUnitLinked =
+        ['VUL', 'U', 'ULIP', 'UNIT_LINKED'].includes(pType) || pol.PROD_FUND_LINKED_YN === 'Y';
+      if (!isUnitLinked) return 0;
+
+      // Find all ACTIVE paid receipts (FPR via PROP_NO or RPR via POL_NO) not yet in T_ULIP_UNIT_LEDGER
+      const recRes = await connection.execute<any>(
+        `SELECT r.RECEIPT_NO, r.RECEIPT_TYPE, NVL(r.TOTAL_PAID, r.PREMIUM_AMOUNT) AS PAID_AMT
+           FROM T_POLICY_PREMIUM_RECEIPT r
+          WHERE r.STATUS = 'ACTIVE'
+            AND r.IS_ACTIVE = 'Y'
+            AND (
+              UPPER(r.POL_NO) = UPPER(:polNo)
+              OR (:propNo IS NOT NULL AND UPPER(r.PROP_NO) = UPPER(:propNo))
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM T_ULIP_UNIT_LEDGER l
+               WHERE UPPER(l.POL_NO) = UPPER(:polNo)
+                 AND l.TXN_TYPE = 'PREMIUM_ALLOC'
+                 AND UPPER(l.TXN_REF_NO) = UPPER(r.RECEIPT_NO)
+            )
+          ORDER BY r.RECEIPT_ID ASC`,
+        { polNo: pol.POL_NO, propNo: pol.PROP_NO || null },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const pendingReceipts = recRes.rows || [];
+      if (pendingReceipts.length === 0) return 0;
+
+      // Resolve allocation percentages: policy-level first, fallback to product-level MTBL_VUL_PROD_FUND
+      let allocRes = await connection.execute<any>(
+        `SELECT FUND_CODE, ALLOC_PCT FROM T_ULIP_PREMIUM_ALLOCATION
+          WHERE UPPER(POL_NO) = UPPER(:polNo) AND IS_ACTIVE = 'Y' AND ALLOC_PCT > 0`,
+        { polNo: pol.POL_NO },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      let allocs = (allocRes.rows || []).map((a: any) => ({
+        fundCode: String(a.FUND_CODE).toUpperCase(),
+        allocPct: Number(a.ALLOC_PCT)
+      }));
+      if (allocs.length === 0 && pol.POL_PROD_CODE) {
+        const defRes = await connection.execute<any>(
+          `SELECT FUND_CODE, DEFAULT_ALLOC_PCT AS ALLOC_PCT FROM MTBL_VUL_PROD_FUND
+            WHERE UPPER(PROD_CODE) = UPPER(:prodCode) AND IS_ACTIVE = 'Y' AND DEFAULT_ALLOC_PCT > 0`,
+          { prodCode: pol.POL_PROD_CODE },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        allocs = (defRes.rows || []).map((a: any) => ({
+          fundCode: String(a.FUND_CODE).toUpperCase(),
+          allocPct: Number(a.ALLOC_PCT)
+        }));
+      }
+      if (allocs.length === 0) return 0;
+
+      const chargePct = Number(pol.PROD_ALLOC_CHARGE_PCT ?? 5);
+      let allocatedCount = 0;
+
+      for (const rec of pendingReceipts) {
+        const grossAmt = Number(rec.PAID_AMT || 0);
+        if (grossAmt <= 0) continue;
+        const chargeAmt = Math.round(grossAmt * (chargePct / 100) * 100) / 100;
+        const netInvested = Math.round((grossAmt - chargeAmt) * 100) / 100;
+
+        for (const a of allocs) {
+          const fundRes = await connection.execute<any>(
+            `SELECT NAV_PRICE FROM T_ULIP_FUND_MASTER WHERE UPPER(FUND_CODE) = UPPER(:fc)`,
+            { fc: a.fundCode },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+          );
+          if (!fundRes.rows || fundRes.rows.length === 0) continue;
+          const nav = Number(fundRes.rows[0].NAV_PRICE);
+          const fundAmt = Math.round(netInvested * (a.allocPct / 100) * 100) / 100;
+          const unitsBought = Math.round((fundAmt / nav) * 10000) / 10000;
+
+          const holdRes = await connection.execute<any>(
+            `SELECT HOLDING_ID, UNITS_HELD, AVG_NAV FROM T_POLICY_ULIP_HOLDING
+              WHERE UPPER(POL_NO) = UPPER(:polNo) AND UPPER(FUND_CODE) = UPPER(:fc)`,
+            { polNo: pol.POL_NO, fc: a.fundCode },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+          );
+          if (holdRes.rows && holdRes.rows.length > 0) {
+            const oldUnits = Number(holdRes.rows[0].UNITS_HELD || 0);
+            const oldNav = Number(holdRes.rows[0].AVG_NAV || nav);
+            const newUnits = Math.round((oldUnits + unitsBought) * 10000) / 10000;
+            const newAvgNav = newUnits > 0
+              ? Math.round(((oldUnits * oldNav + unitsBought * nav) / newUnits) * 10000) / 10000
+              : nav;
+            await connection.execute(
+              `UPDATE T_POLICY_ULIP_HOLDING
+                  SET UNITS_HELD = :newUnits, AVG_NAV = :newAvgNav, UPDATED_BY = :appUser, UPDATED_AT = SYSDATE
+                WHERE HOLDING_ID = :hid`,
+              { newUnits, newAvgNav, appUser, hid: holdRes.rows[0].HOLDING_ID },
+              { autoCommit: false }
+            );
+          } else {
+            await connection.execute(
+              `INSERT INTO T_POLICY_ULIP_HOLDING (
+                 HOLDING_ID, POL_NO, FUND_CODE, UNITS_HELD, AVG_NAV, UPDATED_BY, UPDATED_AT
+               ) VALUES (
+                 SEQ_ULIP_HOLDING_ID.NEXTVAL, :polNo, :fc, :units, :nav, :appUser, SYSDATE
+               )`,
+              { polNo: pol.POL_NO, fc: a.fundCode, units: unitsBought, nav, appUser },
+              { autoCommit: false }
+            );
+          }
+
+          await connection.execute(
+            `INSERT INTO T_ULIP_UNIT_LEDGER (
+               LEDGER_ID, POL_NO, TXN_REF_NO, TXN_TYPE, FUND_CODE, UNITS_DELTA, NAV_PRICE, AMOUNT, NARRATION, CREATED_BY, CREATED_ON
+             ) VALUES (
+               SEQ_ULIP_LEDGER_ID.NEXTVAL, :polNo, :txnRef, 'PREMIUM_ALLOC', :fc, :units, :nav, :amt, :narr, :appUser, SYSDATE
+             )`,
+            {
+              polNo: pol.POL_NO,
+              txnRef: rec.RECEIPT_NO,
+              fc: a.fundCode,
+              units: unitsBought,
+              nav,
+              amt: fundAmt,
+              narr: `Auto Fund Allocation for ${rec.RECEIPT_TYPE} Receipt ${rec.RECEIPT_NO} (${a.allocPct}% of Net ${netInvested}, Gross ${grossAmt}, Charge ${chargePct}%)`,
+              appUser
+            },
+            { autoCommit: false }
+          );
+        }
+        allocatedCount++;
+      }
+
+      await connection.commit();
+      return allocatedCount;
+    } catch (err) {
+      if (connection) { try { await connection.rollback(); } catch {} }
+      throw err;
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  /**
    * Complete Unit Linked Summary for a single policy:
    * holdings, active premium allocation, redirections, withdrawals, redemptions, and unit ledger
    */
   async getPolicySummary(polNo: string): Promise<any> {
+    // Ensure any paid receipts (FPR / RPR) not yet allocated into funds are auto-allocated first
+    try {
+      await this.syncUnallocatedReceiptsForPolicy(polNo, 'SYSTEM');
+    } catch (syncErr: any) {
+      console.error(`[ULIP Auto-Sync] Warning for ${polNo}:`, syncErr?.message);
+    }
+
     let connection: oracledb.Connection | null = null;
     try {
       connection = await getConnection();
@@ -111,6 +278,11 @@ export const unitLinkedRepository = {
                    WHERE (UPPER(r.POL_NO) = UPPER(p.POL_NO) OR UPPER(r.PROP_NO) = UPPER(p.PROP_NO))
                      AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
                 ), 0) AS RECEIPTS_TOTAL_PAID,
+                NVL((
+                  SELECT COUNT(1) FROM T_POLICY_PREMIUM_RECEIPT r
+                   WHERE (UPPER(r.POL_NO) = UPPER(p.POL_NO) OR UPPER(r.PROP_NO) = UPPER(p.PROP_NO))
+                     AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
+                ), 0) AS PAID_RECEIPTS_COUNT,
                 TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
                 NVL(a.PAS_NAME, 'Policyholder') AS INSURED_NAME
            FROM T_POLICY_INFO p
@@ -240,6 +412,7 @@ export const unitLinkedRepository = {
 
       return {
         policy,
+        paidReceiptsCount: Number(policy.PAID_RECEIPTS_COUNT || 0),
         totalPaidPremium,
         totalAllocatedFund,
         allocationRatioPct,

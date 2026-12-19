@@ -4,6 +4,7 @@ import { numberGenRepository } from './numberGenRepository';
 import { bonusRepository } from './bonusRepository';
 import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from './agencyRepository';
+import { unitLinkedRepository } from './unitLinkedRepository';
 import {
   PremiumReceiptRecord,
   GLJournalEntryRecord,
@@ -532,6 +533,13 @@ export const policyServicingRepository = {
         await this.getPolicyPremiumSchedule(polNo, appUser);
       } catch (schedErr: any) {
         console.error(`[RPR Schedule Sync] Warning for ${polNo}:`, schedErr?.message);
+      }
+
+      // 4c. Auto-allocate paid RPR premium into Unit Linked funds (for VUL / ULIP policies)
+      try {
+        await unitLinkedRepository.syncUnallocatedReceiptsForPolicy(polNo, appUser);
+      } catch (ulipErr: any) {
+        console.error(`[RPR ULIP Allocation] Warning for ${polNo}:`, ulipErr?.message);
       }
 
       // 5. Auto-calculate & Post Renewal Commission (RN) via PKG_AGENCY_COMMISSION using policy's assigned agent/hierarchy
