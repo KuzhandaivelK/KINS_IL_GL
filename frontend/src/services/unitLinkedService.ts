@@ -38,6 +38,9 @@ export interface UlipPolicyListItem {
 
 export interface UlipPolicySummary {
   policy: any;
+  totalPaidPremium: number;
+  totalAllocatedFund: number;
+  allocationRatioPct: number;
   totalFundValue: number;
   holdings: any[];
   allocations: any[];

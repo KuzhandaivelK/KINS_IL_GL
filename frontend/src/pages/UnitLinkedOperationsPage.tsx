@@ -291,7 +291,7 @@ export const UnitLinkedOperationsPage: React.FC = () => {
 
       {/* Portfolio Summary Bar */}
       {summary && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <span className="text-[11px] font-bold uppercase text-slate-400">Policy &amp; Product</span>
             <div className="text-sm font-black text-slate-900 mt-1">{summary.policy.POL_NO}</div>
@@ -303,6 +303,15 @@ export const UnitLinkedOperationsPage: React.FC = () => {
               {cur} {fmt(summary.policy.POL_SUM_ASSURED)}
             </div>
             <div className="text-xs text-slate-500">Assured: {summary.policy.INSURED_NAME}</div>
+          </div>
+          <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-200 shadow-xs">
+            <span className="text-[11px] font-bold uppercase text-indigo-700">Total Allocated Fund / Paid Premium</span>
+            <div className="text-lg font-black font-mono text-indigo-900 mt-1">
+              {cur} {fmt(summary.totalAllocatedFund)}
+            </div>
+            <div className="text-xs text-indigo-700 font-mono">
+              of {cur} {fmt(summary.totalPaidPremium)} Paid ({fmt(summary.allocationRatioPct, 1)}%)
+            </div>
           </div>
           <div className="p-4 bg-teal-50 rounded-2xl border border-teal-200 shadow-xs">
             <span className="text-[11px] font-bold uppercase text-teal-700">Live Total Fund Value</span>

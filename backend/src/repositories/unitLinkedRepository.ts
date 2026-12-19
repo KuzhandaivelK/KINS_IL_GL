@@ -105,6 +105,12 @@ export const unitLinkedRepository = {
                 NVL(pr.PROD_ALLOC_CHARGE_PCT, 5) AS PROD_ALLOC_CHARGE_PCT,
                 NVL(pr.PROD_ESCALATION_RATE, 0) AS PROD_ESCALATION_RATE,
                 p.POL_STATUS, p.POL_SUM_ASSURED, p.POL_TERM, p.POL_INSTALLMENT_PREM,
+                NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID,
+                NVL((
+                  SELECT SUM(r.AMOUNT_PAID) FROM T_POLICY_PREMIUM_RECEIPT r
+                   WHERE (UPPER(r.POL_NO) = UPPER(p.POL_NO) OR UPPER(r.PROP_NO) = UPPER(p.PROP_NO))
+                     AND r.STATUS = 'ACTIVE' AND r.IS_ACTIVE = 'Y'
+                ), 0) AS RECEIPTS_TOTAL_PAID,
                 TO_CHAR(p.POL_INCEPTION_DATE, 'YYYY-MM-DD') AS INCEPTION_DATE,
                 NVL(a.PAS_NAME, 'Policyholder') AS INSURED_NAME
            FROM T_POLICY_INFO p
@@ -220,15 +226,30 @@ export const unitLinkedRepository = {
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
 
+      const ledgerRows = ledRes.rows || [];
+      const totalAllocatedFund = Math.round(
+        ledgerRows
+          .filter((l: any) => l.TXN_TYPE === 'PREMIUM_ALLOC')
+          .reduce((s: number, l: any) => s + Number(l.AMOUNT || 0), 0) * 100
+      ) / 100;
+      const totalPaidPremium = Math.round(
+        Math.max(Number(policy.POL_TOTAL_PREM_PAID || 0), Number(policy.RECEIPTS_TOTAL_PAID || 0)) * 100
+      ) / 100;
+      const allocationRatioPct =
+        totalPaidPremium > 0 ? Math.round((totalAllocatedFund / totalPaidPremium) * 10000) / 100 : 0;
+
       return {
         policy,
+        totalPaidPremium,
+        totalAllocatedFund,
+        allocationRatioPct,
         totalFundValue,
         holdings,
         allocations,
         redirections: redirRes.rows || [],
         withdrawals: wdRes.rows || [],
         redemptions: redRes.rows || [],
-        ledger: ledRes.rows || []
+        ledger: ledgerRows
       };
     } finally {
       await releaseConnection(connection);
