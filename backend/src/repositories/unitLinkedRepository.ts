@@ -53,7 +53,7 @@ export const unitLinkedRepository = {
   },
 
   /**
-   * List policies eligible for Unit Linked operations (prioritizes VUL/ULIP/Fund-Linked, also lists IL policies)
+   * List policies eligible for Unit Linked operations (strictly UL / ULIP / VUL / Fund-Linked products only)
    */
   async getPolicies(): Promise<any[]> {
     let connection: oracledb.Connection | null = null;
@@ -77,9 +77,11 @@ export const unitLinkedRepository = {
            LEFT JOIN MTBL_PRODUCT pr ON UPPER(pr.PROD_CODE) = UPPER(p.POL_PROD_CODE)
            LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
           WHERE p.IS_ACTIVE = 'Y'
-          ORDER BY
-            CASE WHEN UPPER(NVL(pr.PROD_TYPE, '')) IN ('VUL', 'U', 'ULIP', 'UNIT_LINKED') OR NVL(pr.PROD_FUND_LINKED_YN, 'N') = 'Y' THEN 0 ELSE 1 END,
-            p.POL_ID DESC`,
+            AND (
+              UPPER(NVL(pr.PROD_TYPE, NVL(p.POL_PLAN_TYPE, ''))) IN ('VUL', 'U', 'UL', 'ULIP', 'UNIT_LINKED')
+              OR NVL(pr.PROD_FUND_LINKED_YN, 'N') = 'Y'
+            )
+          ORDER BY p.POL_ID DESC`,
         {},
         { outFormat: oracledb.OUT_FORMAT_OBJECT }
       );
