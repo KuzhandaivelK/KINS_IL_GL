@@ -18,6 +18,8 @@ interface Props {
   age: number;
   gender?: string;
   term: number;
+  defaultPpt?: number;
+  defaultSmoker?: boolean;
   sumAssured: number;
   initialPremium?: number;
   autoRefreshKey?: string | number;
@@ -40,6 +42,8 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
   age,
   gender = 'M',
   term,
+  defaultPpt,
+  defaultSmoker = false,
   sumAssured,
   initialPremium,
   autoRefreshKey
@@ -50,8 +54,8 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   // Interactive Excel-aligned VUL Illustration parameters
-  const [ppt, setPpt] = useState<string>('');
-  const [smoker, setSmoker] = useState<boolean>(false);
+  const [ppt, setPpt] = useState<string>(defaultPpt ? String(defaultPpt) : '');
+  const [smoker, setSmoker] = useState<boolean>(Boolean(defaultSmoker));
   const [deathOpt, setDeathOpt] = useState<'' | 'LEVEL' | 'INCREASING'>('');
   const [escRate, setEscRate] = useState<string>('0');
   const [meChargePct, setMeChargePct] = useState<string>('0.5');
@@ -490,3 +494,66 @@ export const VulBenefitIllustrationPanel: React.FC<Props> = ({
 };
 
 export default VulBenefitIllustrationPanel;
+
+/* ========================================================================= */
+/* POLICY SCHEDULE ADDITIONAL PAGE: ANNEXURE A — VUL / UNIT LINKED BENEFIT   */
+/* ILLUSTRATION (Identical to Proposal Benefit Illustration)                 */
+/* ========================================================================= */
+export const PolicyScheduleVulBenefitIllustrationPage: React.FC<{
+  polNo: string;
+  prospectName: string;
+  prodCode: string;
+  age: number;
+  gender: string;
+  term: number;
+  ppt?: number;
+  smoker?: boolean;
+  sumAssured: number;
+  annualPremium?: number;
+}> = ({
+  polNo,
+  prospectName,
+  prodCode,
+  age,
+  gender,
+  term,
+  ppt,
+  smoker = false,
+  sumAssured,
+  annualPremium
+}) => {
+  return (
+    <div
+      style={{ breakBefore: 'page', pageBreakBefore: 'always' }}
+      className="bg-white rounded-xl border-2 border-gray-800 shadow-lg p-6 md:p-8 max-w-6xl mx-auto space-y-4 font-serif text-gray-900 print:shadow-none print:border-gray-800 print:p-4 print:mt-0 mt-6"
+    >
+      <div className="border-b-4 border-double border-gray-800 pb-3">
+        <div className="text-[11px] font-sans font-bold uppercase tracking-widest text-teal-800">
+          KINSURE PLUS LIFE INSURANCE CORP. &bull; POLICY SCHEDULE — ADDITIONAL PAGE (ANNEXURE A)
+        </div>
+        <h2 className="text-xl font-extrabold text-gray-900 tracking-tight mt-0.5">
+          VARIABLE UNIVERSAL LIFE (VUL) / UNIT LINKED BENEFIT ILLUSTRATION
+        </h2>
+        <p className="text-xs font-sans text-gray-600 mt-0.5">
+          Attached to &amp; forming an integral part of Policy Contract{' '}
+          <strong className="font-mono text-gray-900">{polNo}</strong>
+        </p>
+      </div>
+
+      <div className="font-sans">
+        <VulBenefitIllustrationPanel
+          prospectName={prospectName}
+          prodCode={prodCode}
+          age={age}
+          gender={gender}
+          term={term}
+          defaultPpt={ppt}
+          defaultSmoker={smoker}
+          sumAssured={sumAssured}
+          initialPremium={annualPremium}
+          autoRefreshKey={polNo}
+        />
+      </div>
+    </div>
+  );
+};

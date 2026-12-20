@@ -51,6 +51,7 @@ import { EndorsementSlipModal } from '../components/EndorsementSlipModal';
 import { ProposalMedicalGridStep } from '../components/ProposalMedicalGridStep';
 import { AgencyCommissionStep } from '../components/AgencyCommissionStep';
 import { PolicyScheduleBenefitIllustrationPage } from '../components/EndowmentBenefitIllustrationPanel';
+import { PolicyScheduleVulBenefitIllustrationPage } from '../components/VulBenefitIllustrationPanel';
 import { TablePagination, usePagination } from '../components/TablePagination';
 
 const POLICY_STEPS = [
@@ -2465,22 +2466,51 @@ export const PolicyPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Additional Page (Page 2 / Annexure A): Endowment Policy Benefit Illustration */}
-          <PolicyScheduleBenefitIllustrationPage
-            polNo={policyDetail.info.POL_NO}
-            prospectName={policyDetail.assured?.PAS_NAME || 'Life Assured'}
-            prodCode={policyDetail.info.POL_PROD_CODE}
-            age={Number(policyDetail.assured?.PAS_AGE || 30)}
-            gender={policyDetail.assured?.PAS_GENDER || 'M'}
-            term={Number(policyDetail.info.POL_TERM || 10)}
-            sumAssured={Number(policyDetail.info.POL_SUM_ASSURED || 0)}
-            annualPremium={Number(
+          {/* Additional Page (Page 2 / Annexure A): Benefit Illustration (VUL/ULIP matches Proposal BI; Endowment uses Endowment BI) */}
+          {(() => {
+            const pType = String((policyDetail.info as any).PROD_TYPE || policyDetail.info.POL_PLAN_TYPE || '').trim().toUpperCase();
+            const pCode = String(policyDetail.info.POL_PROD_CODE || '').trim().toUpperCase();
+            const isVulOrUlip =
+              ['VUL', 'U', 'UL', 'ULIP', 'UNIT_LINKED'].includes(pType) ||
+              pCode.startsWith('VUL') ||
+              pCode.startsWith('ULIP');
+            const annPrem = Number(
               policyDetail.premiumSummary?.PPS_NET_ANNUAL_PREM ||
               policyDetail.premiumSummary?.PPS_TOTAL_PAYABLE ||
               policyDetail.info.TOTAL_PAYABLE ||
               0
-            )}
-          />
+            );
+
+            if (isVulOrUlip) {
+              return (
+                <PolicyScheduleVulBenefitIllustrationPage
+                  polNo={policyDetail.info.POL_NO}
+                  prospectName={policyDetail.assured?.PAS_NAME || 'Life Assured'}
+                  prodCode={policyDetail.info.POL_PROD_CODE}
+                  age={Number(policyDetail.assured?.PAS_AGE || 30)}
+                  gender={policyDetail.assured?.PAS_GENDER || 'M'}
+                  term={Number(policyDetail.info.POL_TERM || 15)}
+                  ppt={Number(policyDetail.info.POL_PREM_PAY_TERM || policyDetail.info.POL_TERM || 15)}
+                  smoker={policyDetail.assured?.PAS_SMOKER_YN === 'Y'}
+                  sumAssured={Number(policyDetail.info.POL_SUM_ASSURED || 0)}
+                  annualPremium={annPrem || undefined}
+                />
+              );
+            }
+
+            return (
+              <PolicyScheduleBenefitIllustrationPage
+                polNo={policyDetail.info.POL_NO}
+                prospectName={policyDetail.assured?.PAS_NAME || 'Life Assured'}
+                prodCode={policyDetail.info.POL_PROD_CODE}
+                age={Number(policyDetail.assured?.PAS_AGE || 30)}
+                gender={policyDetail.assured?.PAS_GENDER || 'M'}
+                term={Number(policyDetail.info.POL_TERM || 10)}
+                sumAssured={Number(policyDetail.info.POL_SUM_ASSURED || 0)}
+                annualPremium={annPrem}
+              />
+            );
+          })()}
         </div>
       )}
 

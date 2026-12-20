@@ -2675,6 +2675,8 @@ export const ProposalPage: React.FC = () => {
                         age={Number(formData.assured.PAS_AGE || 30)}
                         gender={formData.assured.PAS_GENDER || 'M'}
                         term={Number(formData.info.PROP_TERM || 15)}
+                        defaultPpt={Number(formData.info.PROP_PREM_PAY_TERM || formData.info.PROP_TERM || 15)}
+                        defaultSmoker={formData.assured.PAS_SMOKER_YN === 'Y'}
                         sumAssured={Number(formData.info.PROP_SUM_ASSURED || 0)}
                         initialPremium={
                           Number(
