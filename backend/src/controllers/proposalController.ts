@@ -81,7 +81,9 @@ const createProposalSchema = z.object({
     PROP_PREM_PAY_TERM: z.number().int().min(1).max(100),
     PROP_SUM_ASSURED: z.number().min(1000),
     PROP_PAY_FREQ: z.enum(['ANNUAL', 'SEMI_ANNUAL', 'QUARTERLY', 'MONTHLY', 'SINGLE']).optional().default('ANNUAL'),
-    PROP_MOP: z.string().max(30).optional().default('Y')
+    PROP_MOP: z.string().max(30).optional().default('Y'),
+    RI_TREATY_ID: z.number().int().nullable().optional(),
+    RI_TREATY_CODE: z.string().max(30).nullable().optional()
   }),
   assured: assuredInputSchema,
   riders: z.array(riderInputSchema).optional().default([]),
@@ -578,6 +580,32 @@ export const proposalController = {
       res.status(400).json({
         success: false,
         message: error.message || 'Failed to copy proposal'
+      });
+    }
+  },
+
+  /**
+   * POST /api/proposals/:id/ri-approval
+   * Approves or rejects the selected RI Treaty on a proposal (unlocks FPR collection)
+   */
+  async processRiApproval(req: Request, res: Response): Promise<void> {
+    try {
+      const propNo = req.params.id;
+      const decision = String(req.body?.decision || 'APPROVE').toUpperCase() === 'REJECT' ? 'REJECT' : 'APPROVE';
+      const remarks = req.body?.remarks ? String(req.body.remarks).trim() : undefined;
+      const username = (req as any).user?.username || 'RI_OFFICER';
+
+      const updated = await proposalRepository.processRiApproval(propNo, decision, remarks, username);
+      res.json({
+        success: true,
+        message: `Reinsurance (RI) Treaty ${updated.info.RI_TREATY_CODE} ${decision === 'APPROVE' ? 'approved' : 'rejected'} for Proposal ${propNo}.`,
+        proposal: updated
+      });
+    } catch (error: any) {
+      console.error('Error in processRiApproval:', error);
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to process RI approval'
       });
     }
   },

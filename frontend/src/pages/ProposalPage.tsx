@@ -46,6 +46,8 @@ import { policyService } from '../services/policyService';
 import { productService } from '../services/productService';
 import { agencyService } from '../services/agencyService';
 import { customerService } from '../services/customerService';
+import { reinsuranceService } from '../services/reinsuranceService';
+import { RiTreatyMasterRecord } from '../types/reinsurance';
 import { CustomerListItem } from '../types/customer';
 import {
   ProposalInfoItem,
@@ -98,7 +100,9 @@ const emptyFormData: ProposalFormData = {
     PROP_PREM_PAY_TERM: 20,
     PROP_SUM_ASSURED: 1000000,
     PROP_PAY_FREQ: 'ANNUAL',
-    PROP_MOP: 'Y'
+    PROP_MOP: 'Y',
+    RI_TREATY_ID: null,
+    RI_TREATY_CODE: null
   },
   assured: {
     CUST_CODE: '',
@@ -164,6 +168,8 @@ export const ProposalPage: React.FC = () => {
 
   // Customer Master Lookup for Step 2 (Life Assured auto-fill via SP_GET_CUSTOMER_FOR_PROPOSAL)
   const [customerOptions, setCustomerOptions] = useState<CustomerListItem[]>([]);
+  const [riTreaties, setRiTreaties] = useState<RiTreatyMasterRecord[]>([]);
+  const [isProcessingRi, setIsProcessingRi] = useState<boolean>(false);
   const [customerCodeLookup, setCustomerCodeLookup] = useState<string>('');
   const [fetchingCustomer, setFetchingCustomer] = useState<boolean>(false);
   const [customerLookupMsg, setCustomerLookupMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -172,7 +178,31 @@ export const ProposalPage: React.FC = () => {
     customerService.getCustomers().then((res) => {
       if (res.success) setCustomerOptions(res.customers || []);
     }).catch(() => {});
+    reinsuranceService.listTreaties().then((list) => {
+      setRiTreaties((list || []).filter((t) => t.TREATY_STATUS === 'ACTIVE'));
+    }).catch(() => {});
   }, []);
+
+  const handleProposalRiApproval = async (decision: 'APPROVE' | 'REJECT') => {
+    if (!editingPropNo) return;
+    const remarks = window.prompt(
+      `Enter Reinsurance (RI) ${decision === 'APPROVE' ? 'Approval' : 'Rejection'} remarks for Proposal ${editingPropNo}:`,
+      decision === 'APPROVE' ? 'RI Treaty allocation approved' : 'RI Treaty allocation rejected'
+    );
+    if (remarks === null) return;
+    setIsProcessingRi(true);
+    setFeedback(null);
+    try {
+      const res = await proposalService.processRiApproval(editingPropNo, decision, remarks);
+      setProposalDetail(res.proposal);
+      await loadProposals();
+      setFeedback({ type: 'success', message: res.message });
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err.message || 'RI approval failed' });
+    } finally {
+      setIsProcessingRi(false);
+    }
+  };
 
   const handleFetchCustomerForProposal = async (codeOverride?: string) => {
     const code = (codeOverride ?? customerCodeLookup).trim().toUpperCase();
@@ -562,7 +592,9 @@ export const ProposalPage: React.FC = () => {
             PROP_PREM_PAY_TERM: p.info.PROP_PREM_PAY_TERM,
             PROP_SUM_ASSURED: p.info.PROP_SUM_ASSURED,
             PROP_PAY_FREQ: p.info.PROP_PAY_FREQ,
-            PROP_MOP: p.info.PROP_MOP || 'Y'
+            PROP_MOP: p.info.PROP_MOP || 'Y',
+            RI_TREATY_ID: p.info.RI_TREATY_ID ?? null,
+            RI_TREATY_CODE: p.info.RI_TREATY_CODE || null
           },
           assured: {
             ...p.assured,
@@ -2586,9 +2618,115 @@ export const ProposalPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Reinsurance (RI) Treaty Allocation Setup */}
+                <div className="p-5 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-200/70 pb-2.5">
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                        Reinsurance (RI) Treaty Allocation Setup
+                      </h3>
+                      <p className="text-[11px] text-indigo-700 mt-0.5">
+                        Select an RI Treaty if this proposal requires reinsurance cession. RI Approval will be mandatory before First Premium Receipt (FPR) collection, and RI will allocate automatically upon Policy Approval.
+                      </p>
+                    </div>
+                    {formData.info.RI_TREATY_CODE && (
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
+                          proposalDetail?.info.RI_APPROVAL_STATUS === 'APPROVED'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : proposalDetail?.info.RI_APPROVAL_STATUS === 'REJECTED'
+                            ? 'bg-rose-100 text-rose-800 border-rose-300'
+                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}
+                      >
+                        RI Status: {proposalDetail?.info.RI_APPROVAL_STATUS || 'PENDING'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div>
+                      <label className="block text-xs font-bold text-indigo-950 mb-1">
+                        RI Treaty Setup (Optional)
+                      </label>
+                      <select
+                        value={formData.info.RI_TREATY_CODE || ''}
+                        onChange={(e) => {
+                          const code = e.target.value;
+                          const matched = riTreaties.find((t) => t.TREATY_CODE === code);
+                          setFormData((prev) => ({
+                            ...prev,
+                            info: {
+                              ...prev.info,
+                              RI_TREATY_CODE: code || null,
+                              RI_TREATY_ID: matched ? matched.TREATY_ID : null
+                            }
+                          }));
+                        }}
+                        className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-semibold text-slate-800"
+                      >
+                        <option value="">-- No RI Treaty (Full Company Retention) --</option>
+                        {riTreaties
+                          .filter((t) => t.LOB_TYPE === 'IL' || t.LOB_TYPE === 'ALL')
+                          .map((t) => (
+                            <option key={t.TREATY_ID} value={t.TREATY_CODE}>
+                              {t.TREATY_CODE} — {t.TREATY_NAME} ({t.TREATY_YEAR})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
             </fieldset>
+
+            {/* RI Approval Action Bar (kept outside read-only fieldset so RI Officers can approve SUBMITTED/APPROVED proposals before FPR) */}
+            {currentStep === 8 && editingPropNo && proposalDetail?.info.RI_TREATY_CODE && (
+              <div className="mt-4 p-4 bg-white rounded-xl border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
+                    Mandatory Pre-FPR Reinsurance Approval ({proposalDetail.info.RI_TREATY_CODE})
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    {proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                      ? `Approved by ${proposalDetail.info.RI_APPROVED_BY || 'RI Officer'} — First Premium Receipt (FPR) collection is unlocked.`
+                      : 'First Premium Receipt (FPR) collection is blocked until Reinsurance approves this treaty allocation.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {proposalDetail.info.RI_APPROVAL_STATUS !== 'APPROVED' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isProcessingRi}
+                        onClick={() => handleProposalRiApproval('APPROVE')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        <span>{isProcessingRi ? 'Approving...' : 'Approve RI Allocation'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isProcessingRi}
+                        onClick={() => handleProposalRiApproval('REJECT')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject RI</span>
+                      </button>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      RI Approved
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* ------------------------------------------------------------- */}
             {/* STEP 9: Agency / Broker & Hierarchy Commission */}
@@ -2707,6 +2845,57 @@ export const ProposalPage: React.FC = () => {
                     />
                   );
                 })()}
+
+                {/* RI Approval Gate in Step 10 */}
+                {editingPropNo && proposalDetail?.info.RI_TREATY_CODE && (
+                  <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                      ? 'bg-emerald-50/70 border-emerald-200'
+                      : 'bg-amber-50/80 border-amber-200'
+                  }`}>
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                        <span>Reinsurance Treaty Gate: {proposalDetail.info.RI_TREATY_CODE}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                          proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : proposalDetail.info.RI_APPROVAL_STATUS === 'REJECTED'
+                            ? 'bg-rose-100 text-rose-800 border-rose-300'
+                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}>
+                          {proposalDetail.info.RI_APPROVAL_STATUS || 'PENDING'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-700 mt-0.5">
+                        {proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                          ? `Approved by ${proposalDetail.info.RI_APPROVED_BY || 'RI Officer'}. FPR collection is enabled and RI will auto-allocate upon Policy Approval.`
+                          : 'RI Approval is mandatory before First Premium Receipt (FPR) can be collected for this proposal.'}
+                      </p>
+                    </div>
+                    {proposalDetail.info.RI_APPROVAL_STATUS !== 'APPROVED' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isProcessingRi}
+                          onClick={() => handleProposalRiApproval('APPROVE')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5" />
+                          <span>{isProcessingRi ? 'Approving...' : 'Approve RI Allocation'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isProcessingRi}
+                          onClick={() => handleProposalRiApproval('REJECT')}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Reject RI</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Underwriting Decisions Panel */}
                 <div className="p-5 bg-white rounded-xl border border-purple-200 shadow-xs space-y-4">

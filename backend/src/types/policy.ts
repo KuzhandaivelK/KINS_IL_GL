@@ -47,6 +47,8 @@ export interface PolicyInfoRecord {
   POL_PAID_TO_DATE?: string | null;
   POL_LAST_PREM_DATE?: string | null;
   POL_TOTAL_PREM_PAID?: number | null;
+  RI_TREATY_ID?: number | null;
+  RI_TREATY_CODE?: string | null;
 }
 
 export interface PolicyAssuredRecord {

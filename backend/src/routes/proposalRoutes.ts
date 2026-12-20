@@ -39,4 +39,7 @@ router.post('/:id/workflow', proposalController.processWorkflow);
 // Proposal Copy Endpoint (Same Customer or Another Customer)
 router.post('/:id/copy', proposalController.copyProposal);
 
+// Proposal Reinsurance (RI) Approval Endpoint (Required before FPR if RI Treaty selected)
+router.post('/:id/ri-approval', proposalController.processRiApproval);
+
 export default router;

@@ -718,12 +718,15 @@ export const PolicyServicingPage: React.FC = () => {
                         <th className="py-2.5 px-3">Product Plan</th>
                         <th className="py-2.5 px-3 text-right">Sum Assured ({getCurrencyCode()})</th>
                         <th className="py-2.5 px-3 text-right">Installment Payable</th>
+                        <th className="py-2.5 px-3 text-center">RI Approval</th>
                         <th className="py-2.5 px-3 text-center">FPR Status</th>
                         <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {pendingFprProposals.map((p) => (
+                      {pendingFprProposals.map((p) => {
+                        const riBlocked = Boolean(p.RI_TREATY_CODE && p.RI_APPROVAL_STATUS !== 'APPROVED');
+                        return (
                         <tr key={p.PROP_ID} className="hover:bg-slate-50/60">
                           <td className="py-2.5 px-3 font-bold text-navy">{p.PROP_NO}</td>
                           <td className="py-2.5 px-3 font-semibold text-slate-800">{p.PAS_NAME || 'Assured'}</td>
@@ -735,6 +738,22 @@ export const PolicyServicingPage: React.FC = () => {
                             {getCurrencyCode()} {Number(p.TOTAL_PAYABLE || 500).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                           </td>
                           <td className="py-2.5 px-3 text-center">
+                            {p.RI_TREATY_CODE ? (
+                              <div className="space-y-0.5">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                                  p.RI_APPROVAL_STATUS === 'APPROVED'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                    : 'bg-rose-100 text-rose-800 border-rose-200'
+                                }`}>
+                                  {p.RI_APPROVAL_STATUS === 'APPROVED' ? 'RI APPROVED' : 'RI PENDING'}
+                                </span>
+                                <div className="text-[10px] font-mono text-slate-500">{p.RI_TREATY_CODE}</div>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 font-semibold">Full Retention</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
                               AWAITING FPR
                             </span>
@@ -742,6 +761,12 @@ export const PolicyServicingPage: React.FC = () => {
                           <td className="py-2.5 px-3 text-right">
                             <button
                               type="button"
+                              disabled={riBlocked}
+                              title={
+                                riBlocked
+                                  ? `RI Approval required for Treaty ${p.RI_TREATY_CODE} before collecting FPR`
+                                  : 'Collect First Premium Receipt'
+                              }
                               onClick={() => {
                                 const today = new Date().toISOString().slice(0, 10);
                                 setFprModalProp(p);
@@ -751,14 +776,19 @@ export const PolicyServicingPage: React.FC = () => {
                                 setTxnRef('');
                                 setPaymentRemarks('First Premium collection');
                               }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-600 text-white font-bold text-[11px] hover:bg-teal-700 transition-colors shadow-xs"
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold text-[11px] transition-colors shadow-xs ${
+                                riBlocked
+                                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                  : 'bg-teal-600 text-white hover:bg-teal-700'
+                              }`}
                             >
                               <Receipt className="w-3.5 h-3.5" />
-                              <span>Collect FPR</span>
+                              <span>{riBlocked ? 'Awaiting RI Approval' : 'Collect FPR'}</span>
                             </button>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

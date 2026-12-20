@@ -42,6 +42,12 @@ export const proposalRepository = {
           p.PROP_SUM_ASSURED,
           p.PROP_PAY_FREQ,
           p.PROP_MOP,
+          p.RI_TREATY_ID,
+          p.RI_TREATY_CODE,
+          NVL(p.RI_APPROVAL_STATUS, 'NOT_REQUIRED') AS RI_APPROVAL_STATUS,
+          p.RI_APPROVED_BY,
+          TO_CHAR(p.RI_APPROVED_ON, 'YYYY-MM-DD HH24:MI:SS') AS RI_APPROVED_ON,
+          p.RI_APPROVAL_REMARKS,
           p.FPR_STATUS,
           p.FPR_RECEIPT_NO,
           p.FPR_AMOUNT,
@@ -115,6 +121,12 @@ export const proposalRepository = {
           p.PROP_SUM_ASSURED,
           p.PROP_PAY_FREQ,
           p.PROP_MOP,
+          p.RI_TREATY_ID,
+          p.RI_TREATY_CODE,
+          NVL(p.RI_APPROVAL_STATUS, 'NOT_REQUIRED') AS RI_APPROVAL_STATUS,
+          p.RI_APPROVED_BY,
+          TO_CHAR(p.RI_APPROVED_ON, 'YYYY-MM-DD HH24:MI:SS') AS RI_APPROVED_ON,
+          p.RI_APPROVAL_REMARKS,
           p.FPR_STATUS,
           p.FPR_RECEIPT_NO,
           p.FPR_AMOUNT,
@@ -593,17 +605,40 @@ export const proposalRepository = {
       });
 
       // 2. Insert Header (T_PROPOSAL_INFO)
+      let riTreatyId: number | null = data.info.RI_TREATY_ID ? Number(data.info.RI_TREATY_ID) : null;
+      let riTreatyCode: string | null = data.info.RI_TREATY_CODE ? String(data.info.RI_TREATY_CODE).trim().toUpperCase() : null;
+      if (riTreatyCode && !riTreatyId) {
+        const tRes = await connection.execute<any>(
+          `SELECT TREATY_ID FROM T_RI_TREATY_MASTER WHERE UPPER(TREATY_CODE) = :tc AND IS_ACTIVE = 'Y'`,
+          { tc: riTreatyCode },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        if (tRes.rows?.[0]?.TREATY_ID) riTreatyId = Number(tRes.rows[0].TREATY_ID);
+      } else if (riTreatyId && !riTreatyCode) {
+        const tRes = await connection.execute<any>(
+          `SELECT TREATY_CODE FROM T_RI_TREATY_MASTER WHERE TREATY_ID = :tid AND IS_ACTIVE = 'Y'`,
+          { tid: riTreatyId },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        if (tRes.rows?.[0]?.TREATY_CODE) riTreatyCode = String(tRes.rows[0].TREATY_CODE);
+      }
+      const riApprovalStatus = riTreatyCode ? 'PENDING' : 'NOT_REQUIRED';
+
       const infoSql = `
         INSERT INTO T_PROPOSAL_INFO (
           PROP_ID, PROP_NO, PROP_UID, PROP_DATE,
           PROP_PROD_CODE, PROP_PLAN_TYPE, PROP_TERM, PROP_PREM_PAY_TERM,
-          PROP_SUM_ASSURED, PROP_PAY_FREQ, PROP_MOP, PROP_STATUS, PROP_CURRENT_LEVEL,
+          PROP_SUM_ASSURED, PROP_PAY_FREQ, PROP_MOP,
+          RI_TREATY_ID, RI_TREATY_CODE, RI_APPROVAL_STATUS,
+          PROP_STATUS, PROP_CURRENT_LEVEL,
           PROP_ASSIGNED_ROLE, IS_ACTIVE, CREATED_BY, CREATED_ON
         )
         VALUES (
           SEQ_PROP_ID.NEXTVAL, :propNo, :propUid, SYSDATE,
           :prodCode, :planType, :term, :premPayTerm,
-          :sumAssured, :payFreq, :mop, 'DRAFT', 1,
+          :sumAssured, :payFreq, :mop,
+          :riTreatyId, :riTreatyCode, :riApprovalStatus,
+          'DRAFT', 1,
           'MAKER', 'Y', :createdBy, SYSDATE
         )
       `;
@@ -617,6 +652,9 @@ export const proposalRepository = {
         sumAssured: data.info.PROP_SUM_ASSURED,
         payFreq: data.info.PROP_PAY_FREQ || 'ANNUAL',
         mop: data.info.PROP_MOP || 'Y',
+        riTreatyId,
+        riTreatyCode,
+        riApprovalStatus,
         createdBy: username.substring(0, 26)
       });
 
@@ -908,7 +946,33 @@ export const proposalRepository = {
         }))
       });
 
-      // 2. Update Header
+      // 2. Update Header (including RI Treaty setup; reset RI approval to PENDING if treaty changed)
+      let riTreatyId: number | null = data.info.RI_TREATY_ID ? Number(data.info.RI_TREATY_ID) : null;
+      let riTreatyCode: string | null = data.info.RI_TREATY_CODE ? String(data.info.RI_TREATY_CODE).trim().toUpperCase() : null;
+      if (riTreatyCode && !riTreatyId) {
+        const tRes = await connection.execute<any>(
+          `SELECT TREATY_ID FROM T_RI_TREATY_MASTER WHERE UPPER(TREATY_CODE) = :tc AND IS_ACTIVE = 'Y'`,
+          { tc: riTreatyCode },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        if (tRes.rows?.[0]?.TREATY_ID) riTreatyId = Number(tRes.rows[0].TREATY_ID);
+      } else if (riTreatyId && !riTreatyCode) {
+        const tRes = await connection.execute<any>(
+          `SELECT TREATY_CODE FROM T_RI_TREATY_MASTER WHERE TREATY_ID = :tid AND IS_ACTIVE = 'Y'`,
+          { tid: riTreatyId },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        if (tRes.rows?.[0]?.TREATY_CODE) riTreatyCode = String(tRes.rows[0].TREATY_CODE);
+      }
+
+      const prevRiCode = existing.info.RI_TREATY_CODE || null;
+      const prevRiStatus = existing.info.RI_APPROVAL_STATUS || 'NOT_REQUIRED';
+      const nextRiStatus = !riTreatyCode
+        ? 'NOT_REQUIRED'
+        : prevRiCode === riTreatyCode && prevRiStatus === 'APPROVED'
+        ? 'APPROVED'
+        : 'PENDING';
+
       const updateInfoSql = `
         UPDATE T_PROPOSAL_INFO
         SET 
@@ -919,6 +983,9 @@ export const proposalRepository = {
           PROP_SUM_ASSURED = :sumAssured,
           PROP_PAY_FREQ = :payFreq,
           PROP_MOP = :mop,
+          RI_TREATY_ID = :riTreatyId,
+          RI_TREATY_CODE = :riTreatyCode,
+          RI_APPROVAL_STATUS = :riApprovalStatus,
           MODIFIED_BY = :modifiedBy,
           MODIFIED_ON = SYSDATE
         WHERE PROP_NO = :propNo
@@ -932,6 +999,9 @@ export const proposalRepository = {
         sumAssured: data.info.PROP_SUM_ASSURED,
         payFreq: data.info.PROP_PAY_FREQ || 'ANNUAL',
         mop: data.info.PROP_MOP || 'Y',
+        riTreatyId,
+        riTreatyCode,
+        riApprovalStatus: nextRiStatus,
         modifiedBy: username.substring(0, 26)
       });
 
@@ -1661,7 +1731,9 @@ export const proposalRepository = {
         PROP_PREM_PAY_TERM: Number(src.info.PROP_PREM_PAY_TERM),
         PROP_SUM_ASSURED: Number(src.info.PROP_SUM_ASSURED),
         PROP_PAY_FREQ: src.info.PROP_PAY_FREQ,
-        PROP_MOP: src.info.PROP_MOP || 'Y'
+        PROP_MOP: src.info.PROP_MOP || 'Y',
+        RI_TREATY_ID: src.info.RI_TREATY_ID ?? null,
+        RI_TREATY_CODE: src.info.RI_TREATY_CODE || null
       },
       assured: assuredPayload,
       riders: (src.riders || []).map((r) => ({
@@ -1716,6 +1788,75 @@ export const proposalRepository = {
     };
 
     return await this.create(createPayload, username);
+  },
+
+  /**
+   * Process Reinsurance (RI) Approval or Rejection on a Proposal (required before FPR if RI Treaty selected)
+   */
+  async processRiApproval(
+    propNo: string,
+    decision: 'APPROVE' | 'REJECT',
+    remarks: string | undefined,
+    username: string
+  ): Promise<ProposalDetail> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const code = propNo.trim();
+      const existing = await this.findByProposalNo(code);
+      if (!existing) {
+        throw new Error(`Proposal '${code}' not found.`);
+      }
+      if (!existing.info.RI_TREATY_CODE) {
+        throw new Error(`Proposal '${code}' does not have an RI Treaty selected.`);
+      }
+
+      const newStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      await connection.execute(
+        `UPDATE T_PROPOSAL_INFO
+            SET RI_APPROVAL_STATUS = :status,
+                RI_APPROVED_BY = :appUser,
+                RI_APPROVED_ON = SYSDATE,
+                RI_APPROVAL_REMARKS = :remarks,
+                MODIFIED_BY = :modBy,
+                MODIFIED_ON = SYSDATE
+          WHERE PROP_NO = :propNo`,
+        {
+          status: newStatus,
+          appUser: username.substring(0, 50),
+          remarks: remarks || `RI Treaty ${existing.info.RI_TREATY_CODE} ${newStatus.toLowerCase()} by ${username}`,
+          modBy: username.substring(0, 26),
+          propNo: code
+        },
+        { autoCommit: false }
+      );
+
+      await connection.execute(
+        `INSERT INTO TTBL_WORKFLOW_LOG (
+           WFLOG_ID, WF_CODE, WFL_LEVEL_NO, REF_TRANS_NO,
+           ACTION_TYPE, ACTION_BY, ACTION_DATE, COMMENTS, AMOUNT
+         ) VALUES (
+           SEQ_WFLOG_ID.NEXTVAL, 'WF_RI_PROPOSAL', 1, :propNo,
+           :actionType, :actionBy, SYSDATE, :comments, :amt
+         )`,
+        {
+          propNo: code,
+          actionType: decision === 'APPROVE' ? 'RI_APPROVED' : 'RI_REJECTED',
+          actionBy: username.substring(0, 26),
+          comments: remarks || `RI Treaty ${existing.info.RI_TREATY_CODE} ${newStatus}`,
+          amt: existing.info.PROP_SUM_ASSURED || 0
+        },
+        { autoCommit: false }
+      );
+
+      await connection.commit();
+      return (await this.findByProposalNo(code))!;
+    } catch (err) {
+      if (connection) { try { await connection.rollback(); } catch {} }
+      throw err;
+    } finally {
+      await releaseConnection(connection);
+    }
   },
 
   /**

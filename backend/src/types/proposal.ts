@@ -21,6 +21,12 @@ export interface ProposalInfoRecord {
   PROP_SUM_ASSURED: number;
   PROP_PAY_FREQ: PaymentFrequency;
   PROP_MOP?: string | null;
+  RI_TREATY_ID?: number | null;
+  RI_TREATY_CODE?: string | null;
+  RI_APPROVAL_STATUS?: 'NOT_REQUIRED' | 'PENDING' | 'APPROVED' | 'REJECTED' | string | null;
+  RI_APPROVED_BY?: string | null;
+  RI_APPROVED_ON?: Date | string | null;
+  RI_APPROVAL_REMARKS?: string | null;
   FPR_STATUS?: string | null;
   FPR_RECEIPT_NO?: string | null;
   FPR_AMOUNT?: number | null;
@@ -194,6 +200,8 @@ export interface CreateProposalInput {
     PROP_SUM_ASSURED: number;
     PROP_PAY_FREQ?: PaymentFrequency;
     PROP_MOP?: string;
+    RI_TREATY_ID?: number | null;
+    RI_TREATY_CODE?: string | null;
   };
   assured: {
     PAS_NAME: string;

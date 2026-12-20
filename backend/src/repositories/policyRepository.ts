@@ -2,6 +2,7 @@ import oracledb from 'oracledb';
 import crypto from 'crypto';
 import { getConnection, releaseConnection } from '../config/database';
 import { numberGenRepository } from './numberGenRepository';
+import { reinsuranceRepository } from './reinsuranceRepository';
 import {
   PolicyInfoRecord,
   PolicyAssuredRecord,
@@ -70,6 +71,8 @@ export const policyRepository = {
           TO_CHAR(p.POL_PAID_TO_DATE, 'YYYY-MM-DD') AS POL_PAID_TO_DATE,
           TO_CHAR(p.POL_LAST_PREM_DATE, 'YYYY-MM-DD') AS POL_LAST_PREM_DATE,
           NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID,
+          p.RI_TREATY_ID,
+          p.RI_TREATY_CODE,
           NVL(p.POL_INSTALLMENT_PREM, s.PPS_INSTALLMENT_PREM) AS POL_INSTALLMENT_PREM,
           a.PAS_NAME,
           a.PAS_AGE,
@@ -162,7 +165,9 @@ export const policyRepository = {
           ) AS POL_NEXT_DUE_DATE,
           TO_CHAR(p.POL_PAID_TO_DATE, 'YYYY-MM-DD') AS POL_PAID_TO_DATE,
           TO_CHAR(p.POL_LAST_PREM_DATE, 'YYYY-MM-DD') AS POL_LAST_PREM_DATE,
-          NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID
+          NVL(p.POL_TOTAL_PREM_PAID, 0) AS POL_TOTAL_PREM_PAID,
+          p.RI_TREATY_ID,
+          p.RI_TREATY_CODE
         FROM T_POLICY_INFO p
         LEFT JOIN MTBL_PRODUCT pr ON pr.PROD_CODE = p.POL_PROD_CODE
         WHERE p.POL_NO = :identifier OR p.POL_UID = :identifier
@@ -431,6 +436,7 @@ export const policyRepository = {
           POL_ID, POL_NO, POL_UID, PROP_NO, POL_DATE, POL_ISSUE_DATE,
           POL_INCEPTION_DATE, POL_MATURITY_DATE, POL_PROD_CODE, POL_PLAN_TYPE,
           POL_TERM, POL_PREM_PAY_TERM, POL_SUM_ASSURED, POL_PAY_FREQ, POL_MOP,
+          RI_TREATY_ID, RI_TREATY_CODE,
           POL_NEXT_DUE_DATE, POL_PAID_TO_DATE, POL_LAST_PREM_DATE, POL_TOTAL_PREM_PAID, POL_INSTALLMENT_PREM,
           POL_STATUS, POL_APPROVAL_LEVEL, IS_ACTIVE, CREATED_BY, CREATED_ON
         )
@@ -438,6 +444,7 @@ export const policyRepository = {
           SEQ_POL_ID.NEXTVAL, :polNo, :polUid, :propNo, SYSDATE, SYSDATE,
           SYSDATE, ADD_MONTHS(SYSDATE, :termMonths), :prodCode, :planType,
           :term, :premPayTerm, :sumAssured, :payFreq, :mop,
+          :riTreatyId, :riTreatyCode,
           ADD_MONTHS(SYSDATE, :freqMonths), ADD_MONTHS(SYSDATE, :freqMonths), SYSDATE, :installmentPrem, :installmentPrem,
           'PENDING_APPROVAL', 1, 'Y', :createdBy, SYSDATE
         )
@@ -454,6 +461,8 @@ export const policyRepository = {
         sumAssured: proposal.info.PROP_SUM_ASSURED,
         payFreq: proposal.info.PROP_PAY_FREQ,
         mop: proposal.info.PROP_MOP || 'Y',
+        riTreatyId: proposal.info.RI_TREATY_ID ?? null,
+        riTreatyCode: proposal.info.RI_TREATY_CODE || null,
         freqMonths,
         installmentPrem,
         createdBy: username.substring(0, 26)
@@ -787,6 +796,58 @@ export const policyRepository = {
       });
 
       await connection.commit();
+
+      // Auto-allocate Reinsurance (RI) during Policy Approval if an RI Treaty was selected in Proposal / Policy
+      if (input.decision === 'APPROVE') {
+        try {
+          const riMetaRes = await connection.execute<any>(
+            `SELECT NVL(p.RI_TREATY_ID, pr.RI_TREATY_ID) AS TREATY_ID,
+                    NVL(p.RI_TREATY_CODE, pr.RI_TREATY_CODE) AS TREATY_CODE,
+                    (SELECT COUNT(1) FROM T_RI_POLICY_ALLOCATION a WHERE UPPER(a.POL_NO) = UPPER(p.POL_NO) AND a.IS_ACTIVE = 'Y') AS EXISTING_ALLOC_CNT
+               FROM T_POLICY_INFO p
+               LEFT JOIN T_PROPOSAL_INFO pr ON pr.PROP_NO = p.PROP_NO
+              WHERE p.POL_NO = :polNo`,
+            { polNo: code },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+          );
+          const riMeta = riMetaRes.rows?.[0];
+          let treatyId = riMeta?.TREATY_ID ? Number(riMeta.TREATY_ID) : null;
+          const treatyCode = riMeta?.TREATY_CODE || null;
+          const existingAllocCnt = Number(riMeta?.EXISTING_ALLOC_CNT || 0);
+
+          if (!treatyId && treatyCode) {
+            const tLookup = await connection.execute<any>(
+              `SELECT TREATY_ID FROM T_RI_TREATY_MASTER WHERE UPPER(TREATY_CODE) = UPPER(:tc) AND IS_ACTIVE = 'Y'`,
+              { tc: treatyCode },
+              { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+            if (tLookup.rows?.[0]?.TREATY_ID) treatyId = Number(tLookup.rows[0].TREATY_ID);
+          }
+
+          if (treatyId && existingAllocCnt === 0) {
+            const allocDetail = await reinsuranceRepository.allocatePolicyRi(
+              {
+                polNo: code,
+                lobType: 'IL',
+                treatyId,
+                insuredName: current.assured?.PAS_NAME || 'Life Assured',
+                prodCode: current.info.POL_PROD_CODE,
+                policySumAssured: Number(current.info.POL_SUM_ASSURED || 0),
+                policyPremium: Number(
+                  current.premiumSummary?.PPS_NET_ANNUAL_PREM ||
+                  current.premiumSummary?.PPS_TOTAL_PAYABLE ||
+                  current.premiumSummary?.PPS_INSTALLMENT_PREM ||
+                  0
+                )
+              },
+              username
+            );
+            console.log(`[Policy Approval Auto-RI] Allocated ${allocDetail.allocation.ALLOC_NO} for ${code} using Treaty #${treatyId}`);
+          }
+        } catch (riErr: any) {
+          console.error(`[Policy Approval Auto-RI] Warning for ${code}:`, riErr?.message);
+        }
+      }
 
       const updated = await this.findByPolicyNo(code);
       if (!updated) {

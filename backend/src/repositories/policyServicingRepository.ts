@@ -146,12 +146,15 @@ export const policyServicingRepository = {
       connection = await getConnection();
       const propNo = payload.propNo.trim();
 
-      // 1. Fetch Proposal
+      // 1. Fetch Proposal (including RI Treaty & RI Approval Status for mandatory pre-FPR gate)
       const propSql = `
         SELECT 
           p.PROP_NO,
           p.PROP_STATUS,
           p.FPR_STATUS,
+          p.RI_TREATY_ID,
+          p.RI_TREATY_CODE,
+          NVL(p.RI_APPROVAL_STATUS, 'NOT_REQUIRED') AS RI_APPROVAL_STATUS,
           s.PPS_INSTALLMENT_PREM,
           s.PPS_TOTAL_PAYABLE,
           a.PAS_NAME
@@ -168,6 +171,14 @@ export const policyServicingRepository = {
       const prop = propRes.rows[0];
       if (prop.FPR_STATUS === 'COLLECTED') {
         throw new Error(`First Premium Receipt (FPR) has already been collected for Proposal '${propNo}'.`);
+      }
+
+      // Mandatory Pre-FPR Reinsurance Approval Gate:
+      // If an RI Treaty was selected in Proposal stage, RI Approval MUST be completed before collecting FPR.
+      if (prop.RI_TREATY_CODE && prop.RI_APPROVAL_STATUS !== 'APPROVED') {
+        throw new Error(
+          `Reinsurance (RI) Approval Required: Proposal '${propNo}' has RI Treaty '${prop.RI_TREATY_CODE}' selected (Current RI Status: ${prop.RI_APPROVAL_STATUS}). Please complete RI Approval in the Proposal screen before collecting the First Premium Receipt (FPR).`
+        );
       }
 
       const premAmount = Number(prop.PPS_INSTALLMENT_PREM || prop.PPS_TOTAL_PAYABLE || 500);

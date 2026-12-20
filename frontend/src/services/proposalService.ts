@@ -325,6 +325,27 @@ export const proposalService = {
   },
 
   /**
+   * Process Reinsurance (RI) Approval or Rejection on a Proposal (unlocks FPR collection)
+   */
+  async processRiApproval(
+    propNo: string,
+    decision: 'APPROVE' | 'REJECT',
+    remarks?: string
+  ): Promise<{ success: boolean; message: string; proposal: ProposalDetail }> {
+    const res = await fetch(`${API_BASE_URL}/${encodeURIComponent(propNo)}/ri-approval`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({ decision, remarks })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to process RI approval');
+    }
+    return data;
+  },
+
+  /**
    * Delete a Medical Examination document
    */
   async deleteMedicalDocument(docId: number): Promise<{ success: boolean; message: string }> {
