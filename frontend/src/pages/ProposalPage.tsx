@@ -8,6 +8,7 @@ import {
   Search,
   RefreshCw,
   Edit3,
+  Copy,
   Trash2,
   CheckCircle,
   XCircle,
@@ -504,6 +505,46 @@ export const ProposalPage: React.FC = () => {
     loadProductRiders(defaultProd, true, emptyFormData.info.PROP_SUM_ASSURED);
   };
 
+  // Copy Proposal Modal State
+  const [copySourcePropNo, setCopySourcePropNo] = useState<string | null>(null);
+  const [copyMode, setCopyMode] = useState<'SAME_CUSTOMER' | 'ANOTHER_CUSTOMER'>('SAME_CUSTOMER');
+  const [copyTargetCustCode, setCopyTargetCustCode] = useState<string>('');
+  const [copyIncludeBeneficiaries, setCopyIncludeBeneficiaries] = useState<boolean>(true);
+  const [isCopying, setIsCopying] = useState<boolean>(false);
+
+  const handleOpenCopyDialog = (propNo: string) => {
+    setCopySourcePropNo(propNo);
+    setCopyMode('SAME_CUSTOMER');
+    setCopyTargetCustCode('');
+    setCopyIncludeBeneficiaries(true);
+  };
+
+  const handleConfirmCopyProposal = async () => {
+    if (!copySourcePropNo) return;
+    setIsCopying(true);
+    setFeedback(null);
+    try {
+      const res = await proposalService.copyProposal(copySourcePropNo, {
+        copyMode,
+        targetCustomerCode: copyMode === 'ANOTHER_CUSTOMER' ? copyTargetCustCode || undefined : undefined,
+        copyBeneficiaries: copyIncludeBeneficiaries
+      });
+      const newPropNo = res.proposal.info.PROP_NO;
+      setCopySourcePropNo(null);
+      await loadProposals();
+      // Open the newly copied DRAFT proposal immediately (Step 1 for same customer, Step 2 Life Assured for another customer)
+      await handleOpenEdit(newPropNo, copyMode === 'ANOTHER_CUSTOMER' ? 2 : 1);
+      setFeedback({
+        type: 'success',
+        message: `Proposal copied from ${copySourcePropNo} into new Draft Proposal ${newPropNo}.`
+      });
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err.message || 'Failed to copy proposal' });
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
   // Handle open edit
   const handleOpenEdit = async (propNo: string, startStep: number = 1) => {
     setIsDetailLoading(true);
@@ -984,6 +1025,17 @@ export const ProposalPage: React.FC = () => {
             {editingPropNo && (
               <button
                 type="button"
+                onClick={() => handleOpenCopyDialog(editingPropNo)}
+                className="flex items-center gap-1.5 px-3.5 py-2.5 bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200 rounded-lg font-semibold text-xs transition-colors"
+                title="Copy Proposal (Same or Another Customer)"
+              >
+                <Copy className="w-4 h-4" />
+                <span>Copy Proposal</span>
+              </button>
+            )}
+            {editingPropNo && (
+              <button
+                type="button"
                 onClick={() => handleDeleteProposal(editingPropNo)}
                 className="p-2.5 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg transition-colors"
                 title="Delete Proposal"
@@ -1236,6 +1288,13 @@ export const ProposalPage: React.FC = () => {
                                   <Eye className="w-4 h-4" />
                                 </button>
                               )}
+                              <button
+                                onClick={() => handleOpenCopyDialog(p.PROP_NO)}
+                                className="p-2 text-teal-700 hover:bg-teal-50 rounded-lg transition-colors"
+                                title="Copy Proposal (Same or Another Customer)"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
                               <button
                                 onClick={() => handleOpenEdit(p.PROP_NO, 9)}
                                 className="p-2 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
@@ -3043,6 +3102,131 @@ export const ProposalPage: React.FC = () => {
                   <span>Record Immutability Enforced</span>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* COPY PROPOSAL MODAL (Same Customer or Another Customer) */}
+      {copySourcePropNo && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+            <div className="bg-gradient-to-r from-teal-800 to-slate-900 px-5 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Copy className="w-5 h-5 text-emerald-300" />
+                <div>
+                  <h3 className="text-sm font-bold">Copy Proposal: {copySourcePropNo}</h3>
+                  <p className="text-[11px] text-teal-100">
+                    Create a new Draft proposal with the same plan, sum assured, term, riders &amp; charges.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCopySourcePropNo(null)}
+                className="p-1 text-teal-200 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              {/* Mode Selector */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopyMode('SAME_CUSTOMER');
+                    setCopyIncludeBeneficiaries(true);
+                  }}
+                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
+                    copyMode === 'SAME_CUSTOMER'
+                      ? 'border-teal-600 bg-teal-50 text-teal-950'
+                      : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                  }`}
+                >
+                  <div className="font-bold flex items-center gap-1.5 text-sm">
+                    <User className="w-4 h-4 text-teal-600" />
+                    Same Customer
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Keep the existing Life Assured &amp; contact details.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopyMode('ANOTHER_CUSTOMER');
+                    setCopyIncludeBeneficiaries(false);
+                  }}
+                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
+                    copyMode === 'ANOTHER_CUSTOMER'
+                      ? 'border-teal-600 bg-teal-50 text-teal-950'
+                      : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                  }`}
+                >
+                  <div className="font-bold flex items-center gap-1.5 text-sm">
+                    <Users className="w-4 h-4 text-teal-600" />
+                    Another Customer
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Select another customer or enter new Life Assured details.
+                  </p>
+                </button>
+              </div>
+
+              {/* Target Customer Selector (for Another Customer mode) */}
+              {copyMode === 'ANOTHER_CUSTOMER' && (
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Select Target Customer (Optional — auto-fills Step 2 Life Assured)
+                  </label>
+                  <select
+                    value={copyTargetCustCode}
+                    onChange={(e) => setCopyTargetCustCode(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs font-medium text-slate-800"
+                  >
+                    <option value="">-- Leave Blank (Enter Customer Manually in Step 2) --</option>
+                    {customerOptions.map((c) => (
+                      <option key={c.customerId} value={c.customerId}>
+                        {c.customerId} — {c.customerName || `${c.firstName || ''} ${c.lastName || ''}`.trim()} {c.phone ? `(${c.phone})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Beneficiaries toggle */}
+              <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={copyIncludeBeneficiaries}
+                  onChange={(e) => setCopyIncludeBeneficiaries(e.target.checked)}
+                  className="rounded border-gray-300 text-teal-600"
+                />
+                <span>Also copy Beneficiaries / Nominees from {copySourcePropNo}</span>
+              </label>
+            </div>
+
+            <div className="px-5 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCopySourcePropNo(null)}
+                disabled={isCopying}
+                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCopyProposal}
+                disabled={isCopying}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-xs disabled:opacity-50"
+              >
+                {isCopying ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{isCopying ? 'Copying Proposal...' : 'Create Proposal Copy'}</span>
+              </button>
             </div>
           </div>
         </div>

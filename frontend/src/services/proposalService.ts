@@ -301,6 +301,30 @@ export const proposalService = {
   },
 
   /**
+   * Copy an existing proposal into a new DRAFT proposal (Same Customer or Another Customer)
+   */
+  async copyProposal(
+    sourcePropNo: string,
+    payload: {
+      copyMode: 'SAME_CUSTOMER' | 'ANOTHER_CUSTOMER';
+      targetCustomerCode?: string;
+      copyBeneficiaries?: boolean;
+    }
+  ): Promise<{ success: boolean; message: string; proposal: ProposalDetail }> {
+    const res = await fetch(`${API_BASE_URL}/${encodeURIComponent(sourcePropNo)}/copy`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to copy proposal');
+    }
+    return data;
+  },
+
+  /**
    * Delete a Medical Examination document
    */
   async deleteMedicalDocument(docId: number): Promise<{ success: boolean; message: string }> {

@@ -547,6 +547,42 @@ export const proposalController = {
   },
 
   /**
+   * POST /api/proposals/:id/copy
+   * Copies an existing proposal into a new DRAFT proposal for the same or another customer
+   */
+  async copyProposal(req: Request, res: Response): Promise<void> {
+    try {
+      const sourcePropNo = req.params.id;
+      const copyMode =
+        String(req.body?.copyMode || 'SAME_CUSTOMER').toUpperCase() === 'ANOTHER_CUSTOMER'
+          ? 'ANOTHER_CUSTOMER'
+          : 'SAME_CUSTOMER';
+      const targetCustomerCode = req.body?.targetCustomerCode ? String(req.body.targetCustomerCode).trim() : undefined;
+      const copyBeneficiaries =
+        req.body?.copyBeneficiaries !== undefined ? Boolean(req.body.copyBeneficiaries) : undefined;
+      const username = (req as any).user?.username || 'ADMIN';
+
+      const copied = await proposalRepository.copyProposal(
+        sourcePropNo,
+        { copyMode, targetCustomerCode, copyBeneficiaries },
+        username
+      );
+
+      res.status(201).json({
+        success: true,
+        message: `Proposal copied from ${sourcePropNo} into new Draft Proposal ${copied.info.PROP_NO}.`,
+        proposal: copied
+      });
+    } catch (error: any) {
+      console.error('Error in copyProposal:', error);
+      res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to copy proposal'
+      });
+    }
+  },
+
+  /**
    * DELETE /api/proposals/medical-docs/:docId
    */
   async deleteMedicalDocument(req: Request, res: Response): Promise<void> {

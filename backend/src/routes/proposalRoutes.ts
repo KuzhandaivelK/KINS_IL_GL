@@ -36,4 +36,7 @@ router.delete('/:id', proposalController.deleteProposal);
 // Workflow Action Endpoint (Submit, Underwriting: Approve, Reject, Rework)
 router.post('/:id/workflow', proposalController.processWorkflow);
 
+// Proposal Copy Endpoint (Same Customer or Another Customer)
+router.post('/:id/copy', proposalController.copyProposal);
+
 export default router;

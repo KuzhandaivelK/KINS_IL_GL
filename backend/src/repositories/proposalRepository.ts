@@ -2,6 +2,7 @@ import oracledb from 'oracledb';
 import crypto from 'crypto';
 import { getConnection, releaseConnection } from '../config/database';
 import { numberGenRepository } from './numberGenRepository';
+import { customerRepository } from './customerRepository';
 import { workflowAuthService } from '../services/workflowAuthService';
 import {
   ProposalInfoRecord,
@@ -455,8 +456,8 @@ export const proposalRepository = {
           result.outBinds?.premium !== undefined && result.outBinds?.premium !== null
             ? Number(result.outBinds.premium)
             : ratePer === 1
-            ? Math.round((tariffRate / ratePer) * 100) / 100
-            : Math.round(((sumAssured / ratePer) * tariffRate) * 100) / 100;
+              ? Math.round((tariffRate / ratePer) * 100) / 100
+              : Math.round(((sumAssured / ratePer) * tariffRate) * 100) / 100;
       } catch (err: any) {
         throw extractOraErr(err);
       }
@@ -487,8 +488,8 @@ export const proposalRepository = {
             rRes.outBinds?.premium !== undefined && rRes.outBinds?.premium !== null
               ? Number(rRes.outBinds.premium)
               : rRatePer === 1
-              ? Math.round((rRate / rRatePer) * 100) / 100
-              : Math.round(((r.sumAssured / rRatePer) * rRate) * 100) / 100;
+                ? Math.round((rRate / rRatePer) * 100) / 100
+                : Math.round(((r.sumAssured / rRatePer) * rRate) * 100) / 100;
           calculatedRiders.push({
             riderCode: r.riderCode,
             rate: rRate,
@@ -860,7 +861,7 @@ export const proposalRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {
@@ -1190,7 +1191,7 @@ export const proposalRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {
@@ -1230,7 +1231,7 @@ export const proposalRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {
@@ -1386,7 +1387,7 @@ export const proposalRepository = {
       if (connection) {
         try {
           await connection.rollback();
-        } catch (_) {}
+        } catch (_) { }
       }
       throw err;
     } finally {
@@ -1574,6 +1575,147 @@ export const proposalRepository = {
     } finally {
       await releaseConnection(connection);
     }
+  },
+
+  /**
+   * Copy an existing proposal into a new DRAFT proposal for either the SAME_CUSTOMER or ANOTHER_CUSTOMER.
+   * Preserves product, term, PPT, sum assured, payment frequency, MOP, riders, discounts/loadings,
+   * exclusions, and premium summary; optionally populates Life Assured from targetCustomerCode.
+   */
+  async copyProposal(
+    sourcePropNo: string,
+    options: {
+      copyMode: 'SAME_CUSTOMER' | 'ANOTHER_CUSTOMER';
+      targetCustomerCode?: string;
+      copyBeneficiaries?: boolean;
+    },
+    username: string
+  ): Promise<ProposalDetail> {
+    const src = await this.findByProposalNo(sourcePropNo.trim());
+    if (!src) {
+      throw new Error(`Source proposal '${sourcePropNo}' not found.`);
+    }
+
+    const isSameCustomer = options.copyMode === 'SAME_CUSTOMER';
+    const includeBeneficiaries =
+      options.copyBeneficiaries !== undefined ? Boolean(options.copyBeneficiaries) : isSameCustomer;
+
+    let assuredPayload: CreateProposalInput['assured'] = {
+      PAS_NAME: src.assured.PAS_NAME,
+      PAS_DOB: src.assured.PAS_DOB ? String(src.assured.PAS_DOB).split('T')[0] : '1990-01-01',
+      PAS_AGE: Number(src.assured.PAS_AGE || 30),
+      PAS_GENDER: (src.assured.PAS_GENDER || 'M') as 'M' | 'F' | 'O',
+      PAS_OCCUPATION: src.assured.PAS_OCCUPATION || null,
+      PAS_ANN_INCOME: src.assured.PAS_ANN_INCOME ?? null,
+      PAS_ID_TYPE: src.assured.PAS_ID_TYPE || null,
+      PAS_ID_NO: src.assured.PAS_ID_NO || null,
+      PAS_MOBILE: src.assured.PAS_MOBILE || null,
+      PAS_EMAIL: src.assured.PAS_EMAIL || null,
+      PAS_ADDRESS: src.assured.PAS_ADDRESS || null,
+      PAS_SMOKER_YN: (src.assured.PAS_SMOKER_YN || 'N') as 'Y' | 'N',
+      PAS_HIV_YN: (src.assured.PAS_HIV_YN || 'N') as 'Y' | 'N',
+      PAS_HEIGHT_CM: src.assured.PAS_HEIGHT_CM ?? null,
+      PAS_WEIGHT_KG: src.assured.PAS_WEIGHT_KG ?? null,
+      PAS_BMI: src.assured.PAS_BMI ?? null,
+      PAS_MEDICAL_HISTORY: src.assured.PAS_MEDICAL_HISTORY || null,
+      PAS_PAYROLL_CODE: src.assured.PAS_PAYROLL_CODE || null
+    };
+
+    if (!isSameCustomer) {
+      if (options.targetCustomerCode && options.targetCustomerCode.trim()) {
+        const cust = await customerRepository.fetchCustomerForProposal(options.targetCustomerCode.trim());
+        if (!cust) {
+          throw new Error(`Target customer '${options.targetCustomerCode}' not found.`);
+        }
+        assuredPayload = {
+          ...assuredPayload,
+          PAS_NAME: cust.fullName || 'New Life Assured',
+          PAS_DOB: cust.dob ? String(cust.dob).split('T')[0] : '1990-01-01',
+          PAS_AGE: Number(cust.age || 30),
+          PAS_GENDER: (cust.gender || 'M') as 'M' | 'F' | 'O',
+          PAS_OCCUPATION: cust.occupation || null,
+          PAS_ANN_INCOME: Number(cust.annualIncome || 0),
+          PAS_ID_TYPE: cust.idType || 'NATIONAL_ID',
+          PAS_ID_NO: cust.idNo || null,
+          PAS_MOBILE: cust.mobile || null,
+          PAS_EMAIL: cust.email || null,
+          PAS_ADDRESS: cust.address || null
+        };
+      } else {
+        assuredPayload = {
+          ...assuredPayload,
+          PAS_NAME: `Copy of ${src.assured.PAS_NAME || 'Life Assured'} (Update Customer)`,
+          PAS_ID_NO: null,
+          PAS_MOBILE: null,
+          PAS_EMAIL: null,
+          PAS_ADDRESS: null
+        };
+      }
+    }
+
+    const createPayload: CreateProposalInput = {
+      info: {
+        PROP_PROD_CODE: src.info.PROP_PROD_CODE,
+        PROP_PLAN_TYPE: src.info.PROP_PLAN_TYPE,
+        PROP_TERM: Number(src.info.PROP_TERM),
+        PROP_PREM_PAY_TERM: Number(src.info.PROP_PREM_PAY_TERM),
+        PROP_SUM_ASSURED: Number(src.info.PROP_SUM_ASSURED),
+        PROP_PAY_FREQ: src.info.PROP_PAY_FREQ,
+        PROP_MOP: src.info.PROP_MOP || 'Y'
+      },
+      assured: assuredPayload,
+      riders: (src.riders || []).map((r) => ({
+        PRD_RIDER_CODE: r.PRD_RIDER_CODE,
+        PRD_RIDER_NAME: r.PRD_RIDER_NAME,
+        PRD_SUM_ASSURED: Number(r.PRD_SUM_ASSURED || 0),
+        PRD_RATE: r.PRD_RATE ?? null,
+        PRD_PREMIUM: Number(r.PRD_PREMIUM || 0)
+      })),
+      discLoads: (src.discLoads || []).map((d) => ({
+        PDL_TYPE: d.PDL_TYPE,
+        PDL_REASON: d.PDL_REASON,
+        PDL_CALC_TYPE: d.PDL_CALC_TYPE,
+        PDL_RATE_VALUE: d.PDL_RATE_VALUE ?? null,
+        PDL_AMOUNT: Number(d.PDL_AMOUNT || 0),
+        PDL_REMARKS: d.PDL_REMARKS || null
+      })),
+      beneficiaries: includeBeneficiaries
+        ? (src.beneficiaries || []).map((b) => ({
+            PBEN_NAME: b.PBEN_NAME,
+            PBEN_RELATION: b.PBEN_RELATION,
+            PBEN_DOB: b.PBEN_DOB ? String(b.PBEN_DOB).split('T')[0] : null,
+            PBEN_SHARE_PCT: Number(b.PBEN_SHARE_PCT || 0),
+            PBEN_ID_TYPE: b.PBEN_ID_TYPE || null,
+            PBEN_ID_NO: b.PBEN_ID_NO || null,
+            PBEN_CONTACT: b.PBEN_CONTACT || null,
+            PBEN_GUARDIAN_NAME: b.PBEN_GUARDIAN_NAME || null,
+            PBEN_GUARDIAN_RELATION: b.PBEN_GUARDIAN_RELATION || null
+          }))
+        : [],
+      exclusions: (src.exclusions || []).map((e) => ({
+        PEX_CODE: e.PEX_CODE,
+        PEX_DESC: e.PEX_DESC,
+        PEX_REASON: e.PEX_REASON || undefined
+      })),
+      premiumSummary: src.premiumSummary
+        ? {
+            PPS_MTH_CODE: src.premiumSummary.PPS_MTH_CODE || undefined,
+            PPS_BASE_RATE: Number(src.premiumSummary.PPS_BASE_RATE || 0),
+            PPS_BASIC_SUM_ASSURED: Number(src.premiumSummary.PPS_BASIC_SUM_ASSURED || src.info.PROP_SUM_ASSURED || 0),
+            PPS_BASIC_PREMIUM: Number(src.premiumSummary.PPS_BASIC_PREMIUM || 0),
+            PPS_TOTAL_RIDER_PREMIUM: Number(src.premiumSummary.PPS_TOTAL_RIDER_PREMIUM || 0),
+            PPS_TOTAL_LOADING: Number(src.premiumSummary.PPS_TOTAL_LOADING || 0),
+            PPS_TOTAL_DISCOUNT: Number(src.premiumSummary.PPS_TOTAL_DISCOUNT || 0),
+            PPS_NET_ANNUAL_PREM: Number(src.premiumSummary.PPS_NET_ANNUAL_PREM || 0),
+            PPS_MODAL_FACTOR: Number(src.premiumSummary.PPS_MODAL_FACTOR || 1),
+            PPS_INSTALLMENT_PREM: Number(src.premiumSummary.PPS_INSTALLMENT_PREM || 0),
+            PPS_TAX_AMOUNT: Number(src.premiumSummary.PPS_TAX_AMOUNT || 0),
+            PPS_TOTAL_PAYABLE: Number(src.premiumSummary.PPS_TOTAL_PAYABLE || 0)
+          }
+        : undefined
+    };
+
+    return await this.create(createPayload, username);
   },
 
   /**
