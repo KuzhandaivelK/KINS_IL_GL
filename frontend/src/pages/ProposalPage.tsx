@@ -177,10 +177,10 @@ export const ProposalPage: React.FC = () => {
   useEffect(() => {
     customerService.getCustomers().then((res) => {
       if (res.success) setCustomerOptions(res.customers || []);
-    }).catch(() => {});
+    }).catch(() => { });
     reinsuranceService.listTreaties().then((list) => {
       setRiTreaties((list || []).filter((t) => t.TREATY_STATUS === 'ACTIVE'));
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const handleProposalRiApproval = async (decision: 'APPROVE' | 'REJECT') => {
@@ -418,11 +418,11 @@ export const ProposalPage: React.FC = () => {
             const calc = riderMap.get(r.PRD_RIDER_CODE.toUpperCase());
             return calc
               ? {
-                  ...r,
-                  PRD_RATE: calc.rate,
-                  PRD_RATE_PER: calc.ratePer ?? r.PRD_RATE_PER ?? 1000,
-                  PRD_PREMIUM: calc.premium
-                }
+                ...r,
+                PRD_RATE: calc.rate,
+                PRD_RATE_PER: calc.ratePer ?? r.PRD_RATE_PER ?? 1000,
+                PRD_PREMIUM: calc.premium
+              }
               : r;
           })
         }));
@@ -1082,13 +1082,12 @@ export const ProposalPage: React.FC = () => {
       {/* Global Status Feedback Banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl flex items-start justify-between border ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : feedback.type === 'error'
+          className={`p-4 rounded-xl flex items-start justify-between border ${feedback.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : feedback.type === 'error'
               ? 'bg-red-50 border-red-200 text-red-800'
               : 'bg-blue-50 border-blue-200 text-blue-800'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-3">
             {feedback.type === 'success' ? (
@@ -1169,11 +1168,10 @@ export const ProposalPage: React.FC = () => {
                   <button
                     key={st}
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      statusFilter === st
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${statusFilter === st
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
                   >
                     {st === 'ALL' ? 'All Statuses' : st}
                   </button>
@@ -1388,15 +1386,14 @@ export const ProposalPage: React.FC = () => {
         <div className="space-y-6">
           {/* Immutability / Read-Only Banner */}
           {isReadOnly && proposalDetail && (
-            <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              proposalDetail.info.PROP_STATUS === 'CONVERTED'
-                ? 'bg-teal-50 border-teal-200 text-teal-900'
-                : proposalDetail.info.PROP_STATUS === 'APPROVED'
+            <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${proposalDetail.info.PROP_STATUS === 'CONVERTED'
+              ? 'bg-teal-50 border-teal-200 text-teal-900'
+              : proposalDetail.info.PROP_STATUS === 'APPROVED'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                 : proposalDetail.info.PROP_STATUS === 'REJECTED'
-                ? 'bg-red-50 border-red-200 text-red-900'
-                : 'bg-amber-50 border-amber-200 text-amber-900'
-            }`}>
+                  ? 'bg-red-50 border-red-200 text-red-900'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}>
               <div className="flex items-start gap-3">
                 <ShieldAlert className="w-5 h-5 mt-0.5 shrink-0" />
                 <div>
@@ -1407,10 +1404,10 @@ export const ProposalPage: React.FC = () => {
                     {proposalDetail.info.PROP_STATUS === 'CONVERTED'
                       ? 'This proposal has been converted to an official Policy Contract. Proposal records are permanently immutable.'
                       : proposalDetail.info.PROP_STATUS === 'APPROVED'
-                      ? 'This proposal has been authorized and approved by Underwriting. Record modifications are restricted.'
-                      : proposalDetail.info.PROP_STATUS === 'REJECTED'
-                      ? 'This proposal was declined/rejected and is closed.'
-                      : 'This proposal has been submitted for underwriting review and cannot be modified.'}
+                        ? 'This proposal has been authorized and approved by Underwriting. Record modifications are restricted.'
+                        : proposalDetail.info.PROP_STATUS === 'REJECTED'
+                          ? 'This proposal was declined/rejected and is closed.'
+                          : 'This proposal has been submitted for underwriting review and cannot be modified.'}
                   </p>
                 </div>
               </div>
@@ -1433,31 +1430,28 @@ export const ProposalPage: React.FC = () => {
                     key={s.id}
                     type="button"
                     onClick={() => setCurrentStep(s.id)}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/30'
-                        : isPassed
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all ${isActive
+                      ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/30'
+                      : isPassed
                         ? 'bg-blue-50/80 text-blue-800 hover:bg-blue-100/60'
                         : 'text-gray-500 hover:bg-gray-100'
-                    }`}
+                      }`}
                   >
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${
-                        isActive
-                          ? 'bg-white text-blue-600'
-                          : isPassed
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 ${isActive
+                        ? 'bg-white text-blue-600'
+                        : isPassed
                           ? 'bg-blue-600 text-white'
                           : 'bg-gray-200 text-gray-700'
-                      }`}
+                        }`}
                     >
                       {isPassed ? <Check className="w-4 h-4" /> : s.id}
                     </div>
                     <div>
                       <div className="text-xs font-bold leading-tight">{s.title}</div>
                       <div
-                        className={`text-[10px] ${
-                          isActive ? 'text-blue-100' : 'text-gray-400'
-                        }`}
+                        className={`text-[10px] ${isActive ? 'text-blue-100' : 'text-gray-400'
+                          }`}
                       >
                         {s.subtitle}
                       </div>
@@ -1471,1216 +1465,1211 @@ export const ProposalPage: React.FC = () => {
           {/* Stepper Content Panels */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-6">
             <fieldset disabled={isReadOnly && currentStep < 9} className="contents disabled:opacity-85">
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 1: Plan & Product Information */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 1 && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
-                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">Step 1: Product Plan & Terms</h2>
-                    <p className="text-xs text-gray-500">Select base core life insurance product and payment configuration</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Insurance Product <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={formData.info.PROP_PROD_CODE}
-                      onChange={e => {
-                        const newProdCode = e.target.value;
-                        setFormData(prev => ({
-                          ...prev,
-                          info: { ...prev.info, PROP_PROD_CODE: newProdCode }
-                        }));
-                        loadProductRiders(newProdCode, true, formData.info.PROP_SUM_ASSURED);
-                      }}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      {products.map(p => (
-                        <option key={p.PROD_CODE} value={p.PROD_CODE}>
-                          {p.PROD_NAME} ({p.PROD_CODE})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Plan Type
-                    </label>
-                    <select
-                      value={formData.info.PROP_PLAN_TYPE}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_PLAN_TYPE: e.target.value }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="TERM">Term Life Insurance</option>
-                      <option value="ENDOWMENT">Endowment Assurance</option>
-                      <option value="WHOLE_LIFE">Whole Life Assurance</option>
-                      <option value="UNIT_LINKED">Unit-Linked Life Plan</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Payment Frequency
-                    </label>
-                    <select
-                      value={formData.info.PROP_PAY_FREQ}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_PAY_FREQ: e.target.value as PaymentFrequency }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="ANNUAL">Annual (1.00x)</option>
-                      <option value="SEMI_ANNUAL">Semi-Annual (0.52x)</option>
-                      <option value="QUARTERLY">Quarterly (0.265x)</option>
-                      <option value="MONTHLY">Monthly (0.088x)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                      <span>Mode of Payment (MOP) <span className="text-red-500">*</span></span>
-                      <span className="text-[10px] text-blue-600 font-mono">STBL_CODE (MOP)</span>
-                    </label>
-                    <select
-                      value={formData.info.PROP_MOP || 'Y'}
-                      onChange={e => {
-                        const newMop = e.target.value;
-                        const freqMap: Record<string, PaymentFrequency> = {
-                          'Y': 'ANNUAL',
-                          'H': 'SEMI_ANNUAL',
-                          'Q': 'QUARTERLY',
-                          'M': 'MONTHLY',
-                          'S': 'SINGLE'
-                        };
-                        setFormData(prev => ({
-                          ...prev,
-                          info: {
-                            ...prev.info,
-                            PROP_MOP: newMop,
-                            PROP_PAY_FREQ: freqMap[newMop] || prev.info.PROP_PAY_FREQ
-                          }
-                        }));
-                      }}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                    >
-                      {mopOptions.length > 0 ? (
-                        mopOptions.map(opt => (
-                          <option key={opt.codeSubCode} value={opt.codeSubCode}>
-                            {opt.codeSubCode} &mdash; {opt.codeSubCodeDesc}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="Y">Y &mdash; Yearly</option>
-                          <option value="H">H &mdash; Half yearly</option>
-                          <option value="Q">Q &mdash; Quarterly</option>
-                          <option value="M">M &mdash; Monthly</option>
-                          <option value="S">S &mdash; Single</option>
-                        </>
-                      )}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Policy Term (Years) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      min="5"
-                      max="60"
-                      value={formData.info.PROP_TERM}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_TERM: parseInt(e.target.value) || 20 }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Premium Payment Term (PPT Years) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max={formData.info.PROP_TERM}
-                      value={formData.info.PROP_PREM_PAY_TERM}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        info: { ...prev.info, PROP_PREM_PAY_TERM: parseInt(e.target.value) || 20 }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Sum Assured ({getCurrencyCode()}) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      min="10000"
-                      step="any"
-                      value={formData.info.PROP_SUM_ASSURED}
-                      onChange={e => {
-                        const newSa = parseFloat(e.target.value) || 0;
-                        setFormData(prev => ({
-                          ...prev,
-                          info: { ...prev.info, PROP_SUM_ASSURED: newSa },
-                          riders: prev.riders.map(r => {
-                            const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
-                            const riderSa = calcRiderSaFromPolicy(newSa, cfg?.COVER_SA_PERC);
-                            const rate = Number(r.PRD_RATE ?? cfg?.TARIFF_DEFAULT_RATE ?? 0);
-                            const ratePer = Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000);
-                            const prem = calcRiderPremium(riderSa, rate, ratePer);
-                            return { ...r, PRD_SUM_ASSURED: riderSa, PRD_RATE: rate, PRD_RATE_PER: ratePer, PRD_PREMIUM: prem };
-                          })
-                        }));
-                      }}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 2: Life Assured Details & Medical Questionnaire */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 2 && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
-                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">Step 2: Life Assured Information & Health</h2>
-                    <p className="text-xs text-gray-500">Demographic details, KYC identification, and medical disclosures</p>
-                  </div>
-                </div>
-
-                {/* Customer Master Lookup Bar (SP_GET_CUSTOMER_FOR_PROPOSAL) */}
-                <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
-                        Fetch Assured Details from Customer Master
-                      </h3>
-                      <p className="text-[11px] text-indigo-700">
-                        Select a registered customer or enter Customer Code to auto-populate Name, DOB, Age, Gender, KYC ID, Contact &amp; Address.
-                      </p>
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 1: Plan & Product Information */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 1 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                      <Layers className="w-5 h-5" />
                     </div>
-                    {formData.assured.CUST_CODE && (
-                      <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-mono font-bold self-start sm:self-center">
-                        Linked: {formData.assured.CUST_CODE}
-                      </span>
-                    )}
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 1: Product Plan & Terms</h2>
+                      <p className="text-xs text-gray-500">Select base core life insurance product and payment configuration</p>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-                    <div className="md:col-span-5">
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Insurance Product <span className="text-red-500">*</span>
+                      </label>
                       <select
-                        value={customerCodeLookup}
-                        onChange={(e) => {
-                          const code = e.target.value;
-                          setCustomerCodeLookup(code);
-                          if (code) handleFetchCustomerForProposal(code);
+                        value={formData.info.PROP_PROD_CODE}
+                        onChange={e => {
+                          const newProdCode = e.target.value;
+                          setFormData(prev => ({
+                            ...prev,
+                            info: { ...prev.info, PROP_PROD_CODE: newProdCode }
+                          }));
+                          loadProductRiders(newProdCode, true, formData.info.PROP_SUM_ASSURED);
                         }}
-                        className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
-                        <option value="">-- Select Registered Customer --</option>
-                        {customerOptions.map((c) => (
-                          <option key={c.customerId} value={c.customerId}>
-                            {c.customerId} — {c.customerName} {c.phone ? `(${c.phone})` : ''}
+                        {products.map(p => (
+                          <option key={p.PROD_CODE} value={p.PROD_CODE}>
+                            {p.PROD_NAME} ({p.PROD_CODE})
                           </option>
                         ))}
                       </select>
                     </div>
-                    <div className="md:col-span-4">
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Plan Type
+                      </label>
+                      <select
+                        value={formData.info.PROP_PLAN_TYPE}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_PLAN_TYPE: e.target.value }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="TERM">Term Life Insurance</option>
+                        <option value="ENDOWMENT">Endowment Assurance</option>
+                        <option value="WHOLE_LIFE">Whole Life Assurance</option>
+                        <option value="UNIT_LINKED">Unit-Linked Life Plan</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Payment Frequency
+                      </label>
+                      <select
+                        value={formData.info.PROP_PAY_FREQ}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_PAY_FREQ: e.target.value as PaymentFrequency }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="ANNUAL">Annual (1.00x)</option>
+                        <option value="SEMI_ANNUAL">Semi-Annual (0.52x)</option>
+                        <option value="QUARTERLY">Quarterly (0.265x)</option>
+                        <option value="MONTHLY">Monthly (0.088x)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>Mode of Payment (MOP) <span className="text-red-500">*</span></span>
+                        <span className="text-[10px] text-blue-600 font-mono">STBL_CODE (MOP)</span>
+                      </label>
+                      <select
+                        value={formData.info.PROP_MOP || 'Y'}
+                        onChange={e => {
+                          const newMop = e.target.value;
+                          const freqMap: Record<string, PaymentFrequency> = {
+                            'Y': 'ANNUAL',
+                            'H': 'SEMI_ANNUAL',
+                            'Q': 'QUARTERLY',
+                            'M': 'MONTHLY',
+                            'S': 'SINGLE'
+                          };
+                          setFormData(prev => ({
+                            ...prev,
+                            info: {
+                              ...prev.info,
+                              PROP_MOP: newMop,
+                              PROP_PAY_FREQ: freqMap[newMop] || prev.info.PROP_PAY_FREQ
+                            }
+                          }));
+                        }}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      >
+                        {mopOptions.length > 0 ? (
+                          mopOptions.map(opt => (
+                            <option key={opt.codeSubCode} value={opt.codeSubCode}>
+                              {opt.codeSubCode} &mdash; {opt.codeSubCodeDesc}
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="Y">Y &mdash; Yearly</option>
+                            <option value="H">H &mdash; Half yearly</option>
+                            <option value="Q">Q &mdash; Quarterly</option>
+                            <option value="M">M &mdash; Monthly</option>
+                            <option value="S">S &mdash; Single</option>
+                          </>
+                        )}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Policy Term (Years) <span className="text-red-500">*</span>
+                      </label>
                       <input
-                        type="text"
-                        placeholder="Or enter Customer Code (e.g. CUST10001)"
-                        value={customerCodeLookup}
-                        onChange={(e) => setCustomerCodeLookup(e.target.value.toUpperCase())}
-                        className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        type="number"
+                        min="5"
+                        max="60"
+                        value={formData.info.PROP_TERM}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_TERM: parseInt(e.target.value) || 20 }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
-                    <div className="md:col-span-3">
-                      <button
-                        type="button"
-                        disabled={fetchingCustomer}
-                        onClick={() => handleFetchCustomerForProposal()}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors disabled:opacity-50"
-                      >
-                        {fetchingCustomer ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                        {fetchingCustomer ? 'Fetching...' : 'Fetch Customer'}
-                      </button>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Premium Payment Term (PPT Years) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max={formData.info.PROP_TERM}
+                        value={formData.info.PROP_PREM_PAY_TERM}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          info: { ...prev.info, PROP_PREM_PAY_TERM: parseInt(e.target.value) || 20 }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Sum Assured ({getCurrencyCode()}) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="10000"
+                        step="any"
+                        value={formData.info.PROP_SUM_ASSURED}
+                        onChange={e => {
+                          const newSa = parseFloat(e.target.value) || 0;
+                          setFormData(prev => ({
+                            ...prev,
+                            info: { ...prev.info, PROP_SUM_ASSURED: newSa },
+                            riders: prev.riders.map(r => {
+                              const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
+                              const riderSa = calcRiderSaFromPolicy(newSa, cfg?.COVER_SA_PERC);
+                              const rate = Number(r.PRD_RATE ?? cfg?.TARIFF_DEFAULT_RATE ?? 0);
+                              const ratePer = Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000);
+                              const prem = calcRiderPremium(riderSa, rate, ratePer);
+                              return { ...r, PRD_SUM_ASSURED: riderSa, PRD_RATE: rate, PRD_RATE_PER: ratePer, PRD_PREMIUM: prem };
+                            })
+                          }));
+                        }}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
                     </div>
                   </div>
-                  {customerLookupMsg && (
-                    <div
-                      className={`text-xs px-3 py-2 rounded-lg font-medium ${
-                        customerLookupMsg.type === 'success'
+                </div>
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 2: Life Assured Details & Medical Questionnaire */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 2 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                      <User className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Step 2: Life Assured Information & Health</h2>
+                      <p className="text-xs text-gray-500">Demographic details, KYC identification, and medical disclosures</p>
+                    </div>
+                  </div>
+
+                  {/* Customer Master Lookup Bar (SP_GET_CUSTOMER_FOR_PROPOSAL) */}
+                  <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                          Fetch Assured Details from Customer Master
+                        </h3>
+                        <p className="text-[11px] text-indigo-700">
+                          Select a registered customer or enter Customer Code to auto-populate Name, DOB, Age, Gender, KYC ID, Contact &amp; Address.
+                        </p>
+                      </div>
+                      {formData.assured.CUST_CODE && (
+                        <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-mono font-bold self-start sm:self-center">
+                          Linked: {formData.assured.CUST_CODE}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                      <div className="md:col-span-5">
+                        <select
+                          value={customerCodeLookup}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            setCustomerCodeLookup(code);
+                            if (code) handleFetchCustomerForProposal(code);
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="">-- Select Registered Customer --</option>
+                          {customerOptions.map((c) => (
+                            <option key={c.customerId} value={c.customerId}>
+                              {c.customerId} — {c.customerName} {c.phone ? `(${c.phone})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="md:col-span-4">
+                        <input
+                          type="text"
+                          placeholder="Or enter Customer Code (e.g. CUST10001)"
+                          value={customerCodeLookup}
+                          onChange={(e) => setCustomerCodeLookup(e.target.value.toUpperCase())}
+                          className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+                      <div className="md:col-span-3">
+                        <button
+                          type="button"
+                          disabled={fetchingCustomer}
+                          onClick={() => handleFetchCustomerForProposal()}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                        >
+                          {fetchingCustomer ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                          {fetchingCustomer ? 'Fetching...' : 'Fetch Customer'}
+                        </button>
+                      </div>
+                    </div>
+                    {customerLookupMsg && (
+                      <div
+                        className={`text-xs px-3 py-2 rounded-lg font-medium ${customerLookupMsg.type === 'success'
                           ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                           : 'bg-red-50 text-red-700 border border-red-200'
-                      }`}
-                    >
-                      {customerLookupMsg.text}
+                          }`}
+                      >
+                        {customerLookupMsg.text}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Full Legal Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Johnathan Alexander Doe"
+                        value={formData.assured.PAS_NAME}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_NAME: e.target.value }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Date of Birth <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.assured.PAS_DOB}
+                        onChange={e => handleDobChange(e.target.value)}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Age (Nearest Birthday)
+                      </label>
+                      <input
+                        type="number"
+                        readOnly
+                        value={formData.assured.PAS_AGE}
+                        className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Gender <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={formData.assured.PAS_GENDER}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_GENDER: e.target.value as any }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                        <option value="O">Other</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Occupation
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Accountant, Doctor, Merchant"
+                        value={formData.assured.PAS_OCCUPATION || ''}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_OCCUPATION: e.target.value }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Annual Income ({getCurrencyCode()})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={formData.assured.PAS_ANN_INCOME || 0}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_ANN_INCOME: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        ID Type & Number
+                      </label>
+                      <div className="flex gap-2">
+                        <select
+                          value={formData.assured.PAS_ID_TYPE || 'NATIONAL_ID'}
+                          onChange={e => setFormData(prev => ({
+                            ...prev,
+                            assured: { ...prev.assured, PAS_ID_TYPE: e.target.value }
+                          }))}
+                          className="w-1/2 px-2 py-2.5 border border-gray-200 rounded-lg text-xs"
+                        >
+                          <option value="NATIONAL_ID">National ID</option>
+                          <option value="PASSPORT">Passport</option>
+                          <option value="DRIVING_LIC">Driving License</option>
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="ID No."
+                          value={formData.assured.PAS_ID_NO || ''}
+                          onChange={e => setFormData(prev => ({
+                            ...prev,
+                            assured: { ...prev.assured, PAS_ID_NO: e.target.value }
+                          }))}
+                          className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Mobile & Email
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Mobile"
+                          value={formData.assured.PAS_MOBILE || ''}
+                          onChange={e => setFormData(prev => ({
+                            ...prev,
+                            assured: { ...prev.assured, PAS_MOBILE: e.target.value }
+                          }))}
+                          className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
+                        />
+                        <input
+                          type="email"
+                          placeholder="Email"
+                          value={formData.assured.PAS_EMAIL || ''}
+                          onChange={e => setFormData(prev => ({
+                            ...prev,
+                            assured: { ...prev.assured, PAS_EMAIL: e.target.value }
+                          }))}
+                          className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                        Residential Address
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Street, City, Postal Code"
+                        value={formData.assured.PAS_ADDRESS || ''}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_ADDRESS: e.target.value }
+                        }))}
+                        className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm"
+                      />
+                    </div>
+
+                    <div className="md:col-span-3 p-4 bg-blue-50/60 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex-1">
+                        <label className="block text-xs font-bold text-blue-900 uppercase tracking-wider mb-1">
+                          Payroll Code (For Employer Bulk Premium Collection)
+                        </label>
+                        <p className="text-[11px] text-blue-700">
+                          Assign an employer/corporate payroll code if this employee&apos;s Individual Life premiums will be collected via bulk payroll deduction.
+                        </p>
+                      </div>
+                      <div className="w-full sm:w-72">
+                        <input
+                          type="text"
+                          maxLength={50}
+                          placeholder="e.g. PAY-CORP-001"
+                          value={formData.assured.PAS_PAYROLL_CODE || ''}
+                          onChange={e => setFormData(prev => ({
+                            ...prev,
+                            assured: { ...prev.assured, PAS_PAYROLL_CODE: e.target.value.toUpperCase() }
+                          }))}
+                          className="w-full px-3.5 py-2.5 bg-white border border-blue-300 rounded-lg text-sm font-mono font-semibold text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Health & Medical Section */}
+                  <div className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-purple-600" />
+                      Medical Questionnaire & BMI Scoring
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1">Height (cm)</label>
+                        <input
+                          type="number"
+                          min="50"
+                          max="250"
+                          value={formData.assured.PAS_HEIGHT_CM || ''}
+                          onChange={e => handleHeightWeightChange(parseFloat(e.target.value) || undefined, undefined)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1">Weight (kg)</label>
+                        <input
+                          type="number"
+                          min="20"
+                          max="300"
+                          value={formData.assured.PAS_WEIGHT_KG || ''}
+                          onChange={e => handleHeightWeightChange(undefined, parseFloat(e.target.value) || undefined)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1">Computed BMI</label>
+                        <div className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-bold">
+                          <span>{formData.assured.PAS_BMI || '-'}</span>
+                          {formData.assured.PAS_BMI && (
+                            <span
+                              className={`text-xs px-2 py-0.5 rounded font-normal ${formData.assured.PAS_BMI >= 18.5 && formData.assured.PAS_BMI <= 24.9
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : formData.assured.PAS_BMI <= 29.9
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-red-100 text-red-800'
+                                }`}
+                            >
+                              {formData.assured.PAS_BMI < 18.5
+                                ? 'Underweight'
+                                : formData.assured.PAS_BMI <= 24.9
+                                  ? 'Normal'
+                                  : formData.assured.PAS_BMI <= 29.9
+                                    ? 'Overweight'
+                                    : 'Obese'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 pt-4">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={formData.assured.PAS_SMOKER_YN === 'Y'}
+                            onChange={e => setFormData(prev => ({
+                              ...prev,
+                              assured: { ...prev.assured, PAS_SMOKER_YN: e.target.checked ? 'Y' : 'N' }
+                            }))}
+                            className="w-4 h-4 text-blue-600 rounded"
+                          />
+                          <span>Tobacco / Smoker</span>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={formData.assured.PAS_HIV_YN === 'Y'}
+                            onChange={e => setFormData(prev => ({
+                              ...prev,
+                              assured: { ...prev.assured, PAS_HIV_YN: e.target.checked ? 'Y' : 'N' }
+                            }))}
+                            className="w-4 h-4 text-blue-600 rounded"
+                          />
+                          <span>HIV Tested Positive</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Medical Disclosures & Surgical History
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="Detail any history of hypertension, diabetes, cardiac issues, cancer, hospitalizations..."
+                        value={formData.assured.PAS_MEDICAL_HISTORY || ''}
+                        onChange={e => setFormData(prev => ({
+                          ...prev,
+                          assured: { ...prev.assured, PAS_MEDICAL_HISTORY: e.target.value }
+                        }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 3: Rider Covers */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 3 && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <ShieldCheck className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Step 3: Optional Rider Covers</h2>
+                        <p className="text-xs text-gray-500">Attach supplementary riders (Accidental, Critical Illness, Disability, Waiver)</p>
+                      </div>
+                    </div>
+
+                    {/* Rider quick add dropdown — strictly filtered to Product Configuration */}
+                    <div className="flex items-center gap-2">
+                      <select
+                        id="select_rider"
+                        disabled={loadingProductRiders}
+                        className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
+                        defaultValue=""
+                        onChange={e => {
+                          if (e.target.value) {
+                            handleAddRider(e.target.value);
+                            e.target.value = '';
+                          }
+                        }}
+                      >
+                        <option value="" disabled>
+                          {loadingProductRiders
+                            ? 'Loading product riders...'
+                            : productRiders.length === 0
+                              ? `No riders configured for ${formData.info.PROP_PROD_CODE}`
+                              : '+ Attach Configured Rider...'}
+                        </option>
+                        {productRiders.map(c => (
+                          <option key={c.MPC_COVER_CODE} value={c.MPC_COVER_CODE}>
+                            {c.COVER_DESC || c.MPC_COVER_CODE} ({c.MPC_COVER_CODE}) — {c.COVER_SA_PERC || 100}% SA
+                            {c.MPC_MANDATORY_YN === 'Y' ? ' [Mandatory]' : c.MPC_DEFAULT_YN === 'Y' ? ' [Default]' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {formData.riders.length === 0 ? (
+                    <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                      <ShieldCheck className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-gray-600">No supplemental riders attached</p>
+                      <p className="text-xs text-gray-400 mt-1">Use the dropdown above to add Accidental Death, Critical Illness, etc.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {formData.riders.map((r, idx) => {
+                        const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
+                        const isMandatory = cfg?.MPC_MANDATORY_YN === 'Y';
+                        return (
+                          <div
+                            key={idx}
+                            className="p-4 bg-white rounded-xl border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center">
+                                {idx + 1}
+                              </span>
+                              <div>
+                                <div className="font-semibold text-gray-900 flex items-center gap-2">
+                                  <span>{r.PRD_RIDER_NAME}</span>
+                                  {isMandatory && (
+                                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase">
+                                      Mandatory
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs font-mono text-gray-400">
+                                  {r.PRD_RIDER_CODE} &bull; {cfg?.COVER_SA_PERC || 100}% of Policy SA
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-4">
+                              <div>
+                                <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider SA ({getCurrencyCode()})</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  value={r.PRD_SUM_ASSURED}
+                                  onChange={e => handleUpdateRiderSa(idx, parseFloat(e.target.value) || 0)}
+                                  className="w-32 px-2.5 py-1.5 border border-gray-200 rounded-lg text-sm text-right"
+                                />
+                              </div>
+
+                              <div>
+                                <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate</span>
+                                <span className="text-xs font-mono font-semibold text-gray-800">{Number(r.PRD_RATE ?? 0)}</span>
+                              </div>
+
+                              <div>
+                                <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate Per</span>
+                                <span className="text-xs font-mono text-gray-700">{Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000).toLocaleString()}</span>
+                              </div>
+
+                              <div>
+                                <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider Premium</span>
+                                <span className="text-sm font-bold text-emerald-600">{getCurrencyCode()} {r.PRD_PREMIUM}</span>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={isMandatory}
+                                onClick={() => handleRemoveRider(idx)}
+                                className={`p-2 rounded-lg ${isMandatory ? 'text-gray-300 cursor-not-allowed' : 'text-red-500 hover:bg-red-50'}`}
+                                title={isMandatory ? 'Mandatory rider for this product' : 'Remove Rider'}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
+              )}
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Full Legal Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Johnathan Alexander Doe"
-                      value={formData.assured.PAS_NAME}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_NAME: e.target.value }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Date of Birth <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.assured.PAS_DOB}
-                      onChange={e => handleDobChange(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Age (Nearest Birthday)
-                    </label>
-                    <input
-                      type="number"
-                      readOnly
-                      value={formData.assured.PAS_AGE}
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Gender <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={formData.assured.PAS_GENDER}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_GENDER: e.target.value as any }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="M">Male</option>
-                      <option value="F">Female</option>
-                      <option value="O">Other</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Occupation
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Accountant, Doctor, Merchant"
-                      value={formData.assured.PAS_OCCUPATION || ''}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_OCCUPATION: e.target.value }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Annual Income ({getCurrencyCode()})
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={formData.assured.PAS_ANN_INCOME || 0}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_ANN_INCOME: parseFloat(e.target.value) || 0 }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      ID Type & Number
-                    </label>
-                    <div className="flex gap-2">
-                      <select
-                        value={formData.assured.PAS_ID_TYPE || 'NATIONAL_ID'}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          assured: { ...prev.assured, PAS_ID_TYPE: e.target.value }
-                        }))}
-                        className="w-1/2 px-2 py-2.5 border border-gray-200 rounded-lg text-xs"
-                      >
-                        <option value="NATIONAL_ID">National ID</option>
-                        <option value="PASSPORT">Passport</option>
-                        <option value="DRIVING_LIC">Driving License</option>
-                      </select>
-                      <input
-                        type="text"
-                        placeholder="ID No."
-                        value={formData.assured.PAS_ID_NO || ''}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          assured: { ...prev.assured, PAS_ID_NO: e.target.value }
-                        }))}
-                        className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Mobile & Email
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        placeholder="Mobile"
-                        value={formData.assured.PAS_MOBILE || ''}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          assured: { ...prev.assured, PAS_MOBILE: e.target.value }
-                        }))}
-                        className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
-                      />
-                      <input
-                        type="email"
-                        placeholder="Email"
-                        value={formData.assured.PAS_EMAIL || ''}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          assured: { ...prev.assured, PAS_EMAIL: e.target.value }
-                        }))}
-                        className="w-1/2 px-3 py-2.5 border border-gray-200 rounded-lg text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                      Residential Address
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Street, City, Postal Code"
-                      value={formData.assured.PAS_ADDRESS || ''}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_ADDRESS: e.target.value }
-                      }))}
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm"
-                    />
-                  </div>
-
-                  <div className="md:col-span-3 p-4 bg-blue-50/60 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="flex-1">
-                      <label className="block text-xs font-bold text-blue-900 uppercase tracking-wider mb-1">
-                        Payroll Code (For Employer Bulk Premium Collection)
-                      </label>
-                      <p className="text-[11px] text-blue-700">
-                        Assign an employer/corporate payroll code if this employee&apos;s Individual Life premiums will be collected via bulk payroll deduction.
-                      </p>
-                    </div>
-                    <div className="w-full sm:w-72">
-                      <input
-                        type="text"
-                        maxLength={50}
-                        placeholder="e.g. PAY-CORP-001"
-                        value={formData.assured.PAS_PAYROLL_CODE || ''}
-                        onChange={e => setFormData(prev => ({
-                          ...prev,
-                          assured: { ...prev.assured, PAS_PAYROLL_CODE: e.target.value.toUpperCase() }
-                        }))}
-                        className="w-full px-3.5 py-2.5 bg-white border border-blue-300 rounded-lg text-sm font-mono font-semibold text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Health & Medical Section */}
-                <div className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-purple-600" />
-                    Medical Questionnaire & BMI Scoring
-                  </h3>
-
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Height (cm)</label>
-                      <input
-                        type="number"
-                        min="50"
-                        max="250"
-                        value={formData.assured.PAS_HEIGHT_CM || ''}
-                        onChange={e => handleHeightWeightChange(parseFloat(e.target.value) || undefined, undefined)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Weight (kg)</label>
-                      <input
-                        type="number"
-                        min="20"
-                        max="300"
-                        value={formData.assured.PAS_WEIGHT_KG || ''}
-                        onChange={e => handleHeightWeightChange(undefined, parseFloat(e.target.value) || undefined)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Computed BMI</label>
-                      <div className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-bold">
-                        <span>{formData.assured.PAS_BMI || '-'}</span>
-                        {formData.assured.PAS_BMI && (
-                          <span
-                            className={`text-xs px-2 py-0.5 rounded font-normal ${
-                              formData.assured.PAS_BMI >= 18.5 && formData.assured.PAS_BMI <= 24.9
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : formData.assured.PAS_BMI <= 29.9
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-red-100 text-red-800'
-                            }`}
-                          >
-                            {formData.assured.PAS_BMI < 18.5
-                              ? 'Underweight'
-                              : formData.assured.PAS_BMI <= 24.9
-                              ? 'Normal'
-                              : formData.assured.PAS_BMI <= 29.9
-                              ? 'Overweight'
-                              : 'Obese'}
-                          </span>
-                        )}
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 4: Discounts & Loadings */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 4 && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <Percent className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Step 4: Underwriting Discounts & Loadings</h2>
+                        <p className="text-xs text-gray-500">Adjust standard rates for occupational hazards, medical impairments, or high sum assured</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 pt-4">
-                      <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
-                        <input
-                          type="checkbox"
-                          checked={formData.assured.PAS_SMOKER_YN === 'Y'}
-                          onChange={e => setFormData(prev => ({
-                            ...prev,
-                            assured: { ...prev.assured, PAS_SMOKER_YN: e.target.checked ? 'Y' : 'N' }
-                          }))}
-                          className="w-4 h-4 text-blue-600 rounded"
-                        />
-                        <span>Tobacco / Smoker</span>
-                      </label>
-
-                      <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
-                        <input
-                          type="checkbox"
-                          checked={formData.assured.PAS_HIV_YN === 'Y'}
-                          onChange={e => setFormData(prev => ({
-                            ...prev,
-                            assured: { ...prev.assured, PAS_HIV_YN: e.target.checked ? 'Y' : 'N' }
-                          }))}
-                          className="w-4 h-4 text-blue-600 rounded"
-                        />
-                        <span>HIV Tested Positive</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Medical Disclosures & Surgical History
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="Detail any history of hypertension, diabetes, cardiac issues, cancer, hospitalizations..."
-                      value={formData.assured.PAS_MEDICAL_HISTORY || ''}
-                      onChange={e => setFormData(prev => ({
-                        ...prev,
-                        assured: { ...prev.assured, PAS_MEDICAL_HISTORY: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 3: Rider Covers */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 3: Optional Rider Covers</h2>
-                      <p className="text-xs text-gray-500">Attach supplementary riders (Accidental, Critical Illness, Disability, Waiver)</p>
-                    </div>
-                  </div>
-
-                  {/* Rider quick add dropdown — strictly filtered to Product Configuration */}
-                  <div className="flex items-center gap-2">
-                    <select
-                      id="select_rider"
-                      disabled={loadingProductRiders}
-                      className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
-                      defaultValue=""
-                      onChange={e => {
-                        if (e.target.value) {
-                          handleAddRider(e.target.value);
-                          e.target.value = '';
-                        }
-                      }}
-                    >
-                      <option value="" disabled>
-                        {loadingProductRiders
-                          ? 'Loading product riders...'
-                          : productRiders.length === 0
-                          ? `No riders configured for ${formData.info.PROP_PROD_CODE}`
-                          : '+ Attach Configured Rider...'}
-                      </option>
-                      {productRiders.map(c => (
-                        <option key={c.MPC_COVER_CODE} value={c.MPC_COVER_CODE}>
-                          {c.COVER_DESC || c.MPC_COVER_CODE} ({c.MPC_COVER_CODE}) — {c.COVER_SA_PERC || 100}% SA
-                          {c.MPC_MANDATORY_YN === 'Y' ? ' [Mandatory]' : c.MPC_DEFAULT_YN === 'Y' ? ' [Default]' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {formData.riders.length === 0 ? (
-                  <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                    <ShieldCheck className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-gray-600">No supplemental riders attached</p>
-                    <p className="text-xs text-gray-400 mt-1">Use the dropdown above to add Accidental Death, Critical Illness, etc.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {formData.riders.map((r, idx) => {
-                      const cfg = productRiders.find(c => c.MPC_COVER_CODE === r.PRD_RIDER_CODE);
-                      const isMandatory = cfg?.MPC_MANDATORY_YN === 'Y';
-                      return (
-                      <div
-                        key={idx}
-                        className="p-4 bg-white rounded-xl border border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAddDiscLoad('LOADING')}
+                        className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-semibold border border-red-200"
                       >
-                        <div className="flex items-center gap-3">
-                          <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center">
-                            {idx + 1}
-                          </span>
-                          <div>
-                            <div className="font-semibold text-gray-900 flex items-center gap-2">
-                              <span>{r.PRD_RIDER_NAME}</span>
-                              {isMandatory && (
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase">
-                                  Mandatory
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs font-mono text-gray-400">
-                              {r.PRD_RIDER_CODE} &bull; {cfg?.COVER_SA_PERC || 100}% of Policy SA
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4">
-                          <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider SA ({getCurrencyCode()})</span>
-                            <input
-                              type="number"
-                              step="any"
-                              value={r.PRD_SUM_ASSURED}
-                              onChange={e => handleUpdateRiderSa(idx, parseFloat(e.target.value) || 0)}
-                              className="w-32 px-2.5 py-1.5 border border-gray-200 rounded-lg text-sm text-right"
-                            />
-                          </div>
-
-                          <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate</span>
-                            <span className="text-xs font-mono font-semibold text-gray-800">{Number(r.PRD_RATE ?? 0)}</span>
-                          </div>
-
-                          <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate Per</span>
-                            <span className="text-xs font-mono text-gray-700">{Number(r.PRD_RATE_PER ?? cfg?.TARIFF_RATE_PER ?? 1000).toLocaleString()}</span>
-                          </div>
-
-                          <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rider Premium</span>
-                            <span className="text-sm font-bold text-emerald-600">{getCurrencyCode()} {r.PRD_PREMIUM}</span>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isMandatory}
-                            onClick={() => handleRemoveRider(idx)}
-                            className={`p-2 rounded-lg ${isMandatory ? 'text-gray-300 cursor-not-allowed' : 'text-red-500 hover:bg-red-50'}`}
-                            title={isMandatory ? 'Mandatory rider for this product' : 'Remove Rider'}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 4: Discounts & Loadings */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 4 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                      <Percent className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 4: Underwriting Discounts & Loadings</h2>
-                      <p className="text-xs text-gray-500">Adjust standard rates for occupational hazards, medical impairments, or high sum assured</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAddDiscLoad('LOADING')}
-                      className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-semibold border border-red-200"
-                    >
-                      + Add Loading
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAddDiscLoad('DISCOUNT')}
-                      className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold border border-emerald-200"
-                    >
-                      + Add Discount
-                    </button>
-                  </div>
-                </div>
-
-                {formData.discLoads.length === 0 ? (
-                  <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                    <Percent className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-gray-600">Standard rates apply (No loadings or discounts)</p>
-                    <p className="text-xs text-gray-400 mt-1">Click '+ Add Loading' or '+ Add Discount' to customize underwriting adjustments.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {formData.discLoads.map((d, idx) => (
-                      <div
-                        key={idx}
-                        className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                          d.PDL_TYPE === 'LOADING' ? 'bg-red-50/30 border-red-200' : 'bg-emerald-50/30 border-emerald-200'
-                        }`}
+                        + Add Loading
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddDiscLoad('DISCOUNT')}
+                        className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold border border-emerald-200"
                       >
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`px-2 py-1 rounded text-xs font-bold ${
-                              d.PDL_TYPE === 'LOADING' ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                        + Add Discount
+                      </button>
+                    </div>
+                  </div>
+
+                  {formData.discLoads.length === 0 ? (
+                    <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                      <Percent className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-gray-600">Standard rates apply (No loadings or discounts)</p>
+                      <p className="text-xs text-gray-400 mt-1">Click '+ Add Loading' or '+ Add Discount' to customize underwriting adjustments.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {formData.discLoads.map((d, idx) => (
+                        <div
+                          key={idx}
+                          className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${d.PDL_TYPE === 'LOADING' ? 'bg-red-50/30 border-red-200' : 'bg-emerald-50/30 border-emerald-200'
                             }`}
-                          >
-                            {d.PDL_TYPE}
-                          </span>
-                          <select
-                            value={d.PDL_REASON}
-                            onChange={e => {
-                              const updated = [...formData.discLoads];
-                              updated[idx].PDL_REASON = e.target.value;
-                              setFormData(prev => ({ ...prev, discLoads: updated }));
-                            }}
-                            className="px-2.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs font-semibold"
-                          >
-                            <option value="OCCUPATIONAL">Occupational Hazard</option>
-                            <option value="MEDICAL">Medical Impairment</option>
-                            <option value="SMOKER">Smoker Loading</option>
-                            <option value="HIGH_SA">High Sum Assured Discount</option>
-                            <option value="PROMOTIONAL">Promotional Campaign</option>
-                          </select>
-                        </div>
-
-                        <div className="flex items-center gap-4">
-                          <select
-                            value={d.PDL_CALC_TYPE}
-                            onChange={e => {
-                              const updated = [...formData.discLoads];
-                              updated[idx].PDL_CALC_TYPE = e.target.value as any;
-                              setFormData(prev => ({ ...prev, discLoads: updated }));
-                            }}
-                            className="px-2.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs"
-                          >
-                            <option value="PERCENTAGE">Percentage (%)</option>
-                            <option value="PER_MILLE">Per Mille ($ per 1,000 SA)</option>
-                            <option value="FLAT">Flat Amount ({getCurrencyCode()})</option>
-                          </select>
-
-                          <div>
-                            <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate Value</span>
-                            <input
-                              type="number"
-                              step="any"
-                              value={d.PDL_RATE_VALUE}
+                        >
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`px-2 py-1 rounded text-xs font-bold ${d.PDL_TYPE === 'LOADING' ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                                }`}
+                            >
+                              {d.PDL_TYPE}
+                            </span>
+                            <select
+                              value={d.PDL_REASON}
                               onChange={e => {
                                 const updated = [...formData.discLoads];
-                                updated[idx].PDL_RATE_VALUE = parseFloat(e.target.value) || 0;
+                                updated[idx].PDL_REASON = e.target.value;
                                 setFormData(prev => ({ ...prev, discLoads: updated }));
                               }}
-                              className="w-24 px-2 py-1 border border-gray-200 rounded-lg text-sm text-right"
-                            />
+                              className="px-2.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs font-semibold"
+                            >
+                              <option value="OCCUPATIONAL">Occupational Hazard</option>
+                              <option value="MEDICAL">Medical Impairment</option>
+                              <option value="SMOKER">Smoker Loading</option>
+                              <option value="HIGH_SA">High Sum Assured Discount</option>
+                              <option value="PROMOTIONAL">Promotional Campaign</option>
+                            </select>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveDiscLoad(idx)}
-                            className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center gap-4">
+                            <select
+                              value={d.PDL_CALC_TYPE}
+                              onChange={e => {
+                                const updated = [...formData.discLoads];
+                                updated[idx].PDL_CALC_TYPE = e.target.value as any;
+                                setFormData(prev => ({ ...prev, discLoads: updated }));
+                              }}
+                              className="px-2.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs"
+                            >
+                              <option value="PERCENTAGE">Percentage (%)</option>
+                              <option value="PER_MILLE">Per Mille ($ per 1,000 SA)</option>
+                              <option value="FLAT">Flat Amount ({getCurrencyCode()})</option>
+                            </select>
+
+                            <div>
+                              <span className="block text-[11px] font-semibold text-gray-500 uppercase">Rate Value</span>
+                              <input
+                                type="number"
+                                step="any"
+                                value={d.PDL_RATE_VALUE}
+                                onChange={e => {
+                                  const updated = [...formData.discLoads];
+                                  updated[idx].PDL_RATE_VALUE = parseFloat(e.target.value) || 0;
+                                  setFormData(prev => ({ ...prev, discLoads: updated }));
+                                }}
+                                className="w-24 px-2 py-1 border border-gray-200 rounded-lg text-sm text-right"
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveDiscLoad(idx)}
+                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 5: Medical Grid & Examination Document Upload */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 5 && (
-              <ProposalMedicalGridStep
-                propNo={editingPropNo || proposalDetail?.info.PROP_NO || null}
-                age={Number(formData.assured.PAS_AGE || 30)}
-                sumAssured={Number(formData.info.PROP_SUM_ASSURED || 0)}
-                smokerYn={formData.assured.PAS_SMOKER_YN || 'N'}
-                isReadOnly={isReadOnly}
-                onSaveDraftFirst={handleSaveProposal}
-              />
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 6: Beneficiaries & Nominees */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 6 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                      <Users className="w-5 h-5" />
+                      ))}
                     </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 6: Beneficiaries & Nominees</h2>
-                      <p className="text-xs text-gray-500">Nominate primary beneficiaries, allocation shares (must sum to 100%), and minor guardians</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleAddBeneficiary}
-                    className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold border border-blue-200"
-                  >
-                    + Add Beneficiary
-                  </button>
+                  )}
                 </div>
+              )}
 
-                {formData.beneficiaries.length === 0 ? (
-                  <div className="p-8 text-center bg-gray-50 border border-dashed border-gray-300 rounded-xl space-y-3">
-                    <Users className="w-8 h-8 text-gray-400 mx-auto" />
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700">No beneficiaries added yet</p>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        You can designate policy beneficiaries now or continue and add them before submitting for underwriting.
-                      </p>
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 5: Medical Grid & Examination Document Upload */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 5 && (
+                <ProposalMedicalGridStep
+                  propNo={editingPropNo || proposalDetail?.info.PROP_NO || null}
+                  age={Number(formData.assured.PAS_AGE || 30)}
+                  sumAssured={Number(formData.info.PROP_SUM_ASSURED || 0)}
+                  smokerYn={formData.assured.PAS_SMOKER_YN || 'N'}
+                  isReadOnly={isReadOnly}
+                  onSaveDraftFirst={handleSaveProposal}
+                />
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 6: Beneficiaries & Nominees */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 6 && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Step 6: Beneficiaries & Nominees</h2>
+                        <p className="text-xs text-gray-500">Nominate primary beneficiaries, allocation shares (must sum to 100%), and minor guardians</p>
+                      </div>
                     </div>
+
                     <button
                       type="button"
                       onClick={handleAddBeneficiary}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+                      className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold border border-blue-200"
                     >
                       + Add Beneficiary
                     </button>
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    {formData.beneficiaries.map((b, idx) => (
-                    <div key={idx} className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-3">
-                      <div className="flex items-center justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
-                          Beneficiary #{idx + 1}
-                        </span>
-                        {formData.beneficiaries.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveBeneficiary(idx)}
-                            className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" /> Remove
-                          </button>
-                        )}
+
+                  {formData.beneficiaries.length === 0 ? (
+                    <div className="p-8 text-center bg-gray-50 border border-dashed border-gray-300 rounded-xl space-y-3">
+                      <Users className="w-8 h-8 text-gray-400 mx-auto" />
+                      <div>
+                        <p className="text-sm font-semibold text-gray-700">No beneficiaries added yet</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          You can designate policy beneficiaries now or continue and add them before submitting for underwriting.
+                        </p>
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div>
-                          <label className="block text-xs font-semibold text-gray-600 mb-1">Nominee Name *</label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="Full name"
-                            value={b.PBEN_NAME}
-                            onChange={e => {
-                              const updated = [...formData.beneficiaries];
-                              updated[idx].PBEN_NAME = e.target.value;
-                              setFormData(prev => ({ ...prev, beneficiaries: updated }));
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-gray-600 mb-1">Relationship</label>
-                          <select
-                            value={b.PBEN_RELATION}
-                            onChange={e => {
-                              const updated = [...formData.beneficiaries];
-                              updated[idx].PBEN_RELATION = e.target.value;
-                              setFormData(prev => ({ ...prev, beneficiaries: updated }));
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-                          >
-                            <option value="SPOUSE">Spouse</option>
-                            <option value="CHILD">Child</option>
-                            <option value="PARENT">Parent</option>
-                            <option value="SIBLING">Sibling</option>
-                            <option value="TRUSTEE">Trustee</option>
-                            <option value="OTHER">Other</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-gray-600 mb-1">Allocation Share (%) *</label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={b.PBEN_SHARE_PCT}
-                            onChange={e => {
-                              const updated = [...formData.beneficiaries];
-                              updated[idx].PBEN_SHARE_PCT = parseFloat(e.target.value) || 0;
-                              setFormData(prev => ({ ...prev, beneficiaries: updated }));
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-right font-semibold"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-gray-600 mb-1">Date of Birth</label>
-                          <input
-                            type="date"
-                            value={b.PBEN_DOB ? b.PBEN_DOB.split('T')[0] : ''}
-                            onChange={e => {
-                              const updated = [...formData.beneficiaries];
-                              updated[idx].PBEN_DOB = e.target.value;
-                              setFormData(prev => ({ ...prev, beneficiaries: updated }));
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-                          />
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddBeneficiary}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+                      >
+                        + Add Beneficiary
+                      </button>
                     </div>
-                  ))}
+                  ) : (
+                    <div className="space-y-4">
+                      {formData.beneficiaries.map((b, idx) => (
+                        <div key={idx} className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-3">
+                          <div className="flex items-center justify-between border-b border-gray-200/60 pb-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                              Beneficiary #{idx + 1}
+                            </span>
+                            {formData.beneficiaries.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveBeneficiary(idx)}
+                                className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Remove
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-600 mb-1">Nominee Name *</label>
+                              <input
+                                type="text"
+                                required
+                                placeholder="Full name"
+                                value={b.PBEN_NAME}
+                                onChange={e => {
+                                  const updated = [...formData.beneficiaries];
+                                  updated[idx].PBEN_NAME = e.target.value;
+                                  setFormData(prev => ({ ...prev, beneficiaries: updated }));
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-600 mb-1">Relationship</label>
+                              <select
+                                value={b.PBEN_RELATION}
+                                onChange={e => {
+                                  const updated = [...formData.beneficiaries];
+                                  updated[idx].PBEN_RELATION = e.target.value;
+                                  setFormData(prev => ({ ...prev, beneficiaries: updated }));
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                              >
+                                <option value="SPOUSE">Spouse</option>
+                                <option value="CHILD">Child</option>
+                                <option value="PARENT">Parent</option>
+                                <option value="SIBLING">Sibling</option>
+                                <option value="TRUSTEE">Trustee</option>
+                                <option value="OTHER">Other</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-600 mb-1">Allocation Share (%) *</label>
+                              <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                value={b.PBEN_SHARE_PCT}
+                                onChange={e => {
+                                  const updated = [...formData.beneficiaries];
+                                  updated[idx].PBEN_SHARE_PCT = parseFloat(e.target.value) || 0;
+                                  setFormData(prev => ({ ...prev, beneficiaries: updated }));
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-right font-semibold"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-600 mb-1">Date of Birth</label>
+                              <input
+                                type="date"
+                                value={b.PBEN_DOB ? b.PBEN_DOB.split('T')[0] : ''}
+                                onChange={e => {
+                                  const updated = [...formData.beneficiaries];
+                                  updated[idx].PBEN_DOB = e.target.value;
+                                  setFormData(prev => ({ ...prev, beneficiaries: updated }));
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 7: Policy Exclusions */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 7 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                      <ShieldAlert className="w-5 h-5" />
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 7: Policy Exclusions */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 7 && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <ShieldAlert className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Step 7: Policy Exclusions & Specific Endorsements</h2>
+                        <p className="text-xs text-gray-500">Statutory and underwriting risk exclusions applied to this policy</p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 7: Policy Exclusions & Specific Endorsements</h2>
-                      <p className="text-xs text-gray-500">Statutory and underwriting risk exclusions applied to this policy</p>
-                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddExclusion}
+                      className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-semibold border border-purple-200"
+                    >
+                      + Add Custom Exclusion
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleAddExclusion}
-                    className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-semibold border border-purple-200"
-                  >
-                    + Add Custom Exclusion
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {formData.exclusions.map((ex, idx) => (
-                    <div key={idx} className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
-                            {ex.PEX_CODE}
-                          </span>
-                          <span className="text-xs text-gray-500">{ex.PEX_REASON}</span>
+                  <div className="space-y-3">
+                    {formData.exclusions.map((ex, idx) => (
+                      <div key={idx} className="p-4 bg-gray-50/75 rounded-xl border border-gray-200 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+                              {ex.PEX_CODE}
+                            </span>
+                            <span className="text-xs text-gray-500">{ex.PEX_REASON}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveExclusion(idx)}
+                            className="text-red-500 hover:text-red-700 p-1"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveExclusion(idx)}
-                          className="text-red-500 hover:text-red-700 p-1"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <textarea
+                          rows={2}
+                          value={ex.PEX_DESC}
+                          onChange={e => {
+                            const updated = [...formData.exclusions];
+                            updated[idx].PEX_DESC = e.target.value;
+                            setFormData(prev => ({ ...prev, exclusions: updated }));
+                          }}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                        />
                       </div>
-                      <textarea
-                        rows={2}
-                        value={ex.PEX_DESC}
-                        onChange={e => {
-                          const updated = [...formData.exclusions];
-                          updated[idx].PEX_DESC = e.target.value;
-                          setFormData(prev => ({ ...prev, exclusions: updated }));
-                        }}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ------------------------------------------------------------- */}
-            {/* STEP 8: Premium Calculation & Actuarial Rating Engine */}
-            {/* ------------------------------------------------------------- */}
-            {currentStep === 8 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                      <Calculator className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Actuarial Rating Engine</h2>
-                      <p className="text-xs text-gray-500">Calculate actuarial mortality rates dynamically via the Rating Engine</p>
-                    </div>
+                    ))}
                   </div>
-
-                  <button
-                    type="button"
-                    disabled={isCalculating}
-                    onClick={handleCalculateWithTariff}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-4 h-4 ${isCalculating ? 'animate-spin' : ''}`} />
-                    <span>Recalculate Premium</span>
-                  </button>
                 </div>
+              )}
 
-                {/* Tariff Engine Badge */}
-                <div className="p-4 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-indigo-600 text-white rounded-lg">
-                      <Calculator className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-indigo-900">
-                        Actuarial Rating Engine: ({formData.premiumSummary.PPS_MTH_CODE || 'MORT_TERM_01'})
+              {/* ------------------------------------------------------------- */}
+              {/* STEP 8: Premium Calculation & Actuarial Rating Engine */}
+              {/* ------------------------------------------------------------- */}
+              {currentStep === 8 && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <Calculator className="w-5 h-5" />
                       </div>
-                      <div className="text-xs text-indigo-700 mt-0.5">
-                        {tariffRatePer === 1 ? (
-                          <>
-                            Fetched Fixed Premium Rate: <strong>{getCurrencyCode()} {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()}</strong> (Per 1 Unit &mdash; Rate / RatePer = {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()} / 1)
-                          </>
-                        ) : (
-                          <>
-                            Fetched Mortality Rate: <strong>{getCurrencyCode()} {formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per {getCurrencyCode()} {tariffRatePer.toLocaleString()} Sum Assured
-                          </>
-                        )}
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-900">Step 8: Premium Summary & Actuarial Rating Engine</h2>
+                        <p className="text-xs text-gray-500">Calculate actuarial mortality rates dynamically via the Rating Engine</p>
                       </div>
                     </div>
-                  </div>
-                  <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full border border-emerald-200">
-                    Active
-                  </span>
-                </div>
 
-                {/* Financial Ledger Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Left: Component Breakdown */}
-                  <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 border-b border-gray-200 pb-2">
-                      Annualized Component Breakdown
-                    </h3>
-
-                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
-                      <span className="text-gray-600">Basic Life Cover Premium</span>
-                      <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_BASIC_PREMIUM.toLocaleString()}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
-                      <span className="text-gray-600">Supplemental Riders Premium (+)</span>
-                      <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_RIDER_PREMIUM.toLocaleString()}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
-                      <span className="text-gray-600">Underwriting Loadings (+)</span>
-                      <span className="font-semibold text-red-600">+{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_LOADING.toLocaleString()}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
-                      <span className="text-gray-600">Underwriting Discounts (-)</span>
-                      <span className="font-semibold text-emerald-600">-{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_DISCOUNT.toLocaleString()}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
-                      <span>Net Annualized Premium</span>
-                      <span>{getCurrencyCode()} {formData.premiumSummary.PPS_NET_ANNUAL_PREM.toLocaleString()}</span>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={isCalculating}
+                      onClick={handleCalculateWithTariff}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition-all disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isCalculating ? 'animate-spin' : ''}`} />
+                      <span>Recalculate Premium</span>
+                    </button>
                   </div>
 
-                  {/* Right: Modal Frequency & Total Payable */}
-                  <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/50 rounded-xl border border-blue-200 flex flex-col justify-between">
-                    <div className="space-y-3">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-200/50 pb-2">
-                        Installment Payment Schedule
+                  {/* Tariff Engine Badge */}
+                  <div className="p-4 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-indigo-600 text-white rounded-lg">
+                        <Calculator className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-indigo-900">
+                          Actuarial Rating Engine: ({formData.premiumSummary.PPS_MTH_CODE || 'MORT_TERM_01'})
+                        </div>
+                        <div className="text-xs text-indigo-700 mt-0.5">
+                          {tariffRatePer === 1 ? (
+                            <>
+                              Fetched Fixed Premium Rate: <strong>{getCurrencyCode()} {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()}</strong> (Per 1 Unit &mdash; Rate / RatePer = {Number(formData.premiumSummary.PPS_BASE_RATE || 0).toLocaleString()} / 1)
+                            </>
+                          ) : (
+                            <>
+                              Fetched Mortality Rate: <strong>{getCurrencyCode()} {formData.premiumSummary.PPS_BASE_RATE || 0}</strong> per {getCurrencyCode()} {tariffRatePer.toLocaleString()} Sum Assured
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full border border-emerald-200">
+                      Active
+                    </span>
+                  </div>
+
+                  {/* Financial Ledger Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Left: Component Breakdown */}
+                    <div className="p-5 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 border-b border-gray-200 pb-2">
+                        Annualized Component Breakdown
                       </h3>
 
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-blue-800">Frequency Chosen:</span>
-                        <span className="font-bold text-blue-900">{formData.info.PROP_PAY_FREQ}</span>
+                      <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                        <span className="text-gray-600">Basic Life Cover Premium</span>
+                        <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_BASIC_PREMIUM.toLocaleString()}</span>
                       </div>
 
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-blue-800">Modal Factor Applied:</span>
-                        <span className="font-mono text-blue-900">{formData.premiumSummary.PPS_MODAL_FACTOR}x</span>
+                      <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                        <span className="text-gray-600">Supplemental Riders Premium (+)</span>
+                        <span className="font-semibold text-gray-900">{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_RIDER_PREMIUM.toLocaleString()}</span>
                       </div>
 
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-blue-800">Installment Premium:</span>
-                        <span className="font-bold text-blue-900">{getCurrencyCode()} {formData.premiumSummary.PPS_INSTALLMENT_PREM.toLocaleString()}</span>
+                      <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                        <span className="text-gray-600">Underwriting Loadings (+)</span>
+                        <span className="font-semibold text-red-600">+{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_LOADING.toLocaleString()}</span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm py-1 border-b border-gray-100">
+                        <span className="text-gray-600">Underwriting Discounts (-)</span>
+                        <span className="font-semibold text-emerald-600">-{getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_DISCOUNT.toLocaleString()}</span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
+                        <span>Net Annualized Premium</span>
+                        <span>{getCurrencyCode()} {formData.premiumSummary.PPS_NET_ANNUAL_PREM.toLocaleString()}</span>
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-blue-200 mt-4">
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-sm font-bold text-blue-900">Total Payable per Period:</span>
-                        <span className="text-3xl font-extrabold text-blue-700">
-                          {getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_PAYABLE.toLocaleString()}
-                        </span>
+                    {/* Right: Modal Frequency & Total Payable */}
+                    <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/50 rounded-xl border border-blue-200 flex flex-col justify-between">
+                      <div className="space-y-3">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-200/50 pb-2">
+                          Installment Payment Schedule
+                        </h3>
+
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-blue-800">Frequency Chosen:</span>
+                          <span className="font-bold text-blue-900">{formData.info.PROP_PAY_FREQ}</span>
+                        </div>
+
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-blue-800">Modal Factor Applied:</span>
+                          <span className="font-mono text-blue-900">{formData.premiumSummary.PPS_MODAL_FACTOR}x</span>
+                        </div>
+
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-blue-800">Installment Premium:</span>
+                          <span className="font-bold text-blue-900">{getCurrencyCode()} {formData.premiumSummary.PPS_INSTALLMENT_PREM.toLocaleString()}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-blue-200 mt-4">
+                        <div className="flex justify-between items-baseline">
+                          <span className="text-sm font-bold text-blue-900">Total Payable per Period:</span>
+                          <span className="text-3xl font-extrabold text-blue-700">
+                            {getCurrencyCode()} {formData.premiumSummary.PPS_TOTAL_PAYABLE.toLocaleString()}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Reinsurance (RI) Treaty Allocation Setup */}
-                <div className="p-5 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-200/70 pb-2.5">
-                    <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                        Reinsurance (RI) Treaty Allocation Setup
-                      </h3>
-                      <p className="text-[11px] text-indigo-700 mt-0.5">
-                        Select an RI Treaty if this proposal requires reinsurance cession. RI Approval will be mandatory before First Premium Receipt (FPR) collection, and RI will allocate automatically upon Policy Approval.
-                      </p>
-                    </div>
-                    {formData.info.RI_TREATY_CODE && (
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
-                          proposalDetail?.info.RI_APPROVAL_STATUS === 'APPROVED'
+                  {/* Reinsurance (RI) Treaty Allocation Setup */}
+                  <div className="p-5 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-200/70 pb-2.5">
+                      <div>
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                          Reinsurance (RI) Treaty Allocation Setup
+                        </h3>
+                        <p className="text-[11px] text-indigo-700 mt-0.5">
+                          Select an RI Treaty if this proposal requires reinsurance cession. RI Approval will be mandatory before First Premium Receipt (FPR) collection, and RI will allocate automatically upon Policy Approval.
+                        </p>
+                      </div>
+                      {formData.info.RI_TREATY_CODE && (
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${proposalDetail?.info.RI_APPROVAL_STATUS === 'APPROVED'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                             : proposalDetail?.info.RI_APPROVAL_STATUS === 'REJECTED'
-                            ? 'bg-rose-100 text-rose-800 border-rose-300'
-                            : 'bg-amber-100 text-amber-800 border-amber-300'
-                        }`}
-                      >
-                        RI Status: {proposalDetail?.info.RI_APPROVAL_STATUS || 'PENDING'}
-                      </span>
-                    )}
-                  </div>
+                              ? 'bg-rose-100 text-rose-800 border-rose-300'
+                              : 'bg-amber-100 text-amber-800 border-amber-300'
+                            }`}
+                        >
+                          RI Status: {proposalDetail?.info.RI_APPROVAL_STATUS || 'PENDING'}
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <div>
-                      <label className="block text-xs font-bold text-indigo-950 mb-1">
-                        RI Treaty Setup (Optional)
-                      </label>
-                      <select
-                        value={formData.info.RI_TREATY_CODE || ''}
-                        onChange={(e) => {
-                          const code = e.target.value;
-                          const matched = riTreaties.find((t) => t.TREATY_CODE === code);
-                          setFormData((prev) => ({
-                            ...prev,
-                            info: {
-                              ...prev.info,
-                              RI_TREATY_CODE: code || null,
-                              RI_TREATY_ID: matched ? matched.TREATY_ID : null
-                            }
-                          }));
-                        }}
-                        className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-semibold text-slate-800"
-                      >
-                        <option value="">-- No RI Treaty (Full Company Retention) --</option>
-                        {riTreaties
-                          .filter((t) => t.LOB_TYPE === 'IL' || t.LOB_TYPE === 'ALL')
-                          .map((t) => (
-                            <option key={t.TREATY_ID} value={t.TREATY_CODE}>
-                              {t.TREATY_CODE} — {t.TREATY_NAME} ({t.TREATY_YEAR})
-                            </option>
-                          ))}
-                      </select>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                      <div>
+                        <label className="block text-xs font-bold text-indigo-950 mb-1">
+                          RI Treaty Setup (Optional)
+                        </label>
+                        <select
+                          value={formData.info.RI_TREATY_CODE || ''}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            const matched = riTreaties.find((t) => t.TREATY_CODE === code);
+                            setFormData((prev) => ({
+                              ...prev,
+                              info: {
+                                ...prev.info,
+                                RI_TREATY_CODE: code || null,
+                                RI_TREATY_ID: matched ? matched.TREATY_ID : null
+                              }
+                            }));
+                          }}
+                          className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-semibold text-slate-800"
+                        >
+                          <option value="">-- No RI Treaty (Full Company Retention) --</option>
+                          {riTreaties
+                            .filter((t) => t.LOB_TYPE === 'IL' || t.LOB_TYPE === 'ALL')
+                            .map((t) => (
+                              <option key={t.TREATY_ID} value={t.TREATY_CODE}>
+                                {t.TREATY_CODE} — {t.TREATY_NAME} ({t.TREATY_YEAR})
+                              </option>
+                            ))}
+                        </select>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
             </fieldset>
 
             {/* RI Approval Action Bar (kept outside read-only fieldset so RI Officers can approve SUBMITTED/APPROVED proposals before FPR) */}
@@ -2773,9 +2762,8 @@ export const ProposalPage: React.FC = () => {
                         {editingPropNo || 'New Draft Proposal'}
                       </span>
                       <span
-                        className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${
-                          proposalDetail ? STATUS_BADGES[proposalDetail.info.PROP_STATUS].bg : 'bg-gray-100'
-                        } ${proposalDetail ? STATUS_BADGES[proposalDetail.info.PROP_STATUS].text : 'text-gray-700'}`}
+                        className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${proposalDetail ? STATUS_BADGES[proposalDetail.info.PROP_STATUS].bg : 'bg-gray-100'
+                          } ${proposalDetail ? STATUS_BADGES[proposalDetail.info.PROP_STATUS].text : 'text-gray-700'}`}
                       >
                         {proposalDetail ? proposalDetail.info.PROP_STATUS : 'DRAFT'}
                       </span>
@@ -2848,21 +2836,19 @@ export const ProposalPage: React.FC = () => {
 
                 {/* RI Approval Gate in Step 10 */}
                 {editingPropNo && proposalDetail?.info.RI_TREATY_CODE && (
-                  <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
-                      ? 'bg-emerald-50/70 border-emerald-200'
-                      : 'bg-amber-50/80 border-amber-200'
-                  }`}>
+                  <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                    ? 'bg-emerald-50/70 border-emerald-200'
+                    : 'bg-amber-50/80 border-amber-200'
+                    }`}>
                     <div>
                       <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
                         <span>Reinsurance Treaty Gate: {proposalDetail.info.RI_TREATY_CODE}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                          proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                            : proposalDetail.info.RI_APPROVAL_STATUS === 'REJECTED'
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${proposalDetail.info.RI_APPROVAL_STATUS === 'APPROVED'
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          : proposalDetail.info.RI_APPROVAL_STATUS === 'REJECTED'
                             ? 'bg-rose-100 text-rose-800 border-rose-300'
                             : 'bg-amber-100 text-amber-800 border-amber-300'
-                        }`}>
+                          }`}>
                           {proposalDetail.info.RI_APPROVAL_STATUS || 'PENDING'}
                         </span>
                       </div>
@@ -2906,13 +2892,12 @@ export const ProposalPage: React.FC = () => {
                     </h3>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-gray-500">Current Operator:</span>
-                      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
-                        canConvertPolicy
-                          ? 'bg-purple-50 text-purple-700 border-purple-200'
-                          : canApproveProposal
+                      <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${canConvertPolicy
+                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                        : canApproveProposal
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : 'bg-blue-50 text-blue-700 border-blue-200'
-                      }`}>
+                        }`}>
                         {user?.userName || user?.userId || 'Unknown'} [{userGroup}]
                       </span>
                     </div>
@@ -3190,9 +3175,8 @@ export const ProposalPage: React.FC = () => {
               type="button"
               disabled={currentStep === 1}
               onClick={() => setCurrentStep(prev => Math.max(1, prev - 1))}
-              className={`flex items-center gap-2 px-4 py-2.5 border rounded-lg font-medium text-sm transition-colors ${
-                currentStep === 1 ? 'opacity-30 cursor-not-allowed border-gray-200 text-gray-400' : 'hover:bg-gray-50 border-gray-300 text-gray-700'
-              }`}
+              className={`flex items-center gap-2 px-4 py-2.5 border rounded-lg font-medium text-sm transition-colors ${currentStep === 1 ? 'opacity-30 cursor-not-allowed border-gray-200 text-gray-400' : 'hover:bg-gray-50 border-gray-300 text-gray-700'
+                }`}
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Previous Step</span>
@@ -3330,11 +3314,10 @@ export const ProposalPage: React.FC = () => {
                     setCopyMode('SAME_CUSTOMER');
                     setCopyIncludeBeneficiaries(true);
                   }}
-                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
-                    copyMode === 'SAME_CUSTOMER'
-                      ? 'border-teal-600 bg-teal-50 text-teal-950'
-                      : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                  }`}
+                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${copyMode === 'SAME_CUSTOMER'
+                    ? 'border-teal-600 bg-teal-50 text-teal-950'
+                    : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                    }`}
                 >
                   <div className="font-bold flex items-center gap-1.5 text-sm">
                     <User className="w-4 h-4 text-teal-600" />
@@ -3351,11 +3334,10 @@ export const ProposalPage: React.FC = () => {
                     setCopyMode('ANOTHER_CUSTOMER');
                     setCopyIncludeBeneficiaries(false);
                   }}
-                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
-                    copyMode === 'ANOTHER_CUSTOMER'
-                      ? 'border-teal-600 bg-teal-50 text-teal-950'
-                      : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                  }`}
+                  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${copyMode === 'ANOTHER_CUSTOMER'
+                    ? 'border-teal-600 bg-teal-50 text-teal-950'
+                    : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                    }`}
                 >
                   <div className="font-bold flex items-center gap-1.5 text-sm">
                     <Users className="w-4 h-4 text-teal-600" />

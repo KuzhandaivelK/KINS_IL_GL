@@ -134,5 +134,33 @@ export const reinsuranceController = {
       console.error('Reject RI allocation error:', err);
       return res.status(500).json({ success: false, message: err.message || 'Failed to reject RI allocation' });
     }
+  },
+
+  async listPremiumAllocations(req: Request, res: Response) {
+    try {
+      const { polNo, search } = req.query;
+      const rows = await reinsuranceRepository.listPremiumAllocations({
+        polNo: polNo ? String(polNo) : undefined,
+        search: search ? String(search) : undefined
+      });
+      return res.status(200).json({ success: true, data: rows });
+    } catch (err: any) {
+      console.error('List RI premium allocations error:', err);
+      return res.status(500).json({ success: false, message: err.message || 'Failed to fetch RI premium allocations' });
+    }
+  },
+
+  async queryByPolicyNo(req: Request, res: Response) {
+    try {
+      const { polNo } = req.params;
+      if (!polNo || !String(polNo).trim()) {
+        return res.status(400).json({ success: false, message: 'Policy Number is required.' });
+      }
+      const result = await reinsuranceRepository.queryByPolicyNo(String(polNo).trim());
+      return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
+      console.error('Query Policy RI error:', err);
+      return res.status(500).json({ success: false, message: err.message || 'Failed to query Policy RI allocation' });
+    }
   }
 };

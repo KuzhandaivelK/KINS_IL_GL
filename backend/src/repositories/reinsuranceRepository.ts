@@ -7,7 +7,11 @@ import {
   RiPolicyAllocationRecord,
   RiPolicyAllocLayerRecord,
   RiJournalEntryRecord,
-  RiAllocationDetail
+  RiAllocationDetail,
+  RiPremiumAllocationRecord,
+  RiPremiumAllocLayerRecord,
+  RiPremiumAllocationDetail,
+  RiPolicyQueryResult
 } from '../types/reinsurance';
 
 export const reinsuranceRepository = {
@@ -455,6 +459,540 @@ export const reinsuranceRepository = {
         { autoCommit: true }
       );
       return (await this.findAllocationByNo(allocNo))!;
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Automatically allocate a collected premium receipt (FPR / RPR / REINSTATE)
+   * across the policy's configured RI Treaty layers (idempotent per POL_NO + RECEIPT_NO).
+   */
+  async allocatePremiumRi(
+    payload: {
+      polNo: string;
+      receiptNo: string;
+      receiptType?: string;
+      receiptDate?: string | null;
+      collectedPremium: number;
+    },
+    user: string = 'SYSTEM'
+  ): Promise<RiPremiumAllocationDetail | null> {
+    const polNo = String(payload.polNo || '').trim();
+    const receiptNo = String(payload.receiptNo || '').trim();
+    const collectedPremium = Number(payload.collectedPremium || 0);
+    if (!polNo || !receiptNo || collectedPremium <= 0) return null;
+
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+
+      // 1. Idempotency check: skip if already allocated for this policy & receipt
+      const existing = await connection.execute<{ PREM_ALLOC_NO: string }>(
+        `SELECT PREM_ALLOC_NO FROM T_RI_PREMIUM_ALLOCATION
+         WHERE POL_NO = :polNo AND RECEIPT_NO = :receiptNo AND IS_ACTIVE = 'Y'`,
+        { polNo, receiptNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (existing.rows && existing.rows.length > 0) {
+        return await this.findPremiumAllocationByNo(existing.rows[0].PREM_ALLOC_NO);
+      }
+
+      // 2. Look up Policy's active Policy RI Allocation (prefer APPROVED, fallback to latest active)
+      let polAllocRes = await connection.execute<{
+        ALLOC_NO: string;
+        TREATY_ID: number;
+        TREATY_CODE: string;
+      }>(
+        `SELECT ALLOC_NO, TREATY_ID, TREATY_CODE FROM (
+           SELECT ALLOC_NO, TREATY_ID, TREATY_CODE
+           FROM T_RI_POLICY_ALLOCATION
+           WHERE POL_NO = :polNo AND IS_ACTIVE = 'Y' AND ALLOC_STATUS <> 'REJECTED'
+           ORDER BY CASE WHEN ALLOC_STATUS = 'APPROVED' THEN 0 ELSE 1 END, ALLOC_ID DESC
+         ) WHERE ROWNUM = 1`,
+        { polNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      // 2b. If no Policy RI Allocation exists yet, check if policy has RI_TREATY_ID / RI_TREATY_CODE configured and auto-allocate Policy RI first
+      if (!polAllocRes.rows || polAllocRes.rows.length === 0) {
+        const polInfoRes = await connection.execute<any>(
+          `SELECT p.POL_NO, p.POL_PROD_CODE, p.POL_SUM_ASSURED,
+                  NVL(p.RI_TREATY_ID, pr.RI_TREATY_ID) AS RI_TREATY_ID,
+                  NVL(p.RI_TREATY_CODE, pr.RI_TREATY_CODE) AS RI_TREATY_CODE,
+                  NVL(a.PAS_NAME, 'Policyholder') AS INSURED_NAME,
+                  NVL(s.PPS_NET_ANNUAL_PREM, NVL(s.PPS_TOTAL_PAYABLE, 0)) AS ANNUAL_PREM
+           FROM T_POLICY_INFO p
+           LEFT JOIN T_PROPOSAL_INFO pr ON pr.PROP_NO = p.PROP_NO
+           LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+           LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+           WHERE p.POL_NO = :polNo`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const polRow = polInfoRes.rows?.[0];
+        let treatyId = polRow?.RI_TREATY_ID ? Number(polRow.RI_TREATY_ID) : null;
+        if (!treatyId && polRow?.RI_TREATY_CODE) {
+          const tRes = await connection.execute<{ TREATY_ID: number }>(
+            `SELECT TREATY_ID FROM T_RI_TREATY_MASTER WHERE UPPER(TREATY_CODE) = UPPER(:tc) AND IS_ACTIVE = 'Y'`,
+            { tc: polRow.RI_TREATY_CODE },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+          );
+          if (tRes.rows?.[0]?.TREATY_ID) treatyId = Number(tRes.rows[0].TREATY_ID);
+        }
+        if (!treatyId) {
+          // Policy has no RI Treaty setup -> 100% retained, no RI premium allocation required
+          return null;
+        }
+        await this.allocatePolicyRi(
+          {
+            polNo,
+            lobType: 'IL',
+            treatyId,
+            insuredName: polRow.INSURED_NAME || 'Policyholder',
+            prodCode: polRow.POL_PROD_CODE,
+            policySumAssured: Number(polRow.POL_SUM_ASSURED || 0),
+            policyPremium: Number(polRow.ANNUAL_PREM || collectedPremium)
+          },
+          user
+        );
+        polAllocRes = await connection.execute<{
+          ALLOC_NO: string;
+          TREATY_ID: number;
+          TREATY_CODE: string;
+        }>(
+          `SELECT ALLOC_NO, TREATY_ID, TREATY_CODE FROM (
+             SELECT ALLOC_NO, TREATY_ID, TREATY_CODE
+             FROM T_RI_POLICY_ALLOCATION
+             WHERE POL_NO = :polNo AND IS_ACTIVE = 'Y' AND ALLOC_STATUS <> 'REJECTED'
+             ORDER BY ALLOC_ID DESC
+           ) WHERE ROWNUM = 1`,
+          { polNo },
+          { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+      }
+
+      if (!polAllocRes.rows || polAllocRes.rows.length === 0) return null;
+      const polAlloc = polAllocRes.rows[0];
+
+      // 3. Fetch layer shares from T_RI_POLICY_ALLOC_LAYER
+      const layerRes = await connection.execute<RiPolicyAllocLayerRecord>(
+        `SELECT LAYER_ORDER, LAYER_TYPE, LAYER_NAME, REINSURER_NAME, SHARE_PCT, RI_COMMISSION_PCT
+         FROM T_RI_POLICY_ALLOC_LAYER
+         WHERE ALLOC_NO = :allocNo
+         ORDER BY LAYER_ORDER ASC`,
+        { allocNo: polAlloc.ALLOC_NO },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const policyLayers = layerRes.rows || [];
+      if (policyLayers.length === 0) return null;
+
+      // 4. Generate sequence & PREM_ALLOC_NO
+      const seqRes = await connection.execute<{ NEXT_ID: number }>(
+        `SELECT SEQ_RI_PREM_ALLOC_ID.NEXTVAL AS NEXT_ID FROM DUAL`,
+        {},
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const nextId = Number(seqRes.rows![0].NEXT_ID);
+      const ym = new Date().toISOString().slice(0, 7).replace('-', '');
+      const premAllocNo = `RIP-${ym}-${nextId}`;
+
+      // 5. Compute layer-wise premium retention / cession
+      let retainedPrem = 0;
+      let grossCededPrem = 0;
+      let totalRiComm = 0;
+      let netCededPrem = 0;
+      let runningPrem = 0;
+
+      const computedLayers = policyLayers.map((lyr, idx) => {
+        const sharePct = Number(lyr.SHARE_PCT || 0);
+        const commPct = Number(lyr.RI_COMMISSION_PCT || 0);
+        const isLast = idx === policyLayers.length - 1;
+        const allocPrem = isLast
+          ? Number((collectedPremium - runningPrem).toFixed(2))
+          : Number(((collectedPremium * sharePct) / 100).toFixed(2));
+        runningPrem = Number((runningPrem + allocPrem).toFixed(2));
+
+        const isRetention = String(lyr.LAYER_TYPE || '').toUpperCase() === 'RETENTION';
+        const commAmt = isRetention ? 0 : Number(((allocPrem * commPct) / 100).toFixed(2));
+        const netPayable = isRetention ? 0 : Number((allocPrem - commAmt).toFixed(2));
+
+        if (isRetention) {
+          retainedPrem = Number((retainedPrem + allocPrem).toFixed(2));
+        } else {
+          grossCededPrem = Number((grossCededPrem + allocPrem).toFixed(2));
+          totalRiComm = Number((totalRiComm + commAmt).toFixed(2));
+          netCededPrem = Number((netCededPrem + netPayable).toFixed(2));
+        }
+
+        return {
+          layerOrder: Number(lyr.LAYER_ORDER),
+          layerType: lyr.LAYER_TYPE,
+          layerName: lyr.LAYER_NAME,
+          reinsurerName: lyr.REINSURER_NAME,
+          sharePct,
+          allocPrem,
+          commPct: isRetention ? 0 : commPct,
+          commAmt,
+          netPayable
+        };
+      });
+
+      const rcptDate = payload.receiptDate
+        ? String(payload.receiptDate).slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+
+      // 6. Insert Header & Layers
+      await connection.execute(
+        `INSERT INTO T_RI_PREMIUM_ALLOCATION (
+           PREM_ALLOC_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO, RECEIPT_TYPE, RECEIPT_DATE,
+           POLICY_ALLOC_NO, TREATY_ID, TREATY_CODE,
+           COLLECTED_PREMIUM, RETAINED_PREMIUM, GROSS_CEDED_PREMIUM, TOTAL_RI_COMMISSION, NET_CEDED_PREMIUM,
+           ALLOC_STATUS, IS_ACTIVE, CREATED_BY, CREATED_ON
+         ) VALUES (
+           :nextId, :premAllocNo, :polNo, :receiptNo, :receiptType, TO_DATE(:rcptDate, 'YYYY-MM-DD'),
+           :polAllocNo, :treatyId, :treatyCode,
+           :collectedPrem, :retainedPrem, :grossCededPrem, :totalRiComm, :netCededPrem,
+           'ALLOCATED', 'Y', :appUser, SYSDATE
+         )`,
+        {
+          nextId,
+          premAllocNo,
+          polNo,
+          receiptNo,
+          receiptType: payload.receiptType || 'RPR',
+          rcptDate,
+          polAllocNo: polAlloc.ALLOC_NO,
+          treatyId: Number(polAlloc.TREATY_ID),
+          treatyCode: polAlloc.TREATY_CODE,
+          collectedPrem: collectedPremium,
+          retainedPrem,
+          grossCededPrem,
+          totalRiComm,
+          netCededPrem,
+          appUser: user
+        },
+        { autoCommit: false }
+      );
+
+      for (const cl of computedLayers) {
+        await connection.execute(
+          `INSERT INTO T_RI_PREMIUM_ALLOC_LAYER (
+             PREM_ALLOC_LAYER_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO,
+             LAYER_ORDER, LAYER_TYPE, LAYER_NAME, REINSURER_NAME,
+             SHARE_PCT, ALLOCATED_PREMIUM, RI_COMMISSION_PCT, RI_COMMISSION_AMT, NET_PAYABLE_RI
+           ) VALUES (
+             SEQ_RI_PREM_ALLOC_LYR_ID.NEXTVAL, :premAllocNo, :polNo, :receiptNo,
+             :layerOrder, :layerType, :layerName, :reinsurerName,
+             :sharePct, :allocPrem, :commPct, :commAmt, :netPayable
+           )`,
+          {
+            premAllocNo,
+            polNo,
+            receiptNo,
+            layerOrder: cl.layerOrder,
+            layerType: cl.layerType,
+            layerName: cl.layerName,
+            reinsurerName: cl.reinsurerName,
+            sharePct: cl.sharePct,
+            allocPrem: cl.allocPrem,
+            commPct: cl.commPct,
+            commAmt: cl.commAmt,
+            netPayable: cl.netPayable
+          },
+          { autoCommit: false }
+        );
+      }
+
+      await connection.commit();
+      return await this.findPremiumAllocationByNo(premAllocNo);
+    } catch (err) {
+      if (connection) {
+        try { await connection.rollback(); } catch (_) {}
+      }
+      throw err;
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Sync any unallocated active premium receipts (FPR via PROP_NO, RPR / REINSTATE via POL_NO)
+   * into T_RI_PREMIUM_ALLOCATION for a given Policy Number.
+   */
+  async syncPremiumRiForPolicy(polNo: string, user: string = 'SYSTEM'): Promise<number> {
+    const code = String(polNo || '').trim();
+    if (!code) return 0;
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const polRes = await connection.execute<{ POL_NO: string; PROP_NO: string | null }>(
+        `SELECT POL_NO, PROP_NO FROM T_POLICY_INFO WHERE POL_NO = :code`,
+        { code },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (!polRes.rows || polRes.rows.length === 0) return 0;
+      const propNo = polRes.rows[0].PROP_NO;
+
+      const rcptRes = await connection.execute<{
+        RECEIPT_NO: string;
+        RECEIPT_TYPE: string;
+        RECEIPT_DATE: string;
+        PREMIUM_AMOUNT: number;
+        TOTAL_PAID: number;
+      }>(
+        `SELECT r.RECEIPT_NO, r.RECEIPT_TYPE,
+                TO_CHAR(r.RECEIPT_DATE, 'YYYY-MM-DD') AS RECEIPT_DATE,
+                NVL(r.PREMIUM_AMOUNT, 0) AS PREMIUM_AMOUNT,
+                NVL(r.TOTAL_PAID, 0) AS TOTAL_PAID
+         FROM T_POLICY_PREMIUM_RECEIPT r
+         WHERE r.IS_ACTIVE = 'Y'
+           AND NVL(r.STATUS, 'ACTIVE') = 'ACTIVE'
+           AND (r.POL_NO = :polNo OR (:propNo IS NOT NULL AND r.PROP_NO = :propNo AND r.RECEIPT_TYPE = 'FPR'))
+           AND NOT EXISTS (
+             SELECT 1 FROM T_RI_PREMIUM_ALLOCATION pa
+             WHERE pa.POL_NO = :polNo AND pa.RECEIPT_NO = r.RECEIPT_NO AND pa.IS_ACTIVE = 'Y'
+           )
+         ORDER BY r.RECEIPT_ID ASC`,
+        { polNo: code, propNo: propNo || null },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      let count = 0;
+      for (const r of rcptRes.rows || []) {
+        const amt = Number(r.PREMIUM_AMOUNT || r.TOTAL_PAID || 0);
+        if (amt <= 0) continue;
+        const created = await this.allocatePremiumRi(
+          {
+            polNo: code,
+            receiptNo: r.RECEIPT_NO,
+            receiptType: r.RECEIPT_TYPE,
+            receiptDate: r.RECEIPT_DATE,
+            collectedPremium: amt
+          },
+          user
+        );
+        if (created) count++;
+      }
+      return count;
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  async findPremiumAllocationByNo(premAllocNo: string): Promise<RiPremiumAllocationDetail | null> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      const hdrRes = await connection.execute<RiPremiumAllocationRecord>(
+        `SELECT
+           PREM_ALLOC_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO, RECEIPT_TYPE,
+           TO_CHAR(RECEIPT_DATE, 'YYYY-MM-DD') AS RECEIPT_DATE,
+           POLICY_ALLOC_NO, TREATY_ID, TREATY_CODE,
+           COLLECTED_PREMIUM, RETAINED_PREMIUM, GROSS_CEDED_PREMIUM,
+           TOTAL_RI_COMMISSION, NET_CEDED_PREMIUM, ALLOC_STATUS,
+           IS_ACTIVE, CREATED_BY,
+           TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+         FROM T_RI_PREMIUM_ALLOCATION
+         WHERE PREM_ALLOC_NO = :premAllocNo`,
+        { premAllocNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      if (!hdrRes.rows || hdrRes.rows.length === 0) return null;
+
+      const lyrRes = await connection.execute<RiPremiumAllocLayerRecord>(
+        `SELECT
+           PREM_ALLOC_LAYER_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO,
+           LAYER_ORDER, LAYER_TYPE, LAYER_NAME, REINSURER_NAME,
+           SHARE_PCT, ALLOCATED_PREMIUM, RI_COMMISSION_PCT, RI_COMMISSION_AMT, NET_PAYABLE_RI
+         FROM T_RI_PREMIUM_ALLOC_LAYER
+         WHERE PREM_ALLOC_NO = :premAllocNo
+         ORDER BY LAYER_ORDER ASC`,
+        { premAllocNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      return {
+        allocation: hdrRes.rows[0],
+        layers: lyrRes.rows || []
+      };
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * List Premium Collection RI Allocations (optionally filtered by Policy Number or Search)
+   */
+  async listPremiumAllocations(filters?: { polNo?: string; search?: string }): Promise<RiPremiumAllocationRecord[]> {
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+      let sql = `
+        SELECT
+          PREM_ALLOC_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO, RECEIPT_TYPE,
+          TO_CHAR(RECEIPT_DATE, 'YYYY-MM-DD') AS RECEIPT_DATE,
+          POLICY_ALLOC_NO, TREATY_ID, TREATY_CODE,
+          COLLECTED_PREMIUM, RETAINED_PREMIUM, GROSS_CEDED_PREMIUM,
+          TOTAL_RI_COMMISSION, NET_CEDED_PREMIUM, ALLOC_STATUS,
+          IS_ACTIVE, CREATED_BY,
+          TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+        FROM T_RI_PREMIUM_ALLOCATION
+        WHERE IS_ACTIVE = 'Y'
+      `;
+      const binds: Record<string, any> = {};
+      if (filters?.polNo && filters.polNo.trim()) {
+        sql += ` AND UPPER(POL_NO) = UPPER(:polNo)`;
+        binds.polNo = filters.polNo.trim();
+      }
+      if (filters?.search && filters.search.trim()) {
+        sql += ` AND (UPPER(POL_NO) LIKE :search OR UPPER(RECEIPT_NO) LIKE :search OR UPPER(PREM_ALLOC_NO) LIKE :search OR UPPER(TREATY_CODE) LIKE :search)`;
+        binds.search = `%${filters.search.trim().toUpperCase()}%`;
+      }
+      sql += ` ORDER BY PREM_ALLOC_ID DESC`;
+
+      const res = await connection.execute<RiPremiumAllocationRecord>(sql, binds, {
+        outFormat: oracledb.OUT_FORMAT_OBJECT
+      });
+      return res.rows || [];
+    } finally {
+      await releaseConnection(connection);
+    }
+  },
+
+  /**
+   * Query complete read-only Reinsurance view for a Policy Number:
+   * - Policy Summary + Configured Treaty
+   * - Policy RI Allocation (Sum Assured & Annualized Premium + Layer Breakdown + GL)
+   * - Premium Collection RI Allocations (every FPR/RPR/REINSTATE receipt + Layer Breakdown)
+   */
+  async queryByPolicyNo(polNo: string): Promise<RiPolicyQueryResult> {
+    const code = String(polNo || '').trim().toUpperCase();
+    let connection: oracledb.Connection | null = null;
+    try {
+      connection = await getConnection();
+
+      // 1. Lookup Policy Summary
+      const polRes = await connection.execute<any>(
+        `SELECT p.POL_NO, p.PROP_NO, p.POL_PROD_CODE, p.POL_STATUS,
+                NVL(p.POL_SUM_ASSURED, 0) AS POL_SUM_ASSURED,
+                NVL(p.RI_TREATY_ID, pr.RI_TREATY_ID) AS RI_TREATY_ID,
+                NVL(p.RI_TREATY_CODE, pr.RI_TREATY_CODE) AS RI_TREATY_CODE,
+                NVL(a.PAS_NAME, 'Policyholder') AS INSURED_NAME,
+                NVL(s.PPS_NET_ANNUAL_PREM, NVL(s.PPS_TOTAL_PAYABLE, 0)) AS ANNUAL_PREMIUM
+         FROM T_POLICY_INFO p
+         LEFT JOIN T_PROPOSAL_INFO pr ON pr.PROP_NO = p.PROP_NO
+         LEFT JOIN T_POLICY_ASSURED a ON a.POL_NO = p.POL_NO
+         LEFT JOIN T_POLICY_PREMIUM_SUMMARY s ON s.POL_NO = p.POL_NO
+         WHERE UPPER(p.POL_NO) = :code`,
+        { code },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const polRow = polRes.rows?.[0] || null;
+      const exactPolNo = polRow ? polRow.POL_NO : code;
+
+      // Sync any unallocated receipts for this policy if it has a treaty or policy allocation
+      if (polRow) {
+        try {
+          await this.syncPremiumRiForPolicy(exactPolNo, 'SYSTEM');
+        } catch (_) {}
+      }
+
+      // 2. Policy RI Allocation (latest non-rejected, or latest)
+      const allocHdrRes = await connection.execute<{ ALLOC_NO: string }>(
+        `SELECT ALLOC_NO FROM (
+           SELECT ALLOC_NO FROM T_RI_POLICY_ALLOCATION
+           WHERE UPPER(POL_NO) = UPPER(:polNo) AND IS_ACTIVE = 'Y'
+           ORDER BY CASE WHEN ALLOC_STATUS = 'APPROVED' THEN 0 WHEN ALLOC_STATUS = 'PENDING_RI_APPROVAL' THEN 1 ELSE 2 END, ALLOC_ID DESC
+         ) WHERE ROWNUM = 1`,
+        { polNo: exactPolNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      const policyAllocation =
+        allocHdrRes.rows && allocHdrRes.rows.length > 0
+          ? await this.findAllocationByNo(allocHdrRes.rows[0].ALLOC_NO)
+          : null;
+
+      // 3. Premium Collection RI Allocations + Layer Breakdowns
+      const premHdrRes = await connection.execute<RiPremiumAllocationRecord>(
+        `SELECT
+           PREM_ALLOC_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO, RECEIPT_TYPE,
+           TO_CHAR(RECEIPT_DATE, 'YYYY-MM-DD') AS RECEIPT_DATE,
+           POLICY_ALLOC_NO, TREATY_ID, TREATY_CODE,
+           COLLECTED_PREMIUM, RETAINED_PREMIUM, GROSS_CEDED_PREMIUM,
+           TOTAL_RI_COMMISSION, NET_CEDED_PREMIUM, ALLOC_STATUS,
+           IS_ACTIVE, CREATED_BY,
+           TO_CHAR(CREATED_ON, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_ON
+         FROM T_RI_PREMIUM_ALLOCATION
+         WHERE UPPER(POL_NO) = UPPER(:polNo) AND IS_ACTIVE = 'Y'
+         ORDER BY RECEIPT_DATE ASC, PREM_ALLOC_ID ASC`,
+        { polNo: exactPolNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const premLyrRes = await connection.execute<RiPremiumAllocLayerRecord>(
+        `SELECT
+           PREM_ALLOC_LAYER_ID, PREM_ALLOC_NO, POL_NO, RECEIPT_NO,
+           LAYER_ORDER, LAYER_TYPE, LAYER_NAME, REINSURER_NAME,
+           SHARE_PCT, ALLOCATED_PREMIUM, RI_COMMISSION_PCT, RI_COMMISSION_AMT, NET_PAYABLE_RI
+         FROM T_RI_PREMIUM_ALLOC_LAYER
+         WHERE UPPER(POL_NO) = UPPER(:polNo)
+         ORDER BY PREM_ALLOC_NO, LAYER_ORDER ASC`,
+        { polNo: exactPolNo },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+
+      const layersByNo = new Map<string, RiPremiumAllocLayerRecord[]>();
+      for (const l of premLyrRes.rows || []) {
+        if (!layersByNo.has(l.PREM_ALLOC_NO)) layersByNo.set(l.PREM_ALLOC_NO, []);
+        layersByNo.get(l.PREM_ALLOC_NO)!.push(l);
+      }
+
+      const premiumAllocations: RiPremiumAllocationDetail[] = (premHdrRes.rows || []).map((a) => ({
+        allocation: a,
+        layers: layersByNo.get(a.PREM_ALLOC_NO) || []
+      }));
+
+      const totals = premiumAllocations.reduce(
+        (acc, item) => ({
+          receiptCount: acc.receiptCount + 1,
+          totalCollectedPremium: Number((acc.totalCollectedPremium + Number(item.allocation.COLLECTED_PREMIUM || 0)).toFixed(2)),
+          totalRetainedPremium: Number((acc.totalRetainedPremium + Number(item.allocation.RETAINED_PREMIUM || 0)).toFixed(2)),
+          totalGrossCededPremium: Number((acc.totalGrossCededPremium + Number(item.allocation.GROSS_CEDED_PREMIUM || 0)).toFixed(2)),
+          totalRiCommission: Number((acc.totalRiCommission + Number(item.allocation.TOTAL_RI_COMMISSION || 0)).toFixed(2)),
+          totalNetCededPremium: Number((acc.totalNetCededPremium + Number(item.allocation.NET_CEDED_PREMIUM || 0)).toFixed(2))
+        }),
+        {
+          receiptCount: 0,
+          totalCollectedPremium: 0,
+          totalRetainedPremium: 0,
+          totalGrossCededPremium: 0,
+          totalRiCommission: 0,
+          totalNetCededPremium: 0
+        }
+      );
+
+      return {
+        polNo: exactPolNo,
+        found: Boolean(polRow || policyAllocation || premiumAllocations.length > 0),
+        policySummary: polRow
+          ? {
+              polNo: polRow.POL_NO,
+              propNo: polRow.PROP_NO,
+              insuredName: polRow.INSURED_NAME,
+              prodCode: polRow.POL_PROD_CODE,
+              polStatus: polRow.POL_STATUS,
+              sumAssured: Number(polRow.POL_SUM_ASSURED || 0),
+              annualPremium: Number(polRow.ANNUAL_PREMIUM || 0),
+              riTreatyId: polRow.RI_TREATY_ID ? Number(polRow.RI_TREATY_ID) : null,
+              riTreatyCode: polRow.RI_TREATY_CODE || null
+            }
+          : null,
+        policyAllocation,
+        premiumAllocations,
+        totals
+      };
     } finally {
       await releaseConnection(connection);
     }

@@ -2,7 +2,9 @@ import {
   RiTreatyMasterRecord,
   RiPolicyAllocationRecord,
   RiAllocationDetail,
-  EligiblePolicyForRi
+  EligiblePolicyForRi,
+  RiPremiumAllocationRecord,
+  RiPolicyQueryResult
 } from '../types/reinsurance';
 
 const API_BASE = '/api/reinsurance';
@@ -99,6 +101,30 @@ export const reinsuranceService = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to reject RI allocation');
+    return data.data;
+  },
+
+  async listPremiumAllocations(filters?: { polNo?: string; search?: string }): Promise<RiPremiumAllocationRecord[]> {
+    const params = new URLSearchParams();
+    if (filters?.polNo && filters.polNo.trim()) params.append('polNo', filters.polNo.trim());
+    if (filters?.search && filters.search.trim()) params.append('search', filters.search.trim());
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE}/premium-allocations${qs}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to load RI premium allocations');
+    return data.data || [];
+  },
+
+  async queryByPolicyNo(polNo: string): Promise<RiPolicyQueryResult> {
+    const res = await fetch(`${API_BASE}/policy-query/${encodeURIComponent(polNo.trim())}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to query Policy RI allocation');
     return data.data;
   }
 };

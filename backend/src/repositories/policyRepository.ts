@@ -844,6 +844,14 @@ export const policyRepository = {
             );
             console.log(`[Policy Approval Auto-RI] Allocated ${allocDetail.allocation.ALLOC_NO} for ${code} using Treaty #${treatyId}`);
           }
+
+          // Automatically allocate RI for any collected premium receipts (e.g. FPR) of this policy
+          if (treatyId) {
+            const premCnt = await reinsuranceRepository.syncPremiumRiForPolicy(code, username);
+            if (premCnt > 0) {
+              console.log(`[Policy Approval Auto-RI] Auto-allocated ${premCnt} premium receipt(s) for ${code}`);
+            }
+          }
         } catch (riErr: any) {
           console.error(`[Policy Approval Auto-RI] Warning for ${code}:`, riErr?.message);
         }

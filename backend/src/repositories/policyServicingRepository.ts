@@ -5,6 +5,7 @@ import { bonusRepository } from './bonusRepository';
 import { getCachedCurrencyCode } from '../config/currency';
 import { agencyRepository } from './agencyRepository';
 import { unitLinkedRepository } from './unitLinkedRepository';
+import { reinsuranceRepository } from './reinsuranceRepository';
 import {
   PremiumReceiptRecord,
   GLJournalEntryRecord,
@@ -551,6 +552,22 @@ export const policyServicingRepository = {
         await unitLinkedRepository.syncUnallocatedReceiptsForPolicy(polNo, appUser);
       } catch (ulipErr: any) {
         console.error(`[RPR ULIP Allocation] Warning for ${polNo}:`, ulipErr?.message);
+      }
+
+      // 4d. Auto-allocate collected RPR premium across the Policy's RI Treaty layers
+      try {
+        await reinsuranceRepository.allocatePremiumRi(
+          {
+            polNo,
+            receiptNo,
+            receiptType: 'RPR',
+            receiptDate: paidDate,
+            collectedPremium: premAmount
+          },
+          appUser
+        );
+      } catch (riPremErr: any) {
+        console.error(`[RPR RI Premium Allocation] Warning for ${polNo}:`, riPremErr?.message);
       }
 
       // 5. Auto-calculate & Post Renewal Commission (RN) via PKG_AGENCY_COMMISSION using policy's assigned agent/hierarchy
@@ -1679,6 +1696,21 @@ export const policyServicingRepository = {
       );
 
       await connection.commit();
+
+      // Auto-allocate reinstatement premium across the Policy's RI Treaty layers
+      try {
+        await reinsuranceRepository.allocatePremiumRi(
+          {
+            polNo: code,
+            receiptNo,
+            receiptType: 'REINSTATE',
+            collectedPremium: calc.overduePremiumTotal
+          },
+          appUser
+        );
+      } catch (riReinErr: any) {
+        console.error(`[Reinstatement RI Premium Allocation] Warning for ${code}:`, riReinErr?.message);
+      }
 
       const receipt = await this.getReceiptByNo(receiptNo);
       return { receipt: receipt!, voucherNo };

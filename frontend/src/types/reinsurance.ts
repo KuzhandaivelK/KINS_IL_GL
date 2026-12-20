@@ -103,3 +103,71 @@ export interface EligiblePolicyForRi {
   status: string;
   hasApprovedRi?: boolean;
 }
+
+export interface RiPremiumAllocLayerRecord {
+  PREM_ALLOC_LAYER_ID: number;
+  PREM_ALLOC_NO: string;
+  POL_NO: string;
+  RECEIPT_NO: string;
+  LAYER_ORDER: number;
+  LAYER_TYPE: RiLayerType;
+  LAYER_NAME: string;
+  REINSURER_NAME: string;
+  SHARE_PCT: number;
+  ALLOCATED_PREMIUM: number;
+  RI_COMMISSION_PCT: number;
+  RI_COMMISSION_AMT: number;
+  NET_PAYABLE_RI: number;
+}
+
+export interface RiPremiumAllocationRecord {
+  PREM_ALLOC_ID: number;
+  PREM_ALLOC_NO: string;
+  POL_NO: string;
+  RECEIPT_NO: string;
+  RECEIPT_TYPE: string;
+  RECEIPT_DATE?: string | null;
+  POLICY_ALLOC_NO?: string | null;
+  TREATY_ID: number;
+  TREATY_CODE: string;
+  COLLECTED_PREMIUM: number;
+  RETAINED_PREMIUM: number;
+  GROSS_CEDED_PREMIUM: number;
+  TOTAL_RI_COMMISSION: number;
+  NET_CEDED_PREMIUM: number;
+  ALLOC_STATUS: string;
+  IS_ACTIVE: string;
+  CREATED_BY?: string | null;
+  CREATED_ON?: string | null;
+}
+
+export interface RiPremiumAllocationDetail {
+  allocation: RiPremiumAllocationRecord;
+  layers: RiPremiumAllocLayerRecord[];
+}
+
+export interface RiPolicyQueryResult {
+  polNo: string;
+  found: boolean;
+  policySummary: {
+    polNo: string;
+    propNo?: string | null;
+    insuredName?: string | null;
+    prodCode?: string | null;
+    polStatus?: string | null;
+    sumAssured: number;
+    annualPremium: number;
+    riTreatyId?: number | null;
+    riTreatyCode?: string | null;
+  } | null;
+  policyAllocation: RiAllocationDetail | null;
+  premiumAllocations: RiPremiumAllocationDetail[];
+  totals: {
+    receiptCount: number;
+    totalCollectedPremium: number;
+    totalRetainedPremium: number;
+    totalGrossCededPremium: number;
+    totalRiCommission: number;
+    totalNetCededPremium: number;
+  };
+}
